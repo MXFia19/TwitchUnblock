@@ -269,6 +269,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "notif_last_failed": "失敗（網路或token）",
     "notif_bg_off": "「背景 App 重新整理」已關閉（或開啟了低耗電模式）：iOS 不會喚醒 App。iOS 設定 → 一般 → 背景 App 重新整理。",
     "notif_bg_refused": "iOS 拒絕排定檢查",
+    "notif_bg_not_permitted": "iOS 拒絕此安裝的背景檢查（某些安裝工具會這樣，例如 SideStore）：App 關閉時無法收到直播通知。詳細資訊在記錄中。",
     "web_banner_title": "連上你的網頁工作階段",
     "web_banner_msg": "若要使用忠誠點數、自動領取寶箱與預測：在 App 內登入一次 twitch.tv。",
     "web_banner_btn": "連線",

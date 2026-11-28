@@ -862,6 +862,13 @@ iPhone apps.
   **bell** on a channel's page and next to **Follow** above the chat turns that
   channel's notifications on or off (shown when live notifications are on and
   you follow the channel).
+  The background check asks iOS with the identifier the installed app's
+  Info.plist allows, not a fixed one: an install tool that rewrites that list
+  no longer gets it refused ("Unrecognized Identifier"). When iOS still won't
+  allow it for this installation (it happens with some install tools, like
+  SideStore), Settings says so plainly — live notifications can't arrive
+  while the app is closed — instead of showing the raw error, which stays in
+  the log with the app's identifier and the allowed list.
 
 ### Look & feel
 

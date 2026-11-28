@@ -1,4 +1,6 @@
 {
+ "Tâche de fond refusée au lancement": ["Background task refused at launch", "Tarea en segundo plano rechazada al iniciar", "Фоновая задача отклонена при запуске"],
+ "· autorisées :": ["· allowed:", "· permitidas:", "· разрешённые:"],
  "· nouvel essai direct dans 6 h": ["· new direct attempt in 6 h", "· nuevo intento directo en 6 h", "· новая прямая попытка через 6 ч"],
  "adresse refusée sur l'appareil —": ["address refused on the device —", "dirección rechazada en el dispositivo —", "адрес отклонён на устройстве —"],
  "Arrêt de l'app figée pendant la session précédente": ["The app was stopped while frozen during the previous session", "La app se detuvo congelada durante la sesión anterior", "Приложение остановлено в зависшем состоянии в предыдущем сеансе"],

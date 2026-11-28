@@ -1172,7 +1172,12 @@ struct SettingsView: View {
                 Text(store.t("notif_bg_off")).font(.tMeta).foregroundColor(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             } else if let err = UserDefaults.standard.string(forKey: LiveNotifier.submitErrorKey) {
-                Text("\(store.t("notif_bg_refused")) (\(err))").font(.tMeta).foregroundColor(.orange)
+                // Tâche pas autorisée pour cette installation (outil
+                // d'installation) : ce que ça veut dire, l'erreur reste au journal.
+                Text(UserDefaults.standard.bool(forKey: LiveNotifier.notPermittedKey)
+                     ? store.t("notif_bg_not_permitted")
+                     : "\(store.t("notif_bg_refused")) (\(err))")
+                    .font(.tMeta).foregroundColor(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

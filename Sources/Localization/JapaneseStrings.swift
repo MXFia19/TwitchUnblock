@@ -276,6 +276,7 @@ let kJapaneseStrings: [String: String] = [
     "notif_last_failed": "失敗 (ネットワークまたはトークン)",
     "notif_bg_off": "「App のバックグラウンド更新」がオフ (または低電力モードがオン) のため、iOS はアプリを起こしません。iOS の「設定」→「一般」→「App のバックグラウンド更新」を確認してください。",
     "notif_bg_refused": "iOS が確認のスケジュール登録を拒否しました",
+    "notif_bg_not_permitted": "iOS はこのインストールでのバックグラウンド確認を拒否しています（SideStore など一部のインストールツールで起こります）。アプリを閉じている間はライブ通知が届きません。詳細はログにあります。",
     "web_banner_title": "Web セッションを接続",
     "web_banner_msg": "チャンネルポイント、自動で受け取るチェスト、予想のために、アプリ内で twitch.tv に一度サインインしてください。",
     "web_banner_btn": "接続",

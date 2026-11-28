@@ -275,6 +275,7 @@ let kItalianStrings: [String: String] = [
     "notif_last_failed": "non riuscito (rete o token)",
     "notif_bg_off": "“Aggiorna app in background” è disattivato (o è attivo il risparmio energetico): iOS non riattiverà l’app. Impostazioni iOS → Generali → Aggiorna app in background.",
     "notif_bg_refused": "iOS non ha consentito di programmare il controllo",
+    "notif_bg_not_permitted": "iOS rifiuta i controlli in background per questa installazione dell’app (succede con alcuni strumenti di installazione, come SideStore): le notifiche delle dirette non possono arrivare ad app chiusa. I dettagli sono nel registro.",
     "web_banner_title": "Collega la sessione web",
     "web_banner_msg": "Per punti canale, bonus automatici e pronostici: accedi una volta a twitch.tv all’interno dell’app.",
     "web_banner_btn": "Collega",

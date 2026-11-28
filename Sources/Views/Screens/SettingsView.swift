@@ -1512,6 +1512,11 @@ struct SettingsView: View {
             }
         }
         .padding(.top, 8)
+        // Découvrir : aperçu muet de la page affichée, ou la miniature et ▶︎
+        // (fb_mwx5te0m).
+        toggleRow(store.t("discover_autoplay"), store.t("discover_autoplay_sub"),
+                  $store.discoverAutoplay, log: "Lecture automatique dans Découvrir")
+            .padding(.top, 8)
     }
 
     /// Écran verrouillé ou autre app, sans PiP : la lecture continue, passe au

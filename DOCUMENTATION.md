@@ -700,7 +700,10 @@ iPhone apps.
   channel or its category; tap the video for the full player (sound, chat), or
   the name or picture for the channel's page. Previews stop as soon as a player
   or multi-live opens, and come back when it closes. Settings → General →
-  **Customize the app** hides it.
+  **Customize the app** hides it. Settings → Player → **Autoplay in
+  Discover** (on by default, kept in the backup; also in the Android app):
+  off, a page only shows its picture, with ▶︎ to start its preview on demand
+  (it stops when you swipe to another page); a tap still opens the live.
 * 🏠 **Home** — your followed channels that are live (up to 300 at once), top
   streams (France or worldwide; without an account, **Load more** adds 30 at a
   time).

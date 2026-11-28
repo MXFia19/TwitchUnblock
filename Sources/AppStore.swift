@@ -914,6 +914,12 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(showLiveMiniPlayer, forKey: "cfg_show_live_mini_player") }
     }
 
+    /// Découvrir : la page affichée joue d'elle-même un aperçu muet. Coupé
+    /// (fb_mwx5te0m) : la miniature, et ▶︎ pour lancer l'aperçu à la demande.
+    @Published var discoverAutoplay: Bool = UserDefaults.standard.object(forKey: "cfg_discover_autoplay") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(discoverAutoplay, forKey: "cfg_discover_autoplay") }
+    }
+
     // MARK: – Débogage (section temporaire)
     /// Afficher la latence du direct par-dessus le lecteur.
     @Published var showLatency: Bool = false {
@@ -1161,6 +1167,7 @@ final class AppStore: ObservableObject {
         liveDoubleTapSeek  = ud.object(forKey: "cfg_live_double_tap_seek") as? Bool ?? false
         playerSwipes       = ud.object(forKey: "cfg_player_swipes") as? Bool ?? false
         showLiveMiniPlayer = ud.object(forKey: "cfg_show_live_mini_player") as? Bool ?? true
+        discoverAutoplay   = ud.object(forKey: "cfg_discover_autoplay") as? Bool ?? true
         // Ramenées dans les bornes des curseurs : un import d'avant pouvait
         // les en sortir.
         chatFontSize       = Self.clamped(ud.object(forKey: "cfg_chat_font")    as? Double ?? 13, to: Self.chatFontRange)

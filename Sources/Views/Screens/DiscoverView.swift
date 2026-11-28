@@ -185,6 +185,14 @@ final class DiscoverFeed: ObservableObject {
         }
     }
 
+    /// Aperçu de la page affichée, à la demande (▶︎, lecture automatique coupée).
+    func showCurrent() {
+        switch mode {
+        case .live:  if lives.indices.contains(liveIndex) { show(live: lives[liveIndex]) }
+        case .clips: if clips.indices.contains(clipIndex) { show(clip: clips[clipIndex]) }
+        }
+    }
+
     /// Aperçu d'un clip, en boucle.
     func show(clip c: FeedClip) {
         start("clip:" + c.id, loop: true, avatarFor: nil) {
@@ -380,7 +388,9 @@ struct DiscoverView: View {
     /// L'aperçu de la page affichée, ou rien si le fil n'est pas à l'écran
     /// (onglet quitté pendant un chargement compris : le fil lui survit).
     private func refresh() {
-        guard canPlay, feed.screens > 0 else { feed.stop(); return }
+        // Lecture automatique coupée (Réglages) : rien ne part seul, et un
+        // aperçu lancé à la main s'arrête en changeant de page.
+        guard canPlay, feed.screens > 0, store.discoverAutoplay else { feed.stop(); return }
         switch feed.mode {
         case .live:
             if feed.lives.indices.contains(feed.liveIndex) { feed.show(live: feed.lives[feed.liveIndex]) } else { feed.stop() }
@@ -724,20 +734,39 @@ private struct DiscoverScreen: View {
                         .background(Color.black.opacity(0.6)).clipShape(Capsule())
                 }
             }
-            // Son de l'aperçu (coupé au départ), d'un toucher.
-            .overlay(alignment: .bottomTrailing) {
-                Button {
-                    feed.toggleSound()
-                } label: {
-                    Image(systemName: feed.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                        .font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                        .frame(width: 34, height: 34)
-                        .background(Color.black.opacity(0.55)).clipShape(Circle())
-                        .padding(8)
-                        .contentShape(Rectangle())
+            // Lecture automatique coupée : l'aperçu à la demande.
+            .overlay {
+                if isCurrent, !store.discoverAutoplay, feed.playing != key {
+                    Button {
+                        feed.showCurrent()
+                    } label: {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 22, weight: .bold)).foregroundColor(.white)
+                            .frame(width: 56, height: 56)
+                            .background(Color.black.opacity(0.55)).clipShape(Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(store.t("discover_preview_play"))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(store.t(feed.muted ? "discover_unmute" : "discover_mute"))
+            }
+            // Son de l'aperçu (coupé au départ), d'un toucher ; seulement
+            // quand un aperçu peut jouer.
+            .overlay(alignment: .bottomTrailing) {
+                if store.discoverAutoplay || feed.playing == key {
+                    Button {
+                        feed.toggleSound()
+                    } label: {
+                        Image(systemName: feed.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                            .font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                            .frame(width: 34, height: 34)
+                            .background(Color.black.opacity(0.55)).clipShape(Circle())
+                            .padding(8)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(store.t(feed.muted ? "discover_unmute" : "discover_mute"))
+                }
             }
             .clipped()
         .contentShape(Rectangle())

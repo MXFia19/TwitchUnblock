@@ -417,6 +417,7 @@ enum LogTranslator {
         "Lecteur immersif": ["Immersive player", "Reproductor inmersivo", "Иммерсивный плеер"],
         "lecteur natif": ["native player", "reproductor nativo", "нативный плеер"],
         "lecteur natif ·": ["native player ·", "reproductor nativo ·", "нативный плеер ·"],
+        "Lecture automatique dans Découvrir": ["Autoplay in Discover", "Reproducción automática en Descubrir", "Автовоспроизведение в «Обзоре»"],
         "Lecture bloquée : plus de données (réseau trop lent ?)": ["Playback stalled: no more data (network too slow?)", "Reproducción detenida: sin datos (¿red demasiado lenta?)", "Воспроизведение остановилось: нет данных (слишком медленная сеть?)"],
         "lecture coupée par iOS : reprise prévue": ["playback stopped by iOS: will resume", "reproducción cortada por iOS: se reanudará", "воспроизведение прервано iOS: продолжится"],
         "lecture déjà en pause : pas de reprise": ["playback already paused: no resume", "reproducción ya en pausa: sin reanudar", "воспроизведение уже на паузе: без продолжения"],

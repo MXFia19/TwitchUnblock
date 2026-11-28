@@ -216,6 +216,8 @@ enum Backup {
             "ios_edgeSwipeClose": store.edgeSwipeClose,
             "ios_liveDoubleTapSeek": store.liveDoubleTapSeek,
             "ios_playerSwipes": store.playerSwipes,
+            "ios_showLiveMiniPlayer": store.showLiveMiniPlayer,
+            "ios_discoverAutoplay": store.discoverAutoplay,
             "ios_spatialAudio": store.spatialAudio,
             "ios_restoreMuted": store.restoreMutedAudio,
             "ios_chatFontSize": store.chatFontSize,
@@ -560,6 +562,8 @@ enum Backup {
         bool("ios_edgeSwipeClose") { store.edgeSwipeClose = $0 }
         bool("ios_liveDoubleTapSeek") { store.liveDoubleTapSeek = $0 }
         bool("ios_playerSwipes") { store.playerSwipes = $0 }
+        bool("ios_showLiveMiniPlayer") { store.showLiveMiniPlayer = $0 }
+        bool("ios_discoverAutoplay") { store.discoverAutoplay = $0 }
         if let v = s["ios_spatialAudio"] as? String, ["auto", "off"].contains(v) {
             store.spatialAudio = v
             ok("ios_spatialAudio")

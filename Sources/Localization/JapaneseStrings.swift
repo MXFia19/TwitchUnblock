@@ -797,6 +797,8 @@ let kJapaneseStrings: [String: String] = [
     "src_proxy_auth": "プロキシがアクセスを拒否しました（407）：ユーザー名とパスワードを確認してください。",
     "src_proxy_failed": "このプロキシ経由では Twitch が応答しません（{c}）。",
     "native_tabs": "ネイティブのタブ（Liquid Glass）",
+    "show_live_mini_player": "ライブのミニバーを表示",
+    "show_live_mini_player_sub": "ライブを縮小したときに画面下に操作ボタンを表示します。バーを隠している場合は、同じチャンネルをタップするとプレーヤーが再び開きます。",
     "native_tabs_sub": "アプリ独自のタブバーの代わりに iOS 26 のタブバーを使います。スクロールすると小さくなり、画面に合わせてシステムが配置します（iPad、iPhone Duo）。テスト中：不具合があれば報告してください。",
     "src_auto": "自動",
     "src_bg": "ブルガリア（テスト）",

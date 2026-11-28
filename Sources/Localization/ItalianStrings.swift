@@ -798,6 +798,8 @@ let kItalianStrings: [String: String] = [
     "src_proxy_auth": "Il proxy rifiuta l'accesso (407): controlla nome utente e password.",
     "src_proxy_failed": "Twitch non risponde attraverso questo proxy ({c}).",
     "native_tabs": "Schede native (Liquid Glass)",
+    "show_live_mini_player": "Mostra la mini barra delle dirette",
+    "show_live_mini_player_sub": "Mostra i comandi in basso quando riduci una diretta. Se la barra è nascosta, tocca lo stesso canale per riaprire il lettore.",
     "native_tabs_sub": "La barra delle schede di iOS 26 al posto di quella dell'app: si riduce mentre scorri e il sistema la posiziona in base allo schermo (iPad, iPhone Duo). In prova: segnala cosa non va.",
     "src_auto": "Automatico",
     "src_bg": "Bulgaria (test)",

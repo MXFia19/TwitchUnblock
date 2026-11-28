@@ -120,6 +120,10 @@ iPhone apps.
   bring the player back full size. It's the same picture and sound as the
   full player, nothing more to load. With the app's player only (not the
   native one), and not while loading, in audio only or in PiP.
+  Settings → Features in testing → **Show live player bar** (on by default,
+  kept in the backup; contributed by dwojc6): off, the bar stays hidden while
+  a shrunk *live* plays — the sound goes on, and tapping the same channel (or
+  the PiP window) brings the player back.
 * 🪟 **PiP when leaving the player** — optional, off by default (Settings → Player): swiping a live or VOD down, or the back arrow, opens it in Picture-in-Picture instead of the mini player while it plays (app's player; Apple's player keeps the mini player).
 * 🔒 **Lock Screen and Dynamic Island** — the live or VOD you're watching
   (channel, title, playback) as a Live Activity; turn it off in Settings →

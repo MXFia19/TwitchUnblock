@@ -779,6 +779,8 @@ let kTraditionalChineseStrings: [String: String] = [
     "src_proxy_auth": "代理拒絕存取（407）：請檢查使用者名稱和密碼。",
     "src_proxy_failed": "透過這個代理 Twitch 沒有回應（{c}）。",
     "native_tabs": "原生分頁（Liquid Glass）",
+    "show_live_mini_player": "顯示直播迷你列",
+    "show_live_mini_player_sub": "縮小直播時，在畫面底部顯示播放控制。若隱藏此列，點一下同一個頻道即可重新開啟播放器。",
     "native_tabs_sub": "使用 iOS 26 的分頁列取代 App 自己的分頁列：捲動時會縮小，並由系統依螢幕擺放（iPad、iPhone Duo）。測試中：有問題請回報。",
     "src_auto": "自動",
     "src_bg": "保加利亞（測試）",

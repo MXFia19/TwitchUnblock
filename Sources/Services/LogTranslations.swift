@@ -459,6 +459,7 @@ enum LogTranslator {
         "messages relus": ["messages updated", "mensajes actualizados", "сообщений обновлено"],
         "mesuré": ["measured", "medido", "измерено"],
         "mesuré pour": ["measured for", "medido para", "измерено при"],
+        "Mini-barre des directs": ["Live player bar", "Barra del reproductor en directo", "Мини-панель трансляций"],
         "Minute refusée par Twitch": ["Minute refused by Twitch", "Minuto rechazado por Twitch", "Минута отклонена Twitch"],
         "minute-watched échoué": ["minute-watched failed", "minute-watched falló", "minute-watched не отправлен"],
         "minute-watched envoyé": ["minute-watched sent", "minute-watched enviado", "minute-watched отправлен"],

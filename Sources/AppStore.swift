@@ -908,11 +908,13 @@ final class AppStore: ObservableObject {
     /// Change avec le thème : MainTabView reconstruit les onglets dessus.
     var themeID: String { "\(accent.rawValue)-\(background.rawValue)-\(liquidGlass)" }
 
-    // MARK: – Débogage (section temporaire)
+    /// Mini-barre du lecteur réduit pendant un direct (PR #15, dwojc6) :
+    /// masquée, la lecture continue ; la même chaîne ou le PiP la rouvrent.
     @Published var showLiveMiniPlayer: Bool = UserDefaults.standard.object(forKey: "cfg_show_live_mini_player") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showLiveMiniPlayer, forKey: "cfg_show_live_mini_player") }
     }
 
+    // MARK: – Débogage (section temporaire)
     /// Afficher la latence du direct par-dessus le lecteur.
     @Published var showLatency: Bool = false {
         didSet { UserDefaults.standard.set(showLatency, forKey: "dbg_latency") }
@@ -1158,6 +1160,7 @@ final class AppStore: ObservableObject {
         edgeSwipeClose     = ud.object(forKey: "cfg_edge_swipe_close") as? Bool ?? false
         liveDoubleTapSeek  = ud.object(forKey: "cfg_live_double_tap_seek") as? Bool ?? false
         playerSwipes       = ud.object(forKey: "cfg_player_swipes") as? Bool ?? false
+        showLiveMiniPlayer = ud.object(forKey: "cfg_show_live_mini_player") as? Bool ?? true
         // Ramenées dans les bornes des curseurs : un import d'avant pouvait
         // les en sortir.
         chatFontSize       = Self.clamped(ud.object(forKey: "cfg_chat_font")    as? Double ?? 13, to: Self.chatFontRange)

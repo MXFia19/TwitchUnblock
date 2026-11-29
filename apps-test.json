@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.71",
+          "buildVersion": "441",
+          "date": "2026-11-29",
+          "localizedDescription": "- Chat: the chat now starts points, pinned messages, drops, follow, events and raids even when it opens without the channel id, and a reply is sent only once.\n- Channel points: an unknown balance is no longer shown as 0, and a resolved prediction waits for its winner.\n- Multi-live: a tile that plays briefly then fails no longer restarts forever, and audio resumes for every tile after a call.\n- Accounts: tokens are read again after the first unlock of the device, and the clip sheet says why a web sign-in was refused.\n- Various fixes: VOD lengths kept between launches, invalid channel names reported in multi-live, Discover previews that fail say so.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
+          "size": 5015741,
+          "commit": "08df7eb06ee16b07c1ca43da848ea6099b59e5b0"
+        },
+        {
           "version": "1.7.70",
           "buildVersion": "440",
           "date": "2026-11-29",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-404/TwitchUnblock.ipa",
           "size": 4617404,
           "commit": "1f12837f24bc4b1f63c69414c02cb6ff5d79d213"
-        },
-        {
-          "version": "1.7.25",
-          "buildVersion": "402",
-          "date": "2026-11-12",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-402/TwitchUnblock.ipa",
-          "size": 4616809,
-          "commit": "a6b5521b0a7246c8b841b24aa50970587cd1bd3f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.70",
+      "version": "1.7.71",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
-      "size": 4979815
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
+      "size": 5015741
     }
   ],
   "news": []

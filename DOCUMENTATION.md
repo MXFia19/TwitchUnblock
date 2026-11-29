@@ -348,6 +348,14 @@ iPhone apps.
   ad-free source. Waiting through a break is not counted as a stall, so it no
   longer lowers the quality or pushes the live further from the edge.
   Contributed by [ihavenoface](https://github.com/ihavenoface) (PR #11, #12).
+* 🎚️ **A VOD quality the CDN refuses is skipped** — when Twitch's CDN refuses a
+  quality of a VOD (HTTP 403/404, “You do not have permission…”), the player
+  no longer stops on “Retry”: it sets that quality aside for this VOD and plays
+  another one — the quality from before an automatic drop first, then the
+  closest one below, then above. Automatic drops after repeated stalls never
+  pick a refused quality again. Bug reports also carry the ad breaks seen
+  (“Ad break on screen”), so a picture frozen on Twitch's purple ad slate can
+  be told apart from a player bug.
 * ⏪ **Rewind a live stream (DVR)** — when the channel archives its broadcasts,
   the progress bar covers the *whole* stream, not just the rewindable window.
   Scrub past that window and the recording takes over at that exact moment.

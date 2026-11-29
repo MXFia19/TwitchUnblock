@@ -122,6 +122,13 @@ struct MainTabView: View {
     @State private var feedbackContext: String? = nil
     /// Qualité retenue par le lecteur immersif (vide = meilleure disponible).
     @State private var immersiveQuality = ""
+    /// Qualités de la VOD en cours refusées par le CDN (vodQualityFailed),
+    /// pour `badVodFor` (linksContentID) seulement.
+    @State private var badVodQualities: Set<String> = []
+    @State private var badVodFor: String? = nil
+    /// Qualité d'avant la dernière baisse automatique (lowerQualityAfterStalls) :
+    /// celle où revenir si la qualité baissée est refusée.
+    @State private var qualityBeforeLowering: String? = nil
     /// « Connexion lente » annoncé dans le lecteur après une baisse de qualité.
     @State private var slowNetworkNotice: String? = nil
     /// Effacement de cet avis, 4 s après le dernier.
@@ -1527,7 +1534,7 @@ struct MainTabView: View {
                 // Qualités supérieures sans abonnement : pauses pub et échec
                 // du flux du compte (voir adBreakChanged).
                 onAdBreak: { adBreakChanged($0) },
-                onFailed: { hqStreamFailed() },
+                onFailed: { refused in if !(refused && vodQualityFailed()) { hqStreamFailed() } },
                 onPiPStart: { pipStarted() },
                 onPiPRestore: { pipRestore() },
                 // Réduction sous iOS 16 : le lecteur retire d'abord ses
@@ -1716,15 +1723,18 @@ struct MainTabView: View {
         guard let links = qualityLinks, !links.isEmpty else { return }
         let current = currentQuality(links)
         guard !isAutoQuality(current), !isAudioQuality(current) else { return }
-        var next = links.keys.first(where: isAutoQuality)
+        // Jamais vers une qualité que le CDN a déjà refusée pour cette VOD.
+        let bad = badVodFor == linksContentID ? badVodQualities : []
+        var next = links.keys.first(where: { isAutoQuality($0) && !bad.contains($0) })
         if next == nil {
             let keys = Array(links.keys)
             let height = { (k: String) in qualityHeight(k, among: keys, variants: qualityVariants) }
-            let video = keys.filter { !isAudioQuality($0) && !isAutoQuality($0) }.sorted { height($0) > height($1) }
+            let video = keys.filter { !isAudioQuality($0) && !isAutoQuality($0) && !bad.contains($0) }.sorted { height($0) > height($1) }
             if let i = video.firstIndex(of: current), i + 1 < video.count { next = video[i + 1] }
         }
         guard let next, next != current else { return }
         logger.warn("LECTEUR", "Calages répétés : qualité baissée", "\(current) → \(next)")
+        qualityBeforeLowering = current
         immersiveQuality = next
         slowNetworkNotice = store.t("slow_network_quality")
         slowNoticeShown = true
@@ -1736,6 +1746,35 @@ struct MainTabView: View {
             guard !Task.isCancelled else { return }
             slowNetworkNotice = nil
         }
+    }
+
+    /// VOD refusée par le CDN dans la qualité jouée (HTTP 403/404 :
+    /// fb_mws3q3qr, « Calages répétés : qualité baissée » vers une qualité
+    /// que le CDN refusait, puis « Réessayer » sans fin) : la qualité est
+    /// écartée pour cette VOD et la lecture repart dans une autre — celle
+    /// d'avant la baisse automatique, sinon la plus proche en dessous, puis
+    /// au-dessus, puis « Auto ». `false` : rien d'autre à essayer, la carte
+    /// « Réessayer » reste.
+    private func vodQualityFailed() -> Bool {
+        guard !linksAreLive, let links = qualityLinks, links.count > 1 else { return false }
+        if badVodFor != linksContentID { badVodFor = linksContentID; badVodQualities = [] }
+        let current = currentQuality(links)
+        badVodQualities.insert(current)
+        let keys = Array(links.keys)
+        let usable = keys.filter { !badVodQualities.contains($0) && !isAudioQuality($0) }
+        let height = { (k: String) in qualityHeight(k, among: keys, variants: qualityVariants) }
+        var next = qualityBeforeLowering.flatMap { usable.contains($0) ? $0 : nil }
+        if next == nil {
+            let h = height(current)
+            let video = usable.filter { !isAutoQuality($0) }.sorted { height($0) > height($1) }
+            next = video.first(where: { height($0) < h }) ?? video.last(where: { height($0) >= h })
+                ?? usable.first(where: isAutoQuality)
+        }
+        qualityBeforeLowering = nil
+        guard let next else { return false }
+        logger.warn("LECTEUR", "Qualité refusée par le CDN : autre qualité", "\(current) → \(next)")
+        immersiveQuality = next
+        return true
     }
 
     /// Qualité en cours pour le lecteur immersif : celle choisie, sinon la

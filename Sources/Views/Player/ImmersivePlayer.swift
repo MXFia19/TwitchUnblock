@@ -181,6 +181,10 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// l'image restait figée et ▶ ne faisait rien. La vue le dit, avec
     /// « Réessayer ».
     @Published private(set) var failed = false
+    /// Dernier échec d'une VOD refusé par le serveur (HTTP 403/404 : qualité
+    /// absente du CDN), pas une coupure du réseau : le parent essaie une
+    /// autre qualité (MainTabView.vodQualityFailed). Posé avant `failed`.
+    private(set) var failureRefused = false
     /// Pause pub cousue par Twitch dans le direct : bandeau, son coupé.
     let adBreaks = AdBreakWatcher(onBreak: UsageService.adBreakSeen)
 
@@ -575,6 +579,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // Nouvelle source, lancée : plus de reprise en attente, ni de pause
         // voulue (l'appelant la remet s'il le faut).
         interruptions?.settle()
+        failureRefused = false
         failed = false
         pausedByUser = false
         if self.isLive { LiveDiagnostics.logAudioRoute("début du direct") }
@@ -707,7 +712,32 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
                 return
             }
         }
+        failureRefused = !isLive && Self.refusedByServer(error, item: item)
         showFailure(isLive && pausedByUser ? reason + " · en pause, pas de relance" : reason)
+    }
+
+    /// Refus du serveur (qualité ou fichier absent du CDN : HTTP 403, 404,
+    /// 410) plutôt qu'une coupure du réseau, d'après l'erreur d'iOS et ses
+    /// erreurs d'en dessous, ou le dernier événement du journal d'erreurs de
+    /// l'élément. Message d'iOS du 403 : « You do not have permission to
+    /// access the requested resource » (fb_mws3q3qr).
+    static func refusedByServer(_ error: Error?, item: AVPlayerItem) -> Bool {
+        var e = error as NSError?
+        while let ns = e {
+            switch (ns.domain, ns.code) {
+            case (NSURLErrorDomain, NSURLErrorNoPermissionsToReadFile),
+                 (NSURLErrorDomain, NSURLErrorFileDoesNotExist),
+                 ("CoreMediaErrorDomain", -12660),   // HTTP 403
+                 ("CoreMediaErrorDomain", -12938):   // HTTP 404
+                return true
+            default: break
+            }
+            e = ns.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        guard let last = item.errorLog()?.events.last else { return false }
+        if [-12660, -12938].contains(last.errorStatusCode) { return true }
+        let comment = last.errorComment ?? ""
+        return ["HTTP 403", "HTTP 404", "HTTP 410"].contains { comment.contains($0) }
     }
 
     /// Message d'iOS, son domaine et son code, et l'erreur d'en dessous.
@@ -1620,7 +1650,8 @@ struct ImmersivePlayer: View {
     /// arrêtée sur une erreur (après les relances) : le parent bascule de
     /// source (qualités supérieures sans abonnement, MainTabView).
     var onAdBreak:  (Int?) -> Void = { _ in }
-    var onFailed:   () -> Void = {}
+    /// Vrai : refus du serveur sur une VOD (ImmersivePlayerModel.failureRefused).
+    var onFailed:   (Bool) -> Void = { _ in }
     /// Faux juste avant la réduction en mini-barre, sous iOS 16 seulement
     /// (MainTabView.hidePlayer) : le lecteur retire ses commandes pendant
     /// qu'il est encore visible et immobile.
@@ -1759,7 +1790,7 @@ struct ImmersivePlayer: View {
          onVertical: (() -> Void)? = nil,
          verticalOn: Bool = false,
          onAdBreak: @escaping (Int?) -> Void = { _ in },
-         onFailed: @escaping () -> Void = {},
+         onFailed: @escaping (Bool) -> Void = { _ in },
          onPiPStart: @escaping () -> Void = {},
          onPiPRestore: @escaping () -> Void = {},
          isPresented: Bool = true) {
@@ -2069,7 +2100,7 @@ struct ImmersivePlayer: View {
         // après une pause voulue : la bascule relancerait la lecture, avec le
         // son ; la carte « Réessayer » reste, comme sur les autres sources.
         .onReceive(model.adBreaks.$remaining) { onAdBreak($0) }
-        .onChange(of: model.failed) { if $0, !model.pausedByUser { onFailed() } }
+        .onChange(of: model.failed) { if $0, !model.pausedByUser { onFailed(model.failureRefused) } }
         .onChange(of: notice) { n in
             if let n { flash(n, duration: 2_500_000_000) }
         }

@@ -177,6 +177,7 @@ enum LogTranslator {
         "calage(s) ·": ["stall(s) ·", "parón(es) ·", "зависаний ·"],
         "calage(s) sur cet élément": ["adjustment(s) on this item", "ajuste(s) en este elemento", "подстроек на этом элементе"],
         "Calages répétés : qualité baissée": ["Repeated stalls: quality lowered", "Paradas repetidas: calidad reducida", "Повторяющиеся остановки: качество снижено"],
+        "Qualité refusée par le CDN : autre qualité": ["Quality refused by the CDN: another quality", "Calidad rechazada por el CDN: otra calidad", "Качество отклонено CDN: другое качество"],
         "Caméra indisponible": ["Camera unavailable", "Cámara no disponible", "Камера недоступна"],
         "campagne(s) en cours": ["campaign(s) running", "campaña(s) en curso", "кампаний идёт"],
         "campagne(s) ouverte(s)": ["open campaign(s)", "campaña(s) abierta(s)", "открытых кампаний"],

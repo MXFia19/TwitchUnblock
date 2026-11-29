@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.59",
+          "buildVersion": "59",
+          "date": "2026-11-29",
+          "localizedDescription": "- A live or VOD stopped by an error now starts again on its own, and when the network comes back. The multi-live uses your preferred quality, and Top and categories say when they couldn't load.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-59/TwitchUnblockTV.ipa",
+          "size": 2996270,
+          "commit": "e70cef0a814ec0cf33464ca02c2a1dc5481566f4"
+        },
+        {
           "version": "0.1.58",
           "buildVersion": "58",
           "date": "2026-11-29",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-37/TwitchUnblockTV.ipa",
           "size": 2706663,
           "commit": "153d416e8aa8cac62c7d1a396f08ebaf815d5a8e"
-        },
-        {
-          "version": "0.1.36",
-          "buildVersion": "36",
-          "date": "2026-10-22",
-          "localizedDescription": "- Traditional Chinese interface language (thanks to trend0522)\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-36/TwitchUnblockTV.ipa",
-          "size": 2704307,
-          "commit": "871fa433f31d8386f343ae6dc5e93ce9f4b341aa"
         }
       ],
-      "version": "0.1.58",
+      "version": "0.1.59",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-58/TwitchUnblockTV.ipa",
-      "size": 2989186
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-59/TwitchUnblockTV.ipa",
+      "size": 2996270
     }
   ]
 }

@@ -1472,8 +1472,33 @@ final class AppStore: ObservableObject {
     func forgetVodProgress(_ vodId: String) {
         guard vodProgress[vodId] != nil else { return }
         vodProgress[vodId] = nil
+        // Effacée aussi sur le compte (WEB-2) : sans ça, le Worker gardait la
+        // position la plus avancée, et un autre appareil la renvoyait.
+        if syncOwner != nil, !pendingProgressResets.contains(vodId) {
+            pendingProgressResets.append(vodId)
+        }
         progressChanged()
         sendDeletion()
+    }
+
+    /// Effacements demandés ici (« Retirer de la liste ») pas encore partis,
+    /// au nom du compte en place : le Worker oublie la position de ces VODs
+    /// et monte leur génération ; les positions d'avant, qu'un autre appareil
+    /// a encore, ne les ramènent plus. 50 au plus.
+    private var pendingProgressResets: [String] {
+        get {
+            guard let owner = syncOwner,
+                  let o = UserDefaults.standard.dictionary(forKey: "sync_resets"),
+                  o["owner"] as? String == owner else { return [] }
+            return o["ids"] as? [String] ?? []
+        }
+        set {
+            if let owner = syncOwner, !newValue.isEmpty {
+                UserDefaults.standard.set(["owner": owner, "ids": Array(newValue.suffix(50))], forKey: "sync_resets")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "sync_resets")
+            }
+        }
     }
 
     private func progressChanged() {
@@ -1603,6 +1628,10 @@ final class AppStore: ObservableObject {
         let key: String
         var history: [String: Double]
         var progress: [String: Double]
+        /// Génération de chaque VOD effacée (« Retirer de la liste » ici ou
+        /// ailleurs, WEB-2) connue au dernier échange. nil : base d'une
+        /// version d'avant.
+        var gens: [String: Int]? = nil
     }
 
     /// Données d'un compte au moment d'un dernier envoi (déconnexion, autre
@@ -1899,8 +1928,20 @@ final class AppStore: ObservableObject {
         let base = live ? (syncBase?.key == target.key ? syncBase : nil) : snapshot?.base
         let local = live ? history : (snapshot?.history ?? [])
         let merged = Self.mergeHistory(local: local, remote: remote.history, base: base?.history)
-        let progress = Self.mergeProgress(local: live ? vodProgress : (snapshot?.progress ?? [:]),
-                                          remote: remote.progress, base: base?.progress)
+        // Effacée sur un autre appareil (génération plus haute que celle de
+        // la base, WEB-2) : la position d'ici date d'avant, celle du serveur
+        // la remplace — même plus basse, ou aucune. Sauf un effacement d'ici
+        // pas encore parti : la position d'avant du serveur ne revient pas.
+        let pending: Set<String> = live ? Set(pendingProgressResets) : []
+        var localProgress = live ? vodProgress : (snapshot?.progress ?? [:])
+        var gens = base?.gens ?? [:]
+        for (id, g) in remote.gens where g > (gens[id] ?? 0) {
+            gens[id] = g
+            if !pending.contains(id) { localProgress[id] = remote.progress[id] }
+        }
+        let progress = Self.mergeProgress(local: localProgress,
+                                          remote: remote.progress.filter { !pending.contains($0.key) },
+                                          base: base?.progress)
         // Seule la progression des VODs de l'historique part : le Worker garde
         // les autres (il fusionne en gardant la plus avancée).
         let vodIds = Set(merged.filter { $0.type == .vod }.map(\.term))
@@ -1911,18 +1952,21 @@ final class AppStore: ObservableObject {
         // chaque échange.
         let changed = Set(Self.historyKeys(merged)) != Set(Self.historyKeys(remote.history))
             || sent.contains { $0.value > (remote.progress[$0.key] ?? 0) }
+            || !pending.isEmpty
         if live {
             let known = Set(local.map { $0.term.lowercased() })
             applyFromCloud(history: merged, progress: progress)
             syncBase = SyncBase(key: target.key, history: Self.terms(remote.history),
-                                progress: remote.progress)
+                                progress: remote.progress, gens: gens)
             lastPullAt = Date()
             syncDirty = changed
             logger.syncPull(items: merged.filter { !known.contains($0.term.lowercased()) }.count)
         }
         guard push, changed else { return true }
 
-        guard let body = Self.syncBody(userId: target.userId, history: merged, progress: sent),
+        let resets = Array(pending)
+        guard let body = Self.syncBody(userId: target.userId, history: merged, progress: sent,
+                                       gens: gens, reset: resets),
               let url = URL(string: "\(target.base)/api/sync/post") else { return false }
         let revision = localRevision
         var request = URLRequest(url: url, timeoutInterval: 20)
@@ -1930,7 +1974,8 @@ final class AppStore: ObservableObject {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
         request.httpBody = body
-        let status = ((try? await URLSession.shared.data(for: request))?.1 as? HTTPURLResponse)?.statusCode ?? 0
+        let result = try? await URLSession.shared.data(for: request)
+        let status = (result?.1 as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             // Toujours « à envoyer » : le prochain passage réessaie.
             logger.warn("SYNC", "☁️ Envoi refusé", status == 0 ? "réseau" : "HTTP \(status)")
@@ -1945,15 +1990,39 @@ final class AppStore: ObservableObject {
            var b = syncBase, b.key == target.key {
             b.history = Self.terms(merged)
             for (id, t) in sent { b.progress[id] = max(b.progress[id] ?? 0, t) }
+            // VODs effacées par cet envoi : plus de position au serveur, et
+            // leur nouvelle génération. Celle d'une VOD effacée ailleurs
+            // attend la relecture, qui remplace d'abord la position d'ici
+            // (sinon elle repartirait comme neuve).
+            if !resets.isEmpty {
+                let got = Self.responseGens(result?.0)
+                var known = b.gens ?? [:]
+                for id in resets {
+                    b.progress[id] = nil
+                    if let g = got[id], g > (known[id] ?? 0) { known[id] = g }
+                }
+                b.gens = known
+                pendingProgressResets.removeAll { resets.contains($0) }
+            }
             syncBase = b
             if localRevision == revision { syncDirty = false }
         }
         return true
     }
 
+    /// Générations rendues par le Worker après un envoi (`gens`).
+    private static func responseGens(_ data: Data?) -> [String: Int] {
+        guard let data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        var out: [String: Int] = [:]
+        for (id, value) in json["gens"] as? [String: Any] ?? [:] {
+            if let n = value as? NSNumber, n.intValue > 0 { out[id] = n.intValue }
+        }
+        return out
+    }
+
     /// Sauvegarde du compte sur le Worker ; nil si elle n'a pas pu être lue
     /// (réseau, jeton refusé, erreur du serveur).
-    private static func fetchCloud(_ target: SyncTarget) async -> (history: [HistoryItem], progress: [String: Double])? {
+    private static func fetchCloud(_ target: SyncTarget) async -> (history: [HistoryItem], progress: [String: Double], gens: [String: Int])? {
         // Le Worker exige le jeton Twitch du propriétaire de la sauvegarde.
         guard let url = URL(string: "\(target.base)/api/sync/get?userId=\(target.userId)") else { return nil }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
@@ -1981,7 +2050,9 @@ final class AppStore: ObservableObject {
                 progress[id] = min(n.doubleValue, 7 * 24 * 3600)
             }
         }
-        return (history, progress)
+        // Générations des VODs effacées (WEB-2) ; absentes d'un Worker d'avant.
+        let gens = responseGens(data)
+        return (history, progress, gens)
     }
 
     /// Fusion de l'historique d'ici et de celui du serveur.
@@ -2088,12 +2159,16 @@ final class AppStore: ObservableObject {
         Dictionary(h.map { ($0.term.lowercased(), $0.addedAt) }, uniquingKeysWith: { first, _ in first })
     }
 
-    private static func syncBody(userId: String, history: [HistoryItem], progress: [String: Double]) -> Data? {
+    /// `gens` : générations connues (même vides : le Worker sait alors que
+    /// l'app les suit) ; `reset` : VODs effacées ici (WEB-2).
+    private static func syncBody(userId: String, history: [HistoryItem], progress: [String: Double],
+                                 gens: [String: Int], reset: [String]) -> Data? {
         guard let histData = try? JSONEncoder().encode(history),
               let histJSON = try? JSONSerialization.jsonObject(with: histData) else { return nil }
-        return try? JSONSerialization.data(
-            withJSONObject: ["userId": userId, "data": ["history": histJSON, "progress": progress]],
-            options: [.sortedKeys])
+        var data: [String: Any] = ["history": histJSON, "progress": progress, "gens": gens]
+        if !reset.isEmpty { data["reset"] = reset }
+        return try? JSONSerialization.data(withJSONObject: ["userId": userId, "data": data],
+                                           options: [.sortedKeys])
     }
 }
 

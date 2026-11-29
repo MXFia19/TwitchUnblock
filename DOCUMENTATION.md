@@ -732,6 +732,9 @@ iPhone apps.
   Settings → General → Customize the app.
 * ✋ **Continue watching menu** — long-press a video there: **Resume**, or
   **Remove from the list** (its resume point is forgotten; it stays in My VODs).
+  When you're logged in, it's forgotten on your account too: your other
+  devices and the website no longer bring the old position back. Otherwise
+  the account always keeps the furthest position of each VOD.
 * 📜 **Long lists without an account** — a channel's VODs and clips, the
   categories and the live channels in a category keep loading past the first
   100 without logging in (the next pages are asked the way Twitch's Android

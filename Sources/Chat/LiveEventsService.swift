@@ -310,7 +310,7 @@ final class LiveEventsService: ObservableObject {
               let chan  = data["channel"] as? [String: Any] else { return }
         guard let p = chan["viewablePoll"] as? [String: Any] else {
             if poll != nil { logger.debug("EVENTS", "Sondage terminé", nil) }
-            poll = nil; votedChoiceIds = []; return
+            poll = nil; votedChoiceIds = []; voteError = nil; return
         }
         logger.debug("EVENTS", "Sondage brut", "\(p.keys.sorted())")
         let title = p["title"] as? String ?? ""   // vide : « Sondage » traduit par la vue
@@ -333,6 +333,7 @@ final class LiveEventsService: ObservableObject {
                                isActive: status == "ACTIVE", multichoice: multi)
         if newPoll?.id != poll?.id {
             votedChoiceIds = []        // nouveau sondage → on peut revoter
+            voteError = nil            // le refus était pour l'ancien
             if let np = newPoll {
                 logger.success("EVENTS", "📊 Sondage actif",
                                "\(np.title) · fin \(np.endsAt.map { "\($0)" } ?? "?")")

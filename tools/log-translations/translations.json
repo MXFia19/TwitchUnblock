@@ -801,5 +801,10 @@
  "Bas du chat hors de l'écran : liste reconstruite": ["Bottom of the chat off screen: list rebuilt", "Final del chat fuera de la pantalla: lista reconstruida", "Низ чата за пределами экрана: список перестроен"],
  "Pause pub : compte sans pub sur cette chaîne, direct relu par le compte": ["Ad break: account is ad-free on this channel, stream reloaded through the account", "Pausa publicitaria: la cuenta no tiene anuncios en este canal, directo recargado con la cuenta", "Рекламная пауза: аккаунт без рекламы на этом канале, трансляция перезапущена через аккаунт"],
  "Pause pub : le compte n'est pas sans pub ici": ["Ad break: the account is not ad-free here", "Pausa publicitaria: la cuenta no está sin anuncios aquí", "Рекламная пауза: аккаунт здесь не без рекламы"],
- "sentinelle absente": ["sentinel missing", "centinela ausente", "метка отсутствует"]
+ "sentinelle absente": ["sentinel missing", "centinela ausente", "метка отсутствует"],
+ "· déjà relancée il y a moins d'une minute": ["· already restarted less than a minute ago","· ya reiniciada hace menos de un minuto","· уже перезапущено меньше минуты назад"],
+ "· relance dans 2 s": ["· restarting in 2 s","· reinicio en 2 s","· перезапуск через 2 с"],
+ "Chat du téléchargement gardé en partie": ["Download chat partly kept","Chat de la descarga conservado en parte","Чат загрузки сохранён частично"],
+ "Lecture arrêtée": ["Playback stopped","Reproducción detenida","Воспроизведение остановлено"],
+ "Qualité refusée par le CDN : autre qualité": ["Quality refused by the CDN: another quality","Calidad rechazada por la CDN: otra calidad","Качество отклонено CDN: другое качество"]
 }

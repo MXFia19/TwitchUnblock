@@ -25,6 +25,9 @@ struct TwitchUnblockTVApp: App {
         // Journal gardé entre les lancements, erreurs du lecteur comprises.
         logger.sessionStart()
         PlaybackDiagnostics.start()
+        // Suivi du réseau dès le lancement (avant : seulement une fois le
+        // multi-live ouvert) : une lecture en échec repart à son retour.
+        NetworkStatus.start()
     }
 
     var body: some Scene {

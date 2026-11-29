@@ -98,10 +98,15 @@ struct LiveProxyRow: View {
         // Adresse collée avec ses identifiants (« id:mdp@hôte:port »,
         // « hôte:port:id:mdp ») : chacun remis dans son champ.
         if let pasted = LiveProxy.credentialsSplit(raw) {
-            (raw, name, secret) = (pasted.address, pasted.user, pasted.password)
+            (raw, name) = (pasted.address, pasted.user)
             address = raw
             user = name
-            password = secret
+            // « id@hôte:port » ne contient pas de mot de passe : celui déjà
+            // saisi reste, au lieu d'être effacé.
+            if !pasted.password.isEmpty {
+                secret = pasted.password
+                password = secret
+            }
         }
         let wanted = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = wanted.isEmpty ? "" : (LiveProxy.normalized(wanted) ?? wanted)

@@ -367,6 +367,11 @@ final class AppStore: ObservableObject {
             LiveProxy.setPassword(nil)
         } else if let password {
             LiveProxy.setPassword(password)
+        } else if address != was {
+            // Autre hôte sans mot de passe donné (sauvegarde, synchro, lien
+            // d'import) : celui du trousseau était pour l'ancien. Gardé, il
+            // partait chez le nouvel hôte au premier 407 (sauvegarde piégée).
+            LiveProxy.setPassword(nil)
         }
         liveProxy = address ?? ""
         if was != liveProxy {

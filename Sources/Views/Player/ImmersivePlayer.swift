@@ -1320,6 +1320,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         if let o = rateObs { NotificationCenter.default.removeObserver(o) }
         if let o = jumpObs { NotificationCenter.default.removeObserver(o) }
         if let o = failObs { NotificationCenter.default.removeObserver(o) }
+        if let o = stallObs { NotificationCenter.default.removeObserver(o) }
         for o in backgroundObs { NotificationCenter.default.removeObserver(o) }
         if let o = seekObs { NotificationCenter.default.removeObserver(o) }
         for (command, target) in remoteTargets { command.removeTarget(target) }
@@ -2137,13 +2138,15 @@ struct ImmersivePlayer: View {
         .onChange(of: store.lowLatency) { model.lowLatency = $0 }
         // Réseau revenu après une coupure : une lecture arrêtée (carte
         // « Réessayer ») repart seule, une fois, 2 s plus tard — le temps que
-        // la connexion s'établisse. Rien si elle n'était pas en échec.
+        // la connexion s'établisse. Rien si elle n'était pas en échec, ni si
+        // elle était en pause : la relance la remettrait en route, avec le son,
+        // sans geste de l'utilisateur (la carte « Réessayer » reste).
         .onReceive(NotificationCenter.default.publisher(for: .tuNetworkRestored)) { _ in
-            guard model.failed, networkRetry == nil else { return }
+            guard model.failed, !model.pausedByUser, networkRetry == nil else { return }
             networkRetry = Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
                 networkRetry = nil
-                guard !Task.isCancelled, model.failed else { return }
+                guard !Task.isCancelled, model.failed, !model.pausedByUser else { return }
                 logger.info("LECTEUR", "Réseau revenu : relance de la lecture", nil)
                 onRefresh()
             }

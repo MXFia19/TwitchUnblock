@@ -75,7 +75,7 @@ struct CustomizeView: View {
                     // Cartes de connexion : déjà masquées sans compte Twitch.
                     ForEach(UICustomization.homeCards, id: \.self) { key in
                         visibilityRow(key, in: \.hiddenHome,
-                                      locked: store.accountHidden && ["login", "web"].contains(key))
+                                      forcedOff: store.accountHidden && ["login", "web"].contains(key))
                     }
                 } header: {
                     Text(store.t("cust_home_cards"))
@@ -175,19 +175,32 @@ struct CustomizeView: View {
 
     /// Affiché ou masqué. `locked` : le dernier affiché d'une liste qui en
     /// garde toujours un (onglets, onglets des lives, d'une chaîne).
+    /// `forcedOff` : masquée d'office par « Sans compte Twitch » (cartes de
+    /// connexion) ; montrée éteinte, grisée, avec la raison, au lieu de
+    /// rester sur « affiché » sans effet.
     private func visibilityRow(_ key: String, in list: WritableKeyPath<UICustomization, [String]>,
-                               locked: Bool = false) -> some View {
+                               locked: Bool = false, forcedOff: Bool = false) -> some View {
         let it = item(key)
         return Toggle(isOn: Binding(
-            get: { !store.customization[keyPath: list].contains(key) },
+            get: { !forcedOff && !store.customization[keyPath: list].contains(key) },
             set: { on in
                 logger.settingChanged("Personnaliser · \(key)", value: on ? "affiché" : "masqué")
                 withAnimation { store.customization.set(key, hidden: !on, in: list) }
             })) {
-            Label(it.title, systemImage: it.icon).foregroundColor(.tText)
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(it.title)
+                    if forcedOff {
+                        Text(store.t("cust_hidden_no_account")).font(.tMeta).foregroundColor(.tMuted)
+                    }
+                }
+            } icon: {
+                Image(systemName: it.icon)
+            }
+            .foregroundColor(.tText)
         }
         .tint(.tPrimary)
-        .disabled(locked)
+        .disabled(locked || forcedOff)
         .listRowBackground(Color.tCard)
     }
 

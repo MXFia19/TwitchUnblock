@@ -443,7 +443,9 @@ iPhone apps.
   you swipe it away). Parts muted for copyrighted music keep their original sound when
   Twitch still has it (a day or two after the stream; on VODs in the MP4
   format, whenever Twitch serves them with their sound). The chat can be kept
-  too and is replayed offline, emotes included. Export a download as a single
+  too and is replayed offline, emotes included; a network cut while it's being
+  saved resumes where it stopped (new tries after 30 s, 1, 2 and 4 min), and
+  if the rest never comes, what was read is kept. Export a download as a single
   file (Files, AirDrop, VLC). Before it starts, the sheet shows the estimated
   size (the quality's bitrate × the length) and the free space, and refuses
   with a clear message when there isn't enough room. **Download on Wi-Fi
@@ -1097,6 +1099,10 @@ unsigned `tv-test-N` pre-release:
   hidden and its place are remembered for the channel being watched (a
   streamer who already shows their chat on screen doesn’t need ours), and
   Account sets the defaults.
+* A live, VOD or clip stopped by a player error (relay restarting, Wi-Fi lost)
+  starts again on its own 2 s later, links asked again, with a notice; a
+  second error within the minute shows the error instead, and a playback left
+  stopped starts again when the network comes back.
 * **View channel** in the player's bar opens the channel's page, with its
   videos, clips and collections (if it has any); a video started there plays
   on top of it, and Menu goes back.

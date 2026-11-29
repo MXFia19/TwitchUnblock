@@ -171,6 +171,9 @@ struct ChatRoomModes: Equatable {
 /// la chaîne les change.
 enum ChatRules {
     private static let key = "chat_rules_ok"
+    /// Chaînes dans l'ordre d'acceptation, la plus ancienne d'abord.
+    private static let orderKey = "chat_rules_order"
+    private static let limit = 300
 
     static func accepted(_ channel: String, rules: [String]) -> Bool {
         let saved = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
@@ -178,10 +181,22 @@ enum ChatRules {
     }
 
     static func accept(_ channel: String, rules: [String]) {
-        var saved = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
-        if saved.count > 300 { saved.removeAll() }
-        saved[channel.lowercased()] = rules.joined(separator: "\n")
-        UserDefaults.standard.set(saved, forKey: key)
+        let ch = channel.lowercased()
+        let defaults = UserDefaults.standard
+        var saved = defaults.dictionary(forKey: key) as? [String: String] ?? [:]
+        // Ordre connu ; les chaînes acceptées avant lui passent en tête.
+        var order = (defaults.stringArray(forKey: orderKey) ?? []).filter { saved[$0] != nil && $0 != ch }
+        let known = Set(order)
+        order = saved.keys.filter { !known.contains($0) && $0 != ch }.sorted() + order
+        order.append(ch)
+        saved[ch] = rules.joined(separator: "\n")
+        // Au-delà de la limite, seules les plus anciennes sont oubliées
+        // (avant : tout était vidé, et les règles redemandées partout).
+        while order.count > limit {
+            saved.removeValue(forKey: order.removeFirst())
+        }
+        defaults.set(saved, forKey: key)
+        defaults.set(order, forKey: orderKey)
     }
 }
 

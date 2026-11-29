@@ -379,6 +379,8 @@ final class VodDownloads: ObservableObject {
         stopWork(id)
         present[id] = nil
         lost[id] = nil
+        chatProgress[id] = nil
+        chatAttempts[id] = nil
         try? FileManager.default.removeItem(at: Self.folder(id))
         items.removeAll { $0.id == id }
         save()
@@ -754,34 +756,66 @@ final class VodDownloads: ObservableObject {
         guard chats[id] == nil, let d = item(id), d.withChat == true, d.chatCount == nil,
               let plan = Self.loadPlan(id), let first = plan.segments.first, let last = plan.segments.last else { return }
         let from = first.start, to = last.start + last.duration
+        let resume = chatProgress[id]
         chats[id] = Task { [weak self] in
-            let count = await VodChatArchive.download(vodId: d.vodId, from: from, to: to, into: VodDownloads.folder(id))
+            let outcome = await VodChatArchive.download(vodId: d.vodId, from: from, to: to,
+                                                        into: VodDownloads.folder(id), resume: resume)
             guard let self, !Task.isCancelled else { return }
-            self.chats[id] = nil
-            guard let count else {
-                // Chat introuvable (VOD supprimée par la chaîne…) : trois essais
-                // espacés, puis le téléchargement s'en passe — il restait « chat
-                // en cours » à vie, et repartait du début à chaque retour.
-                let tries = (self.chatAttempts[id] ?? 0) + 1
-                self.chatAttempts[id] = tries
-                guard tries < 3 else {
-                    logger.warn("DOWNLOAD", "Chat du téléchargement indisponible", d.title)
-                    self.update(id) { $0.withChat = false }
-                    self.save()
-                    return
-                }
-                try? await Task.sleep(nanoseconds: 30_000_000_000)
-                if !Task.isCancelled { self.startChat(id) }
-                return
+            switch outcome {
+            case .done(let count):
+                self.chats[id] = nil
+                self.chatAttempts[id] = nil
+                self.chatProgress[id] = nil
+                self.update(id) { $0.chatCount = count }
+                self.save()
+            case .interrupted(let progress):
+                // Reprise à la position atteinte au prochain essai.
+                self.chatProgress[id] = progress
+                await self.retryChat(id, title: d.title, base: from)
+            case .failed:
+                await self.retryChat(id, title: d.title, base: from)
             }
-            self.chatAttempts[id] = nil
-            self.update(id) { $0.chatCount = count }
-            self.save()
         }
+    }
+
+    /// Chat pas encore venu : nouvel essai après 30 s, 60 s, 120 s, puis
+    /// 240 s, en reprenant là où la coupure l'a arrêté. Au bout de 5 essais,
+    /// ce qui a déjà été lu est gardé (chat partiel) ; sans rien, le
+    /// téléchargement s'en passe — il restait « chat en cours » à vie, et
+    /// repartait du début à chaque retour. La tâche reste dans `chats`
+    /// pendant l'attente : supprimer le téléchargement l'arrête.
+    private func retryChat(_ id: String, title: String, base: Double) async {
+        let tries = (chatAttempts[id] ?? 0) + 1
+        chatAttempts[id] = tries
+        guard tries < 5 else {
+            let partial = chatProgress[id]
+            chatAttempts[id] = nil
+            chatProgress[id] = nil
+            if let partial, !partial.comments.isEmpty,
+               let count = await VodChatArchive.write(partial.comments, base: base,
+                                                      channelLogin: partial.channelLogin, into: Self.folder(id)) {
+                guard !Task.isCancelled else { return }
+                logger.warn("DOWNLOAD", "Chat du téléchargement gardé en partie", "\(title) · \(count) messages")
+                update(id) { $0.chatCount = count }
+            } else {
+                guard !Task.isCancelled else { return }
+                logger.warn("DOWNLOAD", "Chat du téléchargement indisponible", title)
+                update(id) { $0.withChat = false }
+            }
+            chats[id] = nil
+            save()
+            return
+        }
+        try? await Task.sleep(nanoseconds: UInt64(30 << (tries - 1)) * 1_000_000_000)
+        guard !Task.isCancelled else { return }
+        chats[id] = nil
+        startChat(id)
     }
 
     /// Essais du chat de chaque téléchargement (session en cours).
     private var chatAttempts: [String: Int] = [:]
+    /// Chat lu avant une coupure : la reprise part de là (session en cours).
+    private var chatProgress: [String: VodChatArchive.Progress] = [:]
 
     // MARK: Export
     /// Un seul fichier (.ts, ou .mp4 pour les VODs en fMP4), pour Fichiers,

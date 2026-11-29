@@ -44,9 +44,30 @@ enum VodChatArchive {
     static let fileName = "chat.json"
     static let imagesFolder = "chat-images"
 
+    /// Chat lu jusqu'ici : rendu après une coupure, pour reprendre à la
+    /// même position (ou être gardé tel quel en dernier recours).
+    struct Progress {
+        var comments: [OfflineChat.Comment] = []
+        var seen = Set<String>()
+        var position: Int
+        var pages = 0
+        var channelLogin = ""
+    }
+
+    enum Outcome {
+        /// Chat écrit : nombre de messages.
+        case done(Int)
+        /// Coupure qui dure (réseau, 429, app suspendue) : ce qui est lu.
+        case interrupted(Progress)
+        /// Rien d'écrit (annulé, dossier effacé, écriture refusée).
+        case failed
+    }
+
     /// Commentaires de [from, to] (instants de la VOD), écrits dans `folder`.
-    /// Nombre de messages gardés ; nil si le chat n'a pas pu venir.
-    static func download(vodId: String, from: Double, to: Double, into folder: URL) async -> Int? {
+    /// `resume` : reprise après une coupure, à la position atteinte (avant,
+    /// trois pages ratées d'affilée jetaient tout ce qui avait été lu).
+    static func download(vodId: String, from: Double, to: Double, into folder: URL,
+                         resume: Progress? = nil) async -> Outcome {
         let owner = await owner(of: vodId)
         // Emotes et badges du canal, comme pour le chat de VOD.
         await EmoteService.shared.loadGlobals()
@@ -60,25 +81,23 @@ enum VodChatArchive {
         // Par position, comme le chat de VOD (le curseur est refusé par
         // Twitch) : chaque page repart du dernier instant reçu, les doublons
         // du chevauchement sont écartés, +5 s après une page sans nouveauté.
-        var comments: [OfflineChat.Comment] = []
-        var seen = Set<String>()
-        var position = Int(max(0, from))
-        var pages = 0
+        var p = resume ?? Progress(position: Int(max(0, from)))
+        if let login = owner?.login, !login.isEmpty { p.channelLogin = login }
         var failures = 0
         // Plafond de sécurité (la boucle s'arrête sur la fin voulue) : à 4 000
         // pages, le chat des très longs directs était tronqué en silence.
-        while pages < 20_000, Double(position) <= to {
-            if Task.isCancelled { return nil }
-            guard let page = await VodChatService.commentsPage(videoId: vodId, offset: position) else {
-                // Coupure passagère : deux nouveaux essais (2 s, puis 4 s)
-                // avant de renoncer au chat.
+        while p.pages < 20_000, Double(p.position) <= to {
+            if Task.isCancelled { return .failed }
+            guard let page = await VodChatService.commentsPage(videoId: vodId, offset: p.position) else {
+                // Coupure passagère : deux nouveaux essais (2 s, puis 4 s) ;
+                // au-delà, ce qui est lu est rendu pour reprendre plus tard.
                 failures += 1
-                if failures > 2 { return nil }
+                if failures > 2 { return .interrupted(p) }
                 try? await Task.sleep(nanoseconds: UInt64(failures) * 2_000_000_000)
                 continue
             }
             failures = 0
-            pages += 1
+            p.pages += 1
             var beyond = false
             var fresh = 0
             var newest = -1.0
@@ -86,24 +105,34 @@ enum VodChatArchive {
                 let offset = (node["contentOffsetSeconds"] as? Double)
                     ?? Double(node["contentOffsetSeconds"] as? Int ?? 0)
                 if offset > to { beyond = true; break }
-                guard let id = node["id"] as? String, seen.insert(id).inserted else { continue }
+                guard let id = node["id"] as? String, p.seen.insert(id).inserted else { continue }
                 fresh += 1
                 newest = max(newest, offset)
                 guard offset >= from,
                       let comment = await comment(node, offset: offset, channelId: owner?.id) else { continue }
-                comments.append(comment)
+                p.comments.append(comment)
             }
             if beyond || (!page.hasNext && fresh == 0) { break }
-            position = fresh > 0 ? max(position + 1, Int(newest)) : position + 5
+            p.position = fresh > 0 ? max(p.position + 1, Int(newest)) : p.position + 5
         }
-        comments.sort { $0.o < $1.o }
+        guard let count = await write(p.comments, base: from, channelLogin: p.channelLogin, into: folder) else {
+            return .failed
+        }
+        return .done(count)
+    }
 
+    /// Commentaires triés, images gardées, puis chat.json écrit. Sert aussi
+    /// à garder un chat partiel quand la suite ne vient pas. Nombre de
+    /// messages ; nil si rien n'a pu être écrit.
+    static func write(_ list: [OfflineChat.Comment], base: Double, channelLogin: String,
+                      into folder: URL) async -> Int? {
+        let comments = list.sorted { $0.o < $1.o }
         // Téléchargement supprimé pendant la mise en forme : rien n'est écrit
         // (le dossier était recréé, invisible et jamais nettoyé).
         guard !Task.isCancelled, FileManager.default.fileExists(atPath: folder.path) else { return nil }
         let images = await saveImages(of: comments, into: folder.appendingPathComponent(imagesFolder, isDirectory: true))
         guard !Task.isCancelled, FileManager.default.fileExists(atPath: folder.path) else { return nil }
-        let chat = OfflineChat(base: from, channelLogin: owner?.login ?? "", comments: comments, images: images)
+        let chat = OfflineChat(base: base, channelLogin: channelLogin, comments: comments, images: images)
         guard let data = try? JSONEncoder().encode(chat),
               (try? data.write(to: folder.appendingPathComponent(fileName), options: .atomic)) != nil else { return nil }
         logger.success("DOWNLOAD", "Chat gardé", "\(comments.count) messages · \(images.count) images")

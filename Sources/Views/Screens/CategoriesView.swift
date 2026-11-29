@@ -417,7 +417,9 @@ struct CategoriesView: View {
             return
         } catch {
             guard gen == gridGen else { return }
-            errorMsg = store.t("err_loading")
+            // Rafraîchissement raté (hors ligne) : la grille déjà là reste,
+            // comme sans compte ; l'erreur seulement quand il n'y a rien.
+            if categories.isEmpty { errorMsg = store.t("err_loading") }
         }
         loading = false
         await loadViewers()
@@ -548,6 +550,8 @@ struct CategoryStreamsView: View {
     @State private var unfollowBusy = false
     /// Twitch a refusé de la retirer (ou la session web manque).
     @State private var unfollowFailed = false
+    /// Suivie sur le compte, sans session web pour l'en retirer.
+    @State private var unfollowNeedsWeb = false
 
     /// Largeur de l'onglet ou de la feuille : nombre de colonnes des cartes.
     @Environment(\.tContentWidth) private var contentWidth
@@ -590,9 +594,9 @@ struct CategoryStreamsView: View {
 
             hiddenStrip
 
-            if unfollowFailed {
-                Text(store.t("follow_failed"))
-                    .font(.tMeta).foregroundColor(.tDanger)
+            if unfollowFailed || unfollowNeedsWeb {
+                Text(store.t(unfollowFailed ? "follow_failed" : "cat_unfollow_needs_web"))
+                    .font(.tMeta).foregroundColor(unfollowFailed ? .tDanger : .tMuted)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, TSpace.lg)
@@ -693,6 +697,16 @@ struct CategoryStreamsView: View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             if onTwitch {
+                // Sans session web, Twitch ne peut pas la retirer (suivie lue
+                // en public) : celle de l'appareil part seule, et on dit
+                // pourquoi le cœur reste plein, au lieu d'un échec muet.
+                guard store.twitchWebToken?.isEmpty == false else {
+                    if store.isCategoryFollowed(category.id) {
+                        withAnimation(.easeInOut(duration: 0.15)) { store.toggleCategoryFollow(category) }
+                    }
+                    unfollowNeedsWeb = true
+                    return
+                }
                 confirmTwitchUnfollow = true
                 return
             }

@@ -182,6 +182,11 @@ struct BotCommandsSheet: View {
                 TEmptyState(icon: "terminal", title: store.t("bot_commands_none"),
                             message: store.t("bot_commands_none_msg"))
                 Spacer()
+            } else if filtered.isEmpty {
+                // Filtre sans résultat : on le dit, au lieu d'une zone vide.
+                Spacer()
+                TEmptyState(icon: "magnifyingglass", title: store.t("logs_no_match"))
+                Spacer()
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: TSpace.md, pinnedViews: [.sectionHeaders]) {

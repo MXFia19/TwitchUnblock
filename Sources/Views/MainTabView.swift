@@ -845,8 +845,11 @@ struct MainTabView: View {
             chatOnly = onlyChat
         }
         // Progression des drops activée pendant un direct : elle démarre.
+        // Coupée hors de la page Drops (sauvegarde restaurée, synchro) : elle
+        // s'arrête aussi, sinon les minutes continuaient de partir.
         .onChange(of: store.dropsProgress) { on in
-            guard on, case .live(let channel)? = playerMode, dvrSourceChannel == nil,
+            guard on else { DropsHeartbeat.shared.stop(); return }
+            guard case .live(let channel)? = playerMode, dvrSourceChannel == nil,
                   !closingPlayer else { return }
             startDropsHeartbeat(channel: channel)
         }
@@ -947,7 +950,8 @@ struct MainTabView: View {
     /// problème » ou le minuteur, avec le son s'il avait été rallumé.
     private var presentationOpen: Bool {
         showSettings || showFeedback || showMyFeedback || showPlayerMenu || showClipSheet
-            || showDownloadSheet || showSleepSheet || channelSheet != nil || showMultiLive
+            || showDownloadSheet || showSleepSheet || showGotoTime || channelSheet != nil
+            || showMultiLive
     }
 
     /// Hauteur que la mini-barre et la barre du multi-live, posées par-dessus
@@ -993,6 +997,7 @@ struct MainTabView: View {
         showClipSheet = false
         showDownloadSheet = false
         showSleepSheet = false
+        showGotoTime = false
         closeChannelSheet()
         showMultiLive = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { action() }

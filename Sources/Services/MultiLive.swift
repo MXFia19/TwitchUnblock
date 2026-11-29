@@ -151,7 +151,13 @@ final class MultiLive: ObservableObject {
                                  variants: [String: VariantInfo] = [:]) -> URL? {
         let rule = count <= 1 ? 1080 : count == 2 ? 720 : 480
         let ud = UserDefaults.standard
+        // Apple TV : sa propre qualité préférée (TVSession.qualityPref) ;
+        // celle de l'iPhone n'y existe pas, la mosaïque restait en « source ».
+        #if os(tvOS)
+        let pref = ud.string(forKey: "tv_quality_pref") ?? "source"
+        #else
         let pref = ud.string(forKey: "cfg_quality_pref") ?? "source"
+        #endif
         var want = Int(pref).map { min($0, rule) } ?? rule
         // En données mobiles, la qualité choisie pour elles, comme le lecteur
         // (launchQualityKey) : une tuile seule partait en 1080p60 sur le

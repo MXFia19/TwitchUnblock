@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.65",
+          "buildVersion": "435",
+          "date": "2026-11-29",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
+          "size": 4940763,
+          "commit": "1e45da51a00a449b2807ac480494a2c1d897c3b9"
+        },
+        {
           "version": "1.7.64",
           "buildVersion": "434",
           "date": "2026-11-29",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-397/TwitchUnblock.ipa",
           "size": 4610277,
           "commit": "6f3667c73e13511a15031bc05876e09d13557a53"
-        },
-        {
-          "version": "1.7.19",
-          "buildVersion": "396",
-          "date": "2026-11-09",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-396/TwitchUnblock.ipa",
-          "size": 4610371,
-          "commit": "7613bf3d829d0ce23ea17418aaeaccff3df33c85"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.64",
+      "version": "1.7.65",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
-      "size": 4940761
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
+      "size": 4940763
     }
   ],
   "news": []

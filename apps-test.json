@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.69",
+          "buildVersion": "439",
+          "date": "2026-11-29",
+          "localizedDescription": "- Continue watching: Remove from the list now also forgets the position on your account, so your other devices and the website no longer bring the old position back.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
+          "size": 4976501,
+          "commit": "d51dffa64ce0000139e1b50f85a215a8e2045792"
+        },
+        {
           "version": "1.7.68",
           "buildVersion": "438",
           "date": "2026-11-29",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-401/TwitchUnblock.ipa",
           "size": 4614743,
           "commit": "8fc5a7df957cd448cb7ebe61a7d80ff12750eff5"
-        },
-        {
-          "version": "1.7.23",
-          "buildVersion": "400",
-          "date": "2026-11-10",
-          "localizedDescription": "- Ad breaks counted for the website's /stats now include the live source and whether it was a Twitch pre-roll or the channel's own break\n- Apple TV: Ad breaks counted for the website's /stats now include the live source and whether it was a Twitch pre-roll or the channel's own break",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-400/TwitchUnblock.ipa",
-          "size": 4615039,
-          "commit": "788f75b5812b372489de7dcf06c8d2b9e7ab6b96"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.68",
+      "version": "1.7.69",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-438/TwitchUnblock.ipa",
-      "size": 4972606
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
+      "size": 4976501
     }
   ],
   "news": []

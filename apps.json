@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.69",
+          "buildVersion": "439",
+          "date": "2026-11-29",
+          "localizedDescription": "- Continue watching: Remove from the list now also forgets the position on your account, so your other devices and the website no longer bring the old position back.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
+          "size": 4976501,
+          "commit": "d51dffa64ce0000139e1b50f85a215a8e2045792"
+        },
+        {
           "version": "1.7.68",
           "buildVersion": "438",
           "date": "2026-11-29",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-430/TwitchUnblock.ipa",
           "size": 4906498,
           "commit": "f4be64a47b1c3e4f062f3e1f80fdf2e49312c80e"
-        },
-        {
-          "version": "1.7.56",
-          "buildVersion": "429",
-          "date": "2026-11-26",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-429/TwitchUnblock.ipa",
-          "size": 4899301,
-          "commit": "eb6f7b5c96bcc9047649e0516afdf072bcf4a56f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.68",
+      "version": "1.7.69",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-438/TwitchUnblock.ipa",
-      "size": 4972606
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
+      "size": 4976501
     }
   ],
   "news": []

@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.68",
+          "buildVersion": "438",
+          "date": "2026-11-29",
+          "localizedDescription": "- Live: changing the speed during a live no longer changes the VOD speed setting.\n- Chat: links followed by a period or a parenthesis open correctly, deleted or banned messages stay hidden in the loaded history, the chat rules are asked before a reply, and a refused account now says so in the message field.\n- Chat: the bot commands list shows an error with Retry when it can't load, and the username color sheet shows your current color.\n- Channel points: the bonus chest is claimed without holding up the rest, and a refused integrity check is explained when redeeming a reward.\n- Downloads: a VOD whose playlist can't be reached shows a network error, asking for the chat of an already downloaded VOD now fetches it, and background retries are spaced out.\n- Notifications: the channel list keeps your local follows when the account can't be read.\n- Hidden content: the list no longer says nothing is hidden when only tags are, and a hidden category keeps its picture.\n- Search: a network error is shown instead of an empty result.\n- Settings sync: after switching to another account, its own saved settings are loaded instead of being replaced by this device's.\n- Apple TV: a channel page no longer opens twice, categories refresh after 5 minutes, watch progress keeps the most recent videos, and a channel's delay is only reset once the new video loads.\n- Mac: counted as a Mac in the usage statistics.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-438/TwitchUnblock.ipa",
+          "size": 4972606,
+          "commit": "ef5204c11434f271803a3df598b51e81ea9b1faf"
+        },
+        {
           "version": "1.7.67",
           "buildVersion": "437",
           "date": "2026-11-29",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-429/TwitchUnblock.ipa",
           "size": 4899301,
           "commit": "eb6f7b5c96bcc9047649e0516afdf072bcf4a56f"
-        },
-        {
-          "version": "1.7.55",
-          "buildVersion": "427",
-          "date": "2026-11-25",
-          "localizedDescription": "- VODs by game: the filter now finds VODs where the game was played mid-stream, not only the one they started with",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-427/TwitchUnblock.ipa",
-          "size": 4898625,
-          "commit": "18598b9d0a93122ffce62c2d5f7b526d965f9388"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.67",
+      "version": "1.7.68",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-437/TwitchUnblock.ipa",
-      "size": 4954387
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-438/TwitchUnblock.ipa",
+      "size": 4972606
     }
   ],
   "news": []

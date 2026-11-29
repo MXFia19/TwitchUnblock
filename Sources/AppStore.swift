@@ -790,7 +790,10 @@ final class AppStore: ObservableObject {
     }
     func hideCategory(id: String, name: String, box: String) {
         guard !followsCategory(id) else { return }
-        hidden.hide(category: id, name: name, box: box)
+        // Masquée depuis un live (sans jaquette connue) : celle du CDN de
+        // Twitch d'après son identifiant, au lieu d'une ligne sans image.
+        let art = box.isEmpty ? "https://static-cdn.jtvnw.net/ttv-boxart/\(id)-285x380.jpg" : box
+        hidden.hide(category: id, name: name, box: art)
         logger.info("MASQUÉS", "Catégorie masquée \(id) (\(name))", nil)
     }
     /// Masque les lives qui portent ce tag (appui long sur un live).

@@ -133,6 +133,13 @@ struct LiveLatencyController {
     /// À appeler une ou deux fois par seconde.
     mutating func adjust(player: AVPlayer, item: AVPlayerItem, behind: Double, total: Double? = nil,
                          enabled: Bool, settled: Bool = true, catchingUp: Bool = false) {
+        // Plus de calage depuis 2 min : l'avance gagnée se rend peu à peu.
+        // Avant la garde : faible latence coupée, l'avance prise après des
+        // calages (jusqu'à 16 s) n'était jamais rendue de toute la lecture.
+        if stallMargin > 0, Date().timeIntervalSince(lastStallAt) > 120 {
+            stallMargin = max(0, stallMargin - 2)
+            lastStallAt = Date()
+        }
         // AirPlay : la TV lit elle-même le flux, et chaque saut le lui fait
         // recharger ; l'image s'y figeait sans cesse (fb_mw3j4a81). Rien
         // n'est tenu tant que la lecture passe par AirPlay.
@@ -148,11 +155,6 @@ struct LiveLatencyController {
         // après le 2× du rattrapage : la vitesse changeait deux fois par
         // seconde et le lecteur se bloquait (fb_mwmgzmve).
         if !catchingUp, player.rate > 1.01 { player.rate = 1 }
-        // Plus de calage depuis 2 min : l'avance gagnée se rend peu à peu.
-        if stallMargin > 0, Date().timeIntervalSince(lastStallAt) > 120 {
-            stallMargin = max(0, stallMargin - 2)
-            lastStallAt = Date()
-        }
 
         // 1. Plancher. Une horloge en retard donne un retard affiché inférieur
         //    à la distance au bord : le calcul n'a alors plus de sens.

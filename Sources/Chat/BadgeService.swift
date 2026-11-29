@@ -16,15 +16,36 @@ actor BadgeService {
     private var channelTitles: [String: [String: (String, String)]] = [:]
 
     /// Vide les badges chargés pour forcer un rechargement complet.
-    func reset() {
+    /// `channelId` : seule cette chaîne est vidée (avec les globaux), les
+    /// autres chats du multi-live gardent leurs badges. nil : toutes.
+    func reset(channelId: String? = nil) {
         global.removeAll()
-        channel.removeAll()
         globalsLoaded = false
-        loadedChannels.removeAll()
+        if let channelId {
+            channel[channelId] = nil
+            channelTitles[channelId] = nil
+            loadedChannels.remove(channelId)
+        } else {
+            channel.removeAll()
+            loadedChannels.removeAll()
+        }
     }
 
     // MARK: – Load global badges (Helix)
+    /// Lecture en cours : un second appel (réentrance de l'acteur) l'attend
+    /// au lieu de redemander les badges en double.
+    private var globalLoad: Task<Void, Never>?
+
     func loadGlobal(token: String?) async {
+        guard !globalsLoaded else { return }
+        if let running = globalLoad { await running.value; return }
+        let task = Task { await self.loadGlobalNow(token: token) }
+        globalLoad = task
+        await task.value
+        globalLoad = nil
+    }
+
+    private func loadGlobalNow(token: String?) async {
         guard !globalsLoaded else { return }
         guard let token, !token.isEmpty,
               let url = URL(string: "https://api.twitch.tv/helix/chat/badges/global") else {

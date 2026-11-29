@@ -85,7 +85,9 @@ struct TVRootView: View {
         .onExitCommand(perform: closePageFromTabBar)
         .fullScreenCover(item: $playing, onDismiss: openPendingChannel) { item in
             TVPlayerScreen(item: item, onChannel: { login in
-                pendingChannel = login
+                // Page de cette chaîne déjà ouverte dessous (lancé depuis
+                // elle) : le lecteur se ferme seulement, sans 2e copie.
+                if !session.shownChannelPages.contains(login.lowercased()) { pendingChannel = login }
                 playing = nil
             })
             .environmentObject(session)
@@ -693,6 +695,8 @@ struct TVCategoriesTab: View {
     @EnvironmentObject private var session: TVSession
     @State private var categories: [TwitchCategory] = []
     @State private var loaded = false
+    /// Dernière lecture réussie des catégories.
+    @State private var categoriesAt = Date.distantPast
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 40), count: 6)
 
     var body: some View {
@@ -725,9 +729,14 @@ struct TVCategoriesTab: View {
                 TVCategoryStreams(category: c, play: play)
             }
         }
+        // Relues au retour sur l'onglet après 5 min (comme Suivies) : elles
+        // ne l'étaient qu'une fois par lancement. Un échec garde la liste.
         .task {
-            guard categories.isEmpty else { return }
-            categories = await getTopCategoriesGQL() ?? []
+            guard categories.isEmpty || Date().timeIntervalSince(categoriesAt) > 300 else { return }
+            if let list = await getTopCategoriesGQL() {
+                categories = list
+                categoriesAt = Date()
+            }
             loaded = true
         }
     }
@@ -920,6 +929,14 @@ struct TVChannelView: View {
         .onChange(of: tab) { t in loadTab(t) }
         .onChange(of: clipPeriod) { _ in
             if tab == .clips { Task { await loadClips() } }
+        }
+        // Page ouverte : « Voir la chaîne » d'un lecteur lancé d'ici la
+        // retrouve au lieu d'en rouvrir une copie (TVRootView).
+        .onAppear { session.shownChannelPages.append(login.lowercased()) }
+        .onDisappear {
+            if let i = session.shownChannelPages.lastIndex(of: login.lowercased()) {
+                session.shownChannelPages.remove(at: i)
+            }
         }
         .task {
             // Collections en même temps que le reste : leur onglet n'apparaît

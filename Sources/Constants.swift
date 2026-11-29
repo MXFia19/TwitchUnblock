@@ -201,6 +201,9 @@ func completeLiveSourceOrder(_ saved: [String]) -> [String] {
         && (kLiveSources.contains(id) || (custom && id == "custom") || (proxy && id == "proxy")) {
         order.append(id)
     }
+    // Ma source réglée mais absente de `saved` (sauvegarde, synchro) : en
+    // tête aussi, comme sur le site ; sinon elle n'était plus jamais essayée.
+    if custom && !order.contains("custom") { order.insert("custom", at: 0) }
     if proxy && !order.contains("proxy") { order.insert("proxy", at: 0) }
     for id in kLiveSources where !order.contains(id) {
         if let parent = kLiveSourceBackupOf[id], let i = order.firstIndex(of: parent) {
@@ -471,6 +474,7 @@ private let translations: [Lang: [String: String]] = [
         // Chat & Points
         "chat_connected": "Chat connecté", "chat_connecting": "Connexion...",
         "chat_send_ph": "Envoyer un message…", "chat_connecting_ph": "Connexion en cours…",
+        "chat_auth_failed_ph": "Compte refusé : reconnecte-le dans les Réglages",
         "chat_follow": "Suivre", "chat_first_message": "Premier message",
         "poll_results": "Résultats", "poll_multi": "Plusieurs choix possibles", "poll_votes": "votes", "pred_result": "Résultat", "pred_tap_to_bet": "Touche une issue pour parier", "pred_bet_on": "Miser sur « {o} »", "pred_bet": "Parier", "pred_balance": "Solde", "pred_all": "Max", "pred_my_bet": "Ton pari : {n} pts sur « {o} »", "pred_need_login": "Pour parier, connecte ta session Twitch avec le bouton des points de chaîne", "pred_bet_failed": "Pari non envoyé, réessaie", "pred_closed": "Paris fermés", "pred_one_outcome": "Tu as déjà parié sur une autre issue", "pred_max": "Mise maximale : 250 000 pts par prédiction", "pred_min": "Mise minimale : 10 pts", "pred_potential": "gain possible : {n} pts", "points_tracker": "Points de chaîne", "points_tracker_sub": "Temps regardé et points gagnés", "pt_now": "En ce moment", "pt_total": "Total", "pt_since": "depuis le {d}", "pt_watched": "Regardé", "pt_earned": "Gagnés", "pt_chests": "Coffres", "pt_channels": "Par chaîne", "pt_empty": "Rien de compté pour l'instant : regarde un live avec ta session web connectée.", "pt_note": "Compté sur cet appareil quand la session web est connectée : les minutes que Twitch compte pour les points, et les points gagnés en regardant (passifs, séries, coffres), sans les gains de prédictions.", "pt_reset": "Remettre à zéro", "pt_reset_confirm": "Effacer le temps et les points comptés ?", "pt_login": "Les points se gagnent et se comptent avec la session web connectée (comme les drops).", "poll_vote": "Voter", "poll_change": "Changer mon vote", "poll_single_hint": "Un seul choix", "poll_multi_hint": "Plusieurs choix possibles", "poll_until": "fin dans {time}", "poll_ended": "Sondage terminé", "poll_voter": "{n} votant", "poll_voters": "{n} votants", "poll_closed": "Ce sondage est terminé.", "poll_failed": "Vote non envoyé, réessaie.", "player_muted": "Son coupé", "player_unmuted": "Son remis", "cfg_time_format": "Format de l’heure", "cfg_time_format_sub": "Heure des messages du chat et du journal. Auto suit le réglage de ton appareil.", "time_auto": "Auto", "logs_all": "Tout ({n})", "logs_share": "📤 Partager", "logs_file": "📄 Fichier .txt", "logs_clear": "🗑 Effacer", "logs_count": "{n} logs", "logs_no_match": "Aucun résultat pour ce filtre", "logs_empty_hint": "Lance une VOD ou un stream pour voir les logs", "logs_clear_title": "Effacer les logs", "logs_clear_btn": "Effacer", "logs_clear_confirm": "Confirmer ?", "logs_details": "▼ Détails",
         "hide_bots": "Masquer les bots", "hide_bots_sub": "Nightbot, StreamElements, Fossabot…", "hide_commands": "Masquer les commandes", "hide_commands_sub": "Les messages qui commencent par « ! ».", "muted_words": "Mots masqués", "muted_words_sub": "Séparés par des virgules : les messages qui les contiennent ne s’affichent pas.", "hidden_users": "{n} personne(s) masquée(s)", "clear": "Effacer", "hide_user": "Masquer dans le chat", "unhide_user": "Réafficher dans le chat",
@@ -610,6 +614,7 @@ private let translations: [Lang: [String: String]] = [
         "points_input_ph": "Votre message…", "points_unit": "pts",
         "points_redeemed": "réclamé ✓", "points_error": "Erreur",
         "points_network_error": "Erreur réseau", "points_missing": "Il te manque",
+        "points_integrity_error": "Twitch refuse cette action pour l'instant (jeton d'intégrité indisponible). Réessaie dans un moment.",
         "points_by": "par",
         "err_not_enough": "Pas assez de points", "err_reward_not_found": "Récompense introuvable",
         "err_points_disabled": "Points désactivés", "err_already_claimed": "Déjà réclamé",
@@ -752,6 +757,7 @@ private let translations: [Lang: [String: String]] = [
         "color_spring_green": "Vert printemps",
         "color_yellow_green": "Jaune-vert",
         "reply_too_long": "Réponse non envoyée : 500 caractères au plus.",
+        "reply_rules_first": "Réponse non envoyée : accepte d’abord les règles du chat (en écrivant dans le chat).",
         "reply_not_connected": "Réponse non envoyée : le chat n’est pas connecté avec ton compte.",
         "poll_vote_failed": "Vote refusé par Twitch.",
         "poll_default_title": "Sondage",
@@ -1344,6 +1350,7 @@ private let translations: [Lang: [String: String]] = [
         // Chat & Points
         "chat_connected": "Chat connected", "chat_connecting": "Connecting...",
         "chat_send_ph": "Send a message…", "chat_connecting_ph": "Connecting…",
+        "chat_auth_failed_ph": "Account refused: sign in again in Settings",
         "chat_follow": "Follow", "chat_first_message": "First message",
         "poll_results": "Results", "poll_multi": "Multiple choices allowed", "poll_votes": "votes", "pred_result": "Result", "pred_tap_to_bet": "Tap an outcome to predict", "pred_bet_on": "Predict “{o}”", "pred_bet": "Predict", "pred_balance": "Balance", "pred_all": "Max", "pred_my_bet": "Your prediction: {n} pts on “{o}”", "pred_need_login": "To predict, connect your Twitch session with the channel points button", "pred_bet_failed": "Prediction not sent, try again", "pred_closed": "Predictions closed", "pred_one_outcome": "You already predicted another outcome", "pred_max": "Maximum: 250,000 pts per prediction", "pred_min": "Minimum: 10 pts", "pred_potential": "potential win: {n} pts", "points_tracker": "Channel points", "points_tracker_sub": "Watch time and points earned", "pt_now": "Right now", "pt_total": "Total", "pt_since": "since {d}", "pt_watched": "Watched", "pt_earned": "Earned", "pt_chests": "Chests", "pt_channels": "By channel", "pt_empty": "Nothing counted yet: watch a live stream with your web session connected.", "pt_note": "Counted on this device while your web session is connected: the minutes Twitch counts for points, and the points earned by watching (passive, streaks, chests), not prediction winnings.", "pt_reset": "Reset", "pt_reset_confirm": "Clear the counted time and points?", "pt_login": "Points are earned and counted with your web session connected (like drops).", "poll_vote": "Vote", "poll_change": "Change my vote", "poll_single_hint": "One choice", "poll_multi_hint": "Several choices allowed", "poll_until": "ends in {time}", "poll_ended": "Poll ended", "poll_voter": "{n} voter", "poll_voters": "{n} voters", "poll_closed": "This poll has ended.", "poll_failed": "Vote not sent, try again.", "player_muted": "Sound off", "player_unmuted": "Sound on", "cfg_time_format": "Time format", "cfg_time_format_sub": "Time of chat messages and of the log. Auto follows your device’s setting.", "time_auto": "Auto", "logs_all": "All ({n})", "logs_share": "📤 Share", "logs_file": "📄 .txt file", "logs_clear": "🗑 Clear", "logs_count": "{n} logs", "logs_no_match": "Nothing for this filter", "logs_empty_hint": "Start a VOD or a stream to see the logs", "logs_clear_title": "Clear the logs", "logs_clear_btn": "Clear", "logs_clear_confirm": "Are you sure?", "logs_details": "▼ Details",
         "hide_bots": "Hide bots", "hide_bots_sub": "Nightbot, StreamElements, Fossabot…", "hide_commands": "Hide commands", "hide_commands_sub": "Messages starting with “!”.", "muted_words": "Muted words", "muted_words_sub": "Comma-separated: messages containing them are not shown.", "hidden_users": "{n} hidden user(s)", "clear": "Clear", "hide_user": "Hide in chat", "unhide_user": "Show in chat again",
@@ -1483,6 +1490,7 @@ private let translations: [Lang: [String: String]] = [
         "points_input_ph": "Your message…", "points_unit": "pts",
         "points_redeemed": "redeemed ✓", "points_error": "Error",
         "points_network_error": "Network error", "points_missing": "You need",
+        "points_integrity_error": "Twitch is refusing this action for now (integrity token unavailable). Try again in a moment.",
         "points_by": "by",
         "err_not_enough": "Not enough points", "err_reward_not_found": "Reward not found",
         "err_points_disabled": "Points disabled", "err_already_claimed": "Already claimed",
@@ -1625,6 +1633,7 @@ private let translations: [Lang: [String: String]] = [
         "color_spring_green": "Spring green",
         "color_yellow_green": "Yellow green",
         "reply_too_long": "Reply not sent: 500 characters at most.",
+        "reply_rules_first": "Reply not sent: accept the chat rules first (by typing in the chat).",
         "reply_not_connected": "Reply not sent: the chat isn’t connected with your account.",
         "poll_vote_failed": "Vote refused by Twitch.",
         "poll_default_title": "Poll",
@@ -2217,6 +2226,7 @@ private let translations: [Lang: [String: String]] = [
         // Chat & Points
         "chat_connected": "Chat conectado", "chat_connecting": "Conectando...",
         "chat_send_ph": "Enviar un mensaje…", "chat_connecting_ph": "Conectando…",
+        "chat_auth_failed_ph": "Cuenta rechazada: vuelve a conectarla en Ajustes",
         "chat_follow": "Seguir", "chat_first_message": "Primer mensaje",
         "poll_results": "Resultados", "poll_multi": "Varias opciones posibles", "poll_votes": "votos", "pred_result": "Resultado", "pred_tap_to_bet": "Toca un resultado para apostar", "pred_bet_on": "Apostar por «{o}»", "pred_bet": "Apostar", "pred_balance": "Saldo", "pred_all": "Máx", "pred_my_bet": "Tu apuesta: {n} pts por «{o}»", "pred_need_login": "Para apostar, conecta tu sesión de Twitch con el botón de puntos del canal", "pred_bet_failed": "Apuesta no enviada, inténtalo de nuevo", "pred_closed": "Apuestas cerradas", "pred_one_outcome": "Ya apostaste por otro resultado", "pred_max": "Máximo: 250 000 pts por predicción", "pred_min": "Mínimo: 10 pts", "pred_potential": "ganancia posible: {n} pts", "points_tracker": "Puntos de canal", "points_tracker_sub": "Tiempo visto y puntos ganados", "pt_now": "Ahora mismo", "pt_total": "Total", "pt_since": "desde el {d}", "pt_watched": "Visto", "pt_earned": "Ganados", "pt_chests": "Cofres", "pt_channels": "Por canal", "pt_empty": "Nada contado todavía: mira un directo con tu sesión web conectada.", "pt_note": "Contado en este dispositivo mientras tu sesión web está conectada: los minutos que Twitch cuenta para los puntos y los puntos ganados viendo (pasivos, rachas, cofres), sin las ganancias de predicciones.", "pt_reset": "Restablecer", "pt_reset_confirm": "¿Borrar el tiempo y los puntos contados?", "pt_login": "Los puntos se ganan y se cuentan con la sesión web conectada (como los drops).", "poll_vote": "Votar", "poll_change": "Cambiar mi voto", "poll_single_hint": "Una opción", "poll_multi_hint": "Varias opciones posibles", "poll_until": "termina en {time}", "poll_ended": "Encuesta terminada", "poll_voter": "{n} votante", "poll_voters": "{n} votantes", "poll_closed": "Esta encuesta ha terminado.", "poll_failed": "Voto no enviado, inténtalo de nuevo.", "player_muted": "Sonido desactivado", "player_unmuted": "Sonido activado", "cfg_time_format": "Formato de hora", "cfg_time_format_sub": "Hora de los mensajes del chat y del registro. Auto sigue el ajuste de tu dispositivo.", "time_auto": "Auto", "logs_all": "Todo ({n})", "logs_share": "📤 Compartir", "logs_file": "📄 Archivo .txt", "logs_clear": "🗑 Borrar", "logs_count": "{n} registros", "logs_no_match": "Nada para este filtro", "logs_empty_hint": "Inicia un VOD o un directo para ver los registros", "logs_clear_title": "Borrar los registros", "logs_clear_btn": "Borrar", "logs_clear_confirm": "¿Confirmar?", "logs_details": "▼ Detalles",
         "hide_bots": "Ocultar bots", "hide_bots_sub": "Nightbot, StreamElements, Fossabot…", "hide_commands": "Ocultar comandos", "hide_commands_sub": "Los mensajes que empiezan por «!».", "muted_words": "Palabras silenciadas", "muted_words_sub": "Separadas por comas: los mensajes que las contienen no se muestran.", "hidden_users": "{n} persona(s) oculta(s)", "clear": "Borrar", "hide_user": "Ocultar en el chat", "unhide_user": "Mostrar en el chat",
@@ -2356,6 +2366,7 @@ private let translations: [Lang: [String: String]] = [
         "points_input_ph": "Tu mensaje…", "points_unit": "pts",
         "points_redeemed": "canjeado ✓", "points_error": "Error",
         "points_network_error": "Error de red", "points_missing": "Te faltan",
+        "points_integrity_error": "Twitch rechaza esta acción por ahora (token de integridad no disponible). Inténtalo de nuevo en un momento.",
         "points_by": "por",
         "err_not_enough": "No tienes suficientes puntos", "err_reward_not_found": "Recompensa no encontrada",
         "err_points_disabled": "Puntos desactivados", "err_already_claimed": "Ya reclamado",
@@ -2498,6 +2509,7 @@ private let translations: [Lang: [String: String]] = [
         "color_spring_green": "Verde primavera",
         "color_yellow_green": "Verde amarillento",
         "reply_too_long": "Respuesta no enviada: 500 caracteres como máximo.",
+        "reply_rules_first": "Respuesta no enviada: acepta primero las reglas del chat (escribiendo en el chat).",
         "reply_not_connected": "Respuesta no enviada: el chat no está conectado con tu cuenta.",
         "poll_vote_failed": "Voto rechazado por Twitch.",
         "poll_default_title": "Encuesta",

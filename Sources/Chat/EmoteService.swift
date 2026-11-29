@@ -113,7 +113,20 @@ actor EmoteService {
     }
 
     // MARK: – Load per channel
+    /// Chargement en cours par chaîne : un second appel (réentrance de
+    /// l'acteur, deux chats ouverts ensemble) l'attend au lieu de tout
+    /// redemander en double.
+    private var channelLoads: [String: Task<Void, Never>] = [:]
+
     func loadChannel(channelId: String, channelName: String) async {
+        if let running = channelLoads[channelId] { await running.value; return }
+        let task = Task { await self.loadChannelNow(channelId: channelId, channelName: channelName) }
+        channelLoads[channelId] = task
+        await task.value
+        channelLoads[channelId] = nil
+    }
+
+    private func loadChannelNow(channelId: String, channelName: String) async {
         guard !loadedChannels.contains(channelId) else {
             // Déjà chargée, mais un service est resté sans réponse (délai,
             // coupure) : nouvel essai à la réouverture du chat, au plus une
@@ -178,11 +191,20 @@ actor EmoteService {
     // MARK: – Register Twitch emote from chat tag
     /// Vide les emotes chargées pour forcer un rechargement complet
     /// (action « Recharger emotes et badges » du menu du chat).
-    func reset() {
+    /// `channelId` : seule cette chaîne est vidée (avec les globales) ; vider
+    /// toutes les chaînes laissait les autres chats du multi-live sans leurs
+    /// emotes jusqu'à leur réouverture. nil : toutes.
+    func reset(channelId: String? = nil) {
         globalBTTV.removeAll(); globalFFZ.removeAll(); global7TV.removeAll()
-        channelBTTV.removeAll(); channelFFZ.removeAll(); channel7TV.removeAll()
-        loadedChannels.removeAll(); channelDisplayNames.removeAll()
-        channelTwitch.removeAll(); twitchAttempts.removeAll()
+        if let channelId {
+            channelBTTV[channelId] = nil; channelFFZ[channelId] = nil; channel7TV[channelId] = nil
+            loadedChannels.remove(channelId); channelDisplayNames[channelId] = nil
+            channelTwitch[channelId] = nil; twitchAttempts[channelId] = nil
+        } else {
+            channelBTTV.removeAll(); channelFFZ.removeAll(); channel7TV.removeAll()
+            loadedChannels.removeAll(); channelDisplayNames.removeAll()
+            channelTwitch.removeAll(); twitchAttempts.removeAll()
+        }
         // « Mes emotes » : relues à la prochaine ouverture du sélecteur.
         userSetContents.removeAll(); userSetAttempts.removeAll()
         // twitchById est alimenté au fil des messages reçus : on le garde,
@@ -588,7 +610,10 @@ actor EmoteService {
     /// Emote ajoutée ou modifiée (renommée) sur la chaîne pendant le live.
     func upsertChannelBTTV(channelId: String, emote obj: [String: Any]) {
         guard let id = obj["id"] as? String else { return }
-        var map = channelBTTV[channelId] ?? [:]
+        // Liste de la chaîne pas encore lue (ou en échec) : rien n'est créé.
+        // Une table à une emote passait pour chargée, n'était plus redemandée,
+        // et les autres emotes BTTV restaient en texte. Elle viendra avec la liste.
+        guard var map = channelBTTV[channelId] else { return }
         let old = map.first { $0.value.id == id }
         guard let code = (obj["code"] as? String) ?? old?.key, !code.isEmpty else { return }
         if let old { map[old.key] = nil }

@@ -57,7 +57,7 @@ final class TwitchGQL {
            !integrityDevice.isEmpty {
             return true
         }
-        guard let mint = await TwitchWebGQL.shared.mintIntegrity(token: token) else { return false }
+        guard let mint = await TwitchWebGQL.shared.mintIntegrity(token: token, force: true) else { return false }
         integrityTok    = mint.token
         integrityDevice = mint.deviceId.isEmpty ? deviceId : mint.deviceId
         integrityExpiry = mint.expiry

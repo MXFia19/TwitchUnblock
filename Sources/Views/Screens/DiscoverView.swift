@@ -90,13 +90,16 @@ final class DiscoverFeed: ObservableObject {
     // MARK: Lives du top
     /// Top dans la langue du top, sans les chaînes et catégories masquées.
     func loadLives(lang: String?, keep: (TwitchStream) -> Bool) async {
-        self.lang = lang
         livesFailed = false
         guard let page = await getTopStreamsPageGQL(lang: lang, after: nil) else {
             livesFailed = lives.isEmpty
             livesLoaded = true
             return
         }
+        // Langue retenue une fois son top reçu : posée avant, un échec (hors
+        // ligne) faisait passer l'ancien top pour celui de la nouvelle langue,
+        // gardé 10 min.
+        self.lang = lang
         lives = unique(page.streams.filter(keep))
         next = page.refused ? nil : page.next
         livesLoaded = true
@@ -238,6 +241,8 @@ final class DiscoverFeed: ObservableObject {
         guard !DiscoverGate.shared.blocked else { return }
         let item = AVPlayerItem(url: url)
         item.preferredForwardBufferDuration = 2
+        // Aperçu : ses erreurs restent hors du diagnostic du lecteur.
+        PlaybackDiagnostics.ignore(item)
         if let o = endObserver {
             NotificationCenter.default.removeObserver(o)
             endObserver = nil
@@ -260,6 +265,10 @@ final class DiscoverFeed: ObservableObject {
     func stop() {
         resolveTask?.cancel()
         resolveTask = nil
+        if let o = endObserver {
+            NotificationCenter.default.removeObserver(o)
+            endObserver = nil
+        }
         player.pause()
         player.replaceCurrentItem(with: nil)
         playing = nil

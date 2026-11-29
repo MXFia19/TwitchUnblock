@@ -207,7 +207,10 @@ final class UsageService: ObservableObject {
             "platform": "ios",
             "lang": UserDefaults.standard.string(forKey: "lang") ?? "en",
             "os": String(UIDevice.current.systemVersion.split(separator: ".").first ?? ""),
-            "device": UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone",
+            // Version Mac Catalyst : « mac » (comptée comme iPhone/iPad avant ;
+            // un Worker d'avant l'ignore simplement).
+            "device": ProcessInfo.processInfo.isMacCatalystApp ? "mac"
+                : UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone",
         ]
         if !events.isEmpty { body["ev"] = events }
         let adHours = AdHours.pending

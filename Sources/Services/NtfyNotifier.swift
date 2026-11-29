@@ -19,6 +19,8 @@ enum NtfyNotifier {
     private static let enabledKey = "ntfy_enabled"
     private static let topicKey = "ntfy_topic"
     private static let unsubPendingKey = "ntfy_unsub_pending"
+    /// Désinscription en cours (voir retire).
+    @MainActor private static var retiring = false
     /// Le reste de l'ancien ntfy, effacé une fois le Worker prévenu.
     private static let oldKeys = ["ntfy_hash", "ntfy_synced", "ntfy_channels", "ntfy_account_follows", "ntfy_error"]
 
@@ -43,6 +45,11 @@ enum NtfyNotifier {
             ud.removeObject(forKey: unsubPendingKey)
             return wasOn
         }
+        // Une seule à la fois : le lancement et le retour au premier plan,
+        // presque ensemble, l'envoyaient deux fois.
+        guard !retiring else { return wasOn }
+        retiring = true
+        defer { retiring = false }
         guard let code = await unsubscribe(topic) else { return wasOn }
         // 200, ou un refus qui ne changera pas (route absente, sujet inconnu).
         if code == 200 || ((400 ..< 500).contains(code) && code != 429) {

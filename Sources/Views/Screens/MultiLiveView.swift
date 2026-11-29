@@ -111,7 +111,10 @@ struct MultiLiveView: View {
         }
         let entry = multi.entries.first { $0.vodId == id }
         let thumb = meta.map(\.thumb).flatMap { $0.isEmpty ? nil : $0 } ?? entry?.thumb
-        let streamer = entry.flatMap { $0.login.isEmpty ? ($0.name.isEmpty ? nil : $0.name) : $0.login }
+        // Nom affiché d'abord (« xQc »), comme le reste de l'historique ; le
+        // login (« xqc ») seulement en dernier recours.
+        let streamer = meta.flatMap { $0.streamer.isEmpty ? nil : $0.streamer }
+            ?? entry.flatMap { !$0.name.isEmpty ? $0.name : ($0.login.isEmpty ? nil : $0.login) }
         store.saveToHistory(HistoryItem(
             term: id, type: .vod,
             display: meta?.title ?? entry?.title ?? "VOD \(id)",

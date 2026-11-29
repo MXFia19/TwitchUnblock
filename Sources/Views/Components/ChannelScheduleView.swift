@@ -16,7 +16,10 @@ func scheduleDay(_ date: Date, store: AppStore) -> String {
     if cal.isDateInTomorrow(date) { return store.t("sched_tomorrow") }
     let df = DateFormatter()
     df.locale = Locale(identifier: store.lang.rawValue)
-    df.setLocalizedDateFormatFromTemplate(date.timeIntervalSinceNow < 6 * 86400 ? "EEEE" : "EEEE d MMM")
+    // Le jour seul dans les 6 jours à venir seulement : un créneau commencé
+    // la veille (22:00-02:00 vu à 0:30) se lisait comme le jour à venir.
+    let ahead = date.timeIntervalSinceNow
+    df.setLocalizedDateFormatFromTemplate(ahead >= 0 && ahead < 6 * 86400 ? "EEEE" : "EEEE d MMM")
     return df.string(from: date)
 }
 

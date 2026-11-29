@@ -129,12 +129,16 @@ struct VodDownloadPlan: Codable {
     var mapFileName: String? { map.map { "init." + ($0.pathExtension.isEmpty ? "mp4" : $0.pathExtension) } }
     var fileCount: Int { segments.count + (map == nil ? 0 : 1) }
 
-    static func fetch(_ playlist: URL) async -> String? {
+    static func fetch(_ playlist: URL) async -> String? { await fetchPlaylist(playlist).text }
+
+    /// Playlist lue ; `reached` faux : pas de réponse (hors ligne, délai),
+    /// à ne pas dire « playlist introuvable ».
+    static func fetchPlaylist(_ playlist: URL) async -> (text: String?, reached: Bool) {
         let req = URLRequest(url: playlist, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return (nil, false) }
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { return (nil, true) }
         let text = String(decoding: data, as: UTF8.self)
-        return text.hasPrefix("#EXTM3U") ? text : nil
+        return (text.hasPrefix("#EXTM3U") ? text : nil, true)
     }
 
     /// Segments qui recouvrent [start, end] (toute la VOD si end ≤ start).
@@ -307,6 +311,12 @@ final class VodDownloads: ObservableObject {
             // s'enregistrait plus du tout tant que celui-ci y restait.
             if let fps = ctx.variants[quality]?.fps, fps.isFinite { new.fps = fps }
             items.insert(new, at: 0)
+        } else if withChat, Self.hasChat(ctx.vodId) {
+            // Déjà là : « Garder le chat » de ce nouveau départ compte (il
+            // était ignoré). Le chat d'un élément fini part aussi.
+            update(id) { d in if d.withChat != true, d.chatCount == nil { d.withChat = true } }
+            save()
+            startChat(id)
         }
         resume(id)
     }
@@ -493,11 +503,16 @@ final class VodDownloads: ObservableObject {
         try? FileManager.default.createDirectory(at: Self.folder(id), withIntermediateDirectories: true)
         if let saved = Self.loadPlan(id) { return saved }
         logger.info("DOWNLOAD", "Téléchargement…", "\(current.title) · \(current.quality)")
-        guard let url = URL(string: current.playlist), let text = await VodDownloadPlan.fetch(url) else {
+        var got: (text: String?, reached: Bool) = (nil, true)
+        if let url = URL(string: current.playlist) { got = await VodDownloadPlan.fetchPlaylist(url) }
+        guard let url = URL(string: current.playlist), let text = got.text else {
             // Hors premier plan : l'élément reste « en cours » et repart au
             // retour (sceneActive) — l'échec était définitif (« playlist
-            // introuvable ») pour une simple mise en arrière-plan.
-            if !Task.isCancelled, foreground { fail(id, VodDownloadFailure.playlist) }
+            // introuvable ») pour une simple mise en arrière-plan. Sans
+            // réponse (hors ligne) : « connexion perdue », pas « introuvable ».
+            if !Task.isCancelled, foreground {
+                fail(id, got.reached ? VodDownloadFailure.playlist : VodDownloadFailure.network)
+            }
             return nil
         }
         var made = VodDownloadPlan.make(text, base: url, from: current.start, to: current.end)
@@ -1092,12 +1107,16 @@ final class VodDownloader: NSObject, URLSessionDownloadDelegate {
         }
     }
 
-    private func start(_ job: Job, generation: Int) {
+    /// `delay` : nouvel essai après une erreur passagère, plus tard (iOS
+    /// lance la tâche à `earliestBeginDate`). Trois essais dans la même
+    /// rafale tombaient sur la même panne (429, 5xx).
+    private func start(_ job: Job, generation: Int, delay: TimeInterval = 0) {
         var request = URLRequest(url: job.url)
         // « Wi-Fi seulement » : iOS attend le Wi-Fi pour ce fichier.
         request.allowsCellularAccess = !VodDownloads.wifiOnly
         let task = session.downloadTask(with: request)
         task.taskDescription = Self.describe(job, generation: generation)
+        if delay > 0 { task.earliestBeginDate = Date().addingTimeInterval(delay) }
         task.resume()
     }
 
@@ -1197,9 +1216,11 @@ final class VodDownloader: NSObject, URLSessionDownloadDelegate {
             // Erreur passagère (429, 5xx) : trois nouveaux essais avant de
             // conclure (un original passait sinon aussitôt en version muette).
             if code == 429 || code >= 500, (retries[key] ?? 0) < 3, let url = task.originalRequest?.url {
-                retries[key] = (retries[key] ?? 0) + 1
+                let tries = (retries[key] ?? 0) + 1
+                retries[key] = tries
+                // 5 s, 20 s, puis 60 s plus tard.
                 start(Job(item: job.item, kind: job.kind, url: url, fallback: job.fallback, fileName: job.fileName),
-                      generation: generation)
+                      generation: generation, delay: [5, 20, 60][min(tries, 3) - 1])
                 return
             }
             retries[key] = nil

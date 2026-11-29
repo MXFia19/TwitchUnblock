@@ -87,7 +87,9 @@ final class AppLogger: ObservableObject {
         nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             UserDefaults.standard.set(false, forKey: Self.foregroundKey)
             self?.debug("APP", "Arrière-plan", nil)
-            self?.saveNow()
+            // Après les lignes en attente (ajoutées par main.async, dont celle
+            // juste au-dessus) : elles manquaient au fichier.
+            DispatchQueue.main.async { self?.saveNow() }
         }
         nc.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             UserDefaults.standard.set(false, forKey: Self.foregroundKey)

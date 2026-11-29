@@ -175,7 +175,6 @@ final class TVPlayerModel: ObservableObject {
     func load(_ item: TVPlayback, session: TVSession) async -> Bool {
         current = item
         error = nil
-        channelDelay = 0
         tr = { [weak session] key in session?.t(key) ?? key }
         self.session = session
         silenceTask?.cancel()
@@ -261,6 +260,10 @@ final class TVPlayerModel: ObservableObject {
         }
         // Qualité préférée, sinon la plus proche en dessous (même règle que l'iPhone).
         quality = preferredQualityKey(Array(links.keys), pref: session.qualityPref, variants: variants)
+        // Remesuré pour la nouvelle source, une fois celle-ci chargée : remis
+        // à 0 au début, un changement de source raté l'effaçait alors que la
+        // lecture continuait sur l'ancienne.
+        channelDelay = 0
         start(at: isLive ? 0 : TVProgress.position(vodId))
         return true
     }

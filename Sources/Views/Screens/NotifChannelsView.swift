@@ -118,7 +118,8 @@ struct NotifChannelsView: View {
                         .font(.tSystem(size: 14, weight: .semibold))
                         .foregroundColor(.tPrimary)
                     } footer: {
-                        Text(store.t("notif_channels_sub"))
+                        // Suivis du compte pas lus : seuls ceux de l'appareil.
+                        Text(store.t(failed ? "notif_channels_error" : "notif_channels_sub"))
                     }
                     .listRowBackground(Color.tCard)
                     Section {
@@ -191,12 +192,14 @@ struct NotifChannelsView: View {
         var logins = ud.stringArray(forKey: "local_follows") ?? []
         if let token = Keychain.loadToken("twitch_token"),
            let userId = ud.string(forKey: "twitch_user_id"), !userId.isEmpty {
-            guard let account = await getFollowedLogins(token: token, userId: userId) else {
+            // Suivis du compte illisibles (jeton expiré, Helix en panne) :
+            // ceux de l'appareil restent, et la liste se dit incomplète
+            // (avant : l'erreur seule).
+            if let account = await getFollowedLogins(token: token, userId: userId) {
+                logins += account
+            } else {
                 failed = true
-                loading = false
-                return
             }
-            logins += account
         }
         var seen = Set<String>()
         let unique = logins.map { $0.lowercased() }.filter { seen.insert($0).inserted }

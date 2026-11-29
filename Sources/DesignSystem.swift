@@ -808,6 +808,12 @@ private struct EdgeSwipeBack: ViewModifier {
     /// interrompu (la vue revient en place).
     @GestureState(resetTransaction: Transaction(animation: .easeOut(duration: 0.2)))
     private var drag = Drag()
+    /// Décision du premier mouvement, gardée pour `onEnded` : refait sur le
+    /// geste entier, le test prenait pour un retour un défilement vertical
+    /// suivi d'un mouvement vers la droite. Réécrite au début de chaque geste
+    /// (un geste interrompu ne la laisse pas traîner).
+    @State private var startedBack = StartedBack()
+    final class StartedBack { var value = false }
 
     func body(content: Content) -> some View {
         content
@@ -823,12 +829,13 @@ private struct EdgeSwipeBack: ViewModifier {
                         if !state.decided {
                             state.decided = true
                             state.back = isEdgeBackSwipe(value)
+                            startedBack.value = state.back
                         }
                         if state.back { state.dx = max(0, value.translation.width) }
                     }
                     .onEnded { value in
                         // Assez loin, ou lancé : retour ; sinon la vue revient.
-                        guard isEdgeBackSwipe(value),
+                        guard startedBack.value, isEdgeBackSwipe(value),
                               value.translation.width > 100 || value.predictedEndTranslation.width > 240
                         else { return }
                         onBack()

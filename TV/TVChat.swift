@@ -456,7 +456,12 @@ actor TVThirdPartyEmotes {
     /// passait pour la liste de la chaîne jusqu'à la fermeture de l'app.
     func emotes(channelId: String, login: String) async -> [String: String] {
         if global?.isEmpty ?? true { global = await Self.globals() }
-        if channels[channelId]?.isEmpty ?? true { channels[channelId] = await Self.channel(id: channelId, login: login) }
+        // Gardée même vide (chaîne sans emotes tierces : ses trois requêtes
+        // repartaient à chaque ouverture du chat) ; sans aucune réponse
+        // (réseau), redemandée la prochaine fois.
+        if channels[channelId] == nil, let list = await Self.channel(id: channelId, login: login) {
+            channels[channelId] = list
+        }
         return (global ?? [:]).merging(channels[channelId] ?? [:]) { _, channel in channel }
     }
 
@@ -471,16 +476,20 @@ actor TVThirdPartyEmotes {
         return out
     }
 
-    private static func channel(id: String, login: String) async -> [String: String] {
+    /// nil : aucun service n'a répondu (réseau). Une réponse sans emotes
+    /// (404 en JSON) compte : la liste vide est gardée.
+    private static func channel(id: String, login: String) async -> [String: String]? {
         async let bttv = json("https://api.betterttv.net/3/cached/users/twitch/\(id)")
         async let ffz = json("https://api.frankerfacez.com/v1/room/\(login)")
         async let stv = json("https://7tv.io/v3/users/twitch/\(id)")
+        let (rb, rf, rs) = await (bttv, ffz, stv)
+        guard rb != nil || rf != nil || rs != nil else { return nil }
         var out: [String: String] = [:]
-        if let b = await bttv as? [String: Any] {
+        if let b = rb as? [String: Any] {
             for key in ["channelEmotes", "sharedEmotes"] { (b[key] as? [[String: Any]] ?? []).forEach { add(bttv: $0, to: &out) } }
         }
-        addFFZ(sets: (await ffz as? [String: Any])?["sets"] as? [String: Any], to: &out)
-        let set = (await stv as? [String: Any])?["emote_set"] as? [String: Any]
+        addFFZ(sets: (rf as? [String: Any])?["sets"] as? [String: Any], to: &out)
+        let set = (rs as? [String: Any])?["emote_set"] as? [String: Any]
         (set?["emotes"] as? [[String: Any]] ?? []).forEach { add(stv: $0, to: &out) }
         return out
     }

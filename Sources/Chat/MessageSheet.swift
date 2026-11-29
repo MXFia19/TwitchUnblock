@@ -348,6 +348,12 @@ struct MessageSheet: View {
     private func sendReply() {
         let t = replyText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
+        // Règles du chat pas encore acceptées : elles passent d'abord, comme
+        // depuis le champ du chat (la fiche les contournait).
+        if !chat.rules.isEmpty, !ChatRules.accepted(chat.channelName, rules: chat.rules) {
+            replyFailed = store.t("reply_rules_first")
+            return
+        }
         replyFailed = nil
         Task {
             let sent = await chat.sendMessage(t, replyParentId: message.id,

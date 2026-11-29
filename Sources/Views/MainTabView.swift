@@ -204,6 +204,9 @@ struct MainTabView: View {
     /// seulement. Écrite dans la préférence, elle remettait toutes les VODs
     /// suivantes à 1×. Un choix dans le menu l'efface.
     @State private var forcedVodSpeed: Double? = nil
+    /// Vitesse de rattrapage choisie pendant un direct : pour la session (nil :
+    /// celle des VODs, au moins 1×), voir playbackSpeed.
+    @State private var liveSpeed: Double? = nil
     /// Chapitres de la VOD en cours (changements de jeu).
     @State private var vodChapters: [VodChapter] = []
     /// Passages de la VOD dont Twitch a coupé le son (et que l'app n'a pas pu
@@ -2212,12 +2215,23 @@ struct MainTabView: View {
     /// Vitesse de ce qui se lit hors direct : celle des VODs (retenue d'une
     /// VOD à l'autre, sauf vitesse imposée pour la lecture en cours), ou
     /// celle du clip en cours.
-    private var playbackSpeed: Double { isClipPlaying ? clipSpeed : (forcedVodSpeed ?? store.vodSpeed) }
+    private var playbackSpeed: Double {
+        if isClipPlaying { return clipSpeed }
+        // Direct : la vitesse de rattrapage, au moins 1× (un direct ne ralentit
+        // pas ; à 0,5× pour les VODs, aucune puce n'était cochée).
+        if isLivePlaying { return forcedVodSpeed ?? liveSpeed ?? max(1, store.vodSpeed) }
+        return forcedVodSpeed ?? store.vodSpeed
+    }
 
     private func setPlaybackSpeed(_ v: Double) {
         let speed = VodSpeed.nearest(v)
         if isClipPlaying {
             clipSpeed = speed
+        } else if isLivePlaying {
+            // Choisie en direct : pour la session, sans changer la vitesse
+            // préférée des VODs, qu'elle écrasait.
+            forcedVodSpeed = nil
+            liveSpeed = max(1, speed)
         } else {
             forcedVodSpeed = nil
             if speed != store.vodSpeed {

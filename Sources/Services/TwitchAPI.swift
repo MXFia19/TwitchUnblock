@@ -345,17 +345,25 @@ private func storyboardHack(vodId: String) async -> QualityLinks {
     guard let host = parsedURL.host else { return [:] }
     let root = "https://\(host)/\(hash)"
 
+    // Archive : « index-dvr.m3u8 » ; temps fort (et ceux réservés aux
+    // abonnés) : « highlight-<id>.m3u8 », comme le storyboardHack du Worker.
+    // Seul le premier était essayé : Worker en panne, un temps fort restait
+    // « indisponible ».
+    let names = ["index-dvr.m3u8"] + (vodId.allSatisfy(\.isNumber) ? ["highlight-\(vodId).m3u8"] : [])
     var found: QualityLinks = [:]
     await withTaskGroup(of: (String, String)?.self) { group in
         for q in qualityOrder {
             group.addTask {
-                let url = "\(root)/\(q)/index-dvr.m3u8"
-                // 8 s au plus (au lieu de 60) : le CDN répond aussitôt.
-                guard var req = URL(string: url).map({ URLRequest(url: $0, timeoutInterval: 8) }) else { return nil }
-                req.httpMethod = "HEAD"
-                requestHeaders.forEach { req.setValue($1, forHTTPHeaderField: $0) }
-                let status = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode
-                return status == 200 ? (q == "chunked" ? "Source" : q, url) : nil
+                for name in names {
+                    let url = "\(root)/\(q)/\(name)"
+                    // 8 s au plus (au lieu de 60) : le CDN répond aussitôt.
+                    guard var req = URL(string: url).map({ URLRequest(url: $0, timeoutInterval: 8) }) else { continue }
+                    req.httpMethod = "HEAD"
+                    requestHeaders.forEach { req.setValue($1, forHTTPHeaderField: $0) }
+                    let status = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode
+                    if status == 200 { return (q == "chunked" ? "Source" : q, url) }
+                }
+                return nil
             }
         }
         for await result in group {
@@ -1961,6 +1969,8 @@ func formatViewers(_ count: Int) -> String {
 
 func formatDuration(_ seconds: Int) -> String {
     let h = seconds / 3600, m = (seconds % 3600) / 60
+    // Moins d'une minute : les secondes, plutôt que « 0min ».
+    if h == 0, m == 0 { return "\(max(0, seconds))s" }
     return h > 0 ? "\(h)h \(m)min" : "\(m)min"
 }
 

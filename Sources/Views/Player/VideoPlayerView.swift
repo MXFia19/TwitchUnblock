@@ -109,6 +109,9 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
 
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {
         let coordinator = context.coordinator
+        // Réglage « faible latence » suivi pendant la lecture (il n'était lu
+        // qu'au démarrage ; le lecteur immersif, lui, le suit).
+        coordinator.lowLatency = lowLatency && isLive
         coordinator.onSpeedChange = onSpeedChange
         coordinator.onSpeedForced = onSpeedForced
         coordinator.onPlaying = onPlaying
@@ -424,9 +427,8 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
             logger.info("LECTEUR", "PiP arrêté", "lecteur natif")
         }
 
-        /// Jeton de l'observateur à bloc : `removeObserver(self)` ne le retire
-        /// pas, il restait un observateur par lecteur ouvert.
-        private var stopObserver: NSObjectProtocol?
+        /// Jetons des observateurs à bloc : `removeObserver(self)` ne les
+        /// retire pas, il en restait un par lecteur ouvert.
         private var spatialObserver: NSObjectProtocol?
         private var goLiveObserver: NSObjectProtocol?
 
@@ -438,11 +440,6 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
             goLiveObserver = NotificationCenter.default.addObserver(
                 forName: .tuGoLive, object: nil, queue: .main
             ) { [weak self] _ in self?.goLive() }
-            // Coupe instantanément le son si on reçoit le signal "ForceStopVideo" depuis la croix
-            stopObserver = NotificationCenter.default.addObserver(forName: NSNotification.Name("ForceStopVideo"), object: nil, queue: .main) { [weak self] _ in
-                self?.playerVC?.player?.pause()
-                self?.playerVC?.player = nil
-            }
             interruptions = PlaybackInterruptions(name: "lecteur natif") { [weak self] since in
                 self?.resumeAfterInterruption(since: since)
             }
@@ -473,10 +470,9 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
         /// Observateurs à bloc (audio spatial compris : il n'était jamais
         /// retiré, un par lecteur ouvert restait appelé à chaque changement).
         private func removeObservers() {
-            for token in [stopObserver, spatialObserver, goLiveObserver, jumpObserver, rateObserver, stallObserver] {
+            for token in [spatialObserver, goLiveObserver, jumpObserver, rateObserver, stallObserver] {
                 if let token { NotificationCenter.default.removeObserver(token) }
             }
-            stopObserver = nil
             spatialObserver = nil
             goLiveObserver = nil
             jumpObserver = nil
@@ -972,6 +968,9 @@ struct VideoPlayerView: View {
     /// Pause pub cousue par Twitch dans le direct : bandeau, son coupé.
     @StateObject private var adBreaks = AdBreakWatcher(onBreak: UsageService.adBreakSeen)
     @State private var noticeShown: String? = nil
+    /// Avis affichés : seule la tâche du dernier l'efface (deux avis au même
+    /// texte, à moins de 2,5 s, et la tâche du premier effaçait le second).
+    @State private var noticeGen = 0
 
     private var qualities: [String] { sortQualities(Array(qualityLinks.keys), variants: variants) }
     /// Qualité lue : celle choisie, sinon (pas encore choisie, ou absente des
@@ -1216,10 +1215,12 @@ struct VideoPlayerView: View {
     /// Annonce affichée 2,5 s par-dessus l'image.
     private func showNotice(_ text: String?) {
         guard let text else { return }
+        noticeGen += 1
+        let gen = noticeGen
         withAnimation(.easeOut(duration: 0.15)) { noticeShown = text }
         Task {
             try? await Task.sleep(nanoseconds: 2_500_000_000)
-            withAnimation(.easeOut(duration: 0.2)) { if noticeShown == text { noticeShown = nil } }
+            withAnimation(.easeOut(duration: 0.2)) { if noticeGen == gen { noticeShown = nil } }
         }
     }
 

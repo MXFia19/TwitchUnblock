@@ -1382,7 +1382,10 @@ struct SearchView: View {
 
         avatarURL = live.avatar ?? ch.avatar ?? ""
 
-        if live.error != nil && ch.error != nil && live.avatar == nil {
+        // Infos de la chaîne sans réponse (réseau) : l'erreur avec Réessayer,
+        // même si ses VODs sont arrivées. Avant, elle passait pour hors ligne
+        // (sans Regarder) alors qu'elle était peut-être en direct.
+        if live.error == "network" || (live.error != nil && ch.error != nil && live.avatar == nil) {
             // Twitch n'a pas répondu : ce n'est pas « introuvable », et on
             // peut réessayer.
             errorMsg = store.t(live.error == "network" ? "err_loading" : "not_found")

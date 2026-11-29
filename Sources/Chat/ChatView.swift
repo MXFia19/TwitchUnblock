@@ -321,16 +321,21 @@ struct ChatView: View {
                             }
                         }
                         Spacer(minLength: 0)
-                        Text(store.t("join")).font(.system(size: 11, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 10).padding(.vertical, 5)
-                            .background(Color.tPrimary).clipShape(Capsule())
+                        // Sans lecteur à basculer (multi-live, chat hors ligne) :
+                        // le bandeau seul, sans « Rejoindre » qui ne faisait rien.
+                        if onJoinChannel != nil {
+                            Text(store.t("join")).font(.system(size: 11, weight: .bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 10).padding(.vertical, 5)
+                                .background(Color.tPrimary).clipShape(Capsule())
+                        }
                     }
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Color.tPrimary.opacity(0.12))
                     .overlay(Divider().background(Color.tBorder), alignment: .bottom)
                 }
                 .buttonStyle(.plain)
+                .disabled(onJoinChannel == nil)
             }
 
         }
@@ -797,9 +802,32 @@ struct ChatView: View {
         // n'avait pas démarré, il démarre au premier réactivé.
         .onChange(of: store.showLiveEvents) { on in
             if on, !events.running { startEvents() } else { events.setHypeEnabled(on && store.showHypeTrain) }
+            // Série et événements coupés tous deux : le relevé (toutes les
+            // 15 s) s'arrête aussi, il continuait jusqu'à la fin du direct.
+            if !on, !store.showWatchStreak { events.stop() }
         }
         .onChange(of: store.showWatchStreak) { on in
             if on, !events.running { startEvents() }
+            if !on, !store.showLiveEvents { events.stop() }
+        }
+        // Épinglés, drops et raids réglés pendant le direct : appliqués tout
+        // de suite (ils n'étaient lus qu'à l'ouverture du chat).
+        .onChange(of: store.showPinnedMessages) { on in
+            guard isSetup, let cid = channelId else { return }
+            if on { pubsub.connect(channelId: cid) } else { pubsub.disconnect() }
+        }
+        .onChange(of: store.showDropsNotice) { on in
+            guard isSetup, let cid = channelId else { return }
+            if on { dropsNotice.start(channelId: cid) } else { dropsNotice.stop() }
+        }
+        .onChange(of: store.enableRaids) { on in
+            guard isSetup, let cid = channelId else { return }
+            if on {
+                raidService.connect(channelId: cid, token: store.twitchWebToken ?? "",
+                                    joinsRaids: onJoinChannel != nil)
+            } else {
+                raidService.disconnect()
+            }
         }
         .onChange(of: store.showHypeTrain) { events.setHypeEnabled($0 && store.showLiveEvents) }
         // ── Compte changé → reconnecte uniquement l'IRC ───────────────
@@ -1017,8 +1045,10 @@ struct ChatView: View {
 
     /// Vide puis recharge emotes et badges du canal (menu du chat).
     private func reloadEmotesAndBadges() async {
-        await EmoteService.shared.reset()
-        await BadgeService.shared.reset()
+        // Cette chaîne et les globales seulement : les autres chats du
+        // multi-live gardent les leurs.
+        await EmoteService.shared.reset(channelId: channelId)
+        await BadgeService.shared.reset(channelId: channelId)
         ImageCache.shared.purge()
         await EmoteService.shared.loadGlobals()
         if let cid = channelId {
@@ -1215,7 +1245,8 @@ struct ChatView: View {
 
                     // Champ texte
                     TextField(
-                        chat.isConnected ? store.t("chat_send_ph") : store.t("chat_connecting_ph"),
+                        chat.authFailed ? store.t("chat_auth_failed_ph")
+                            : chat.isConnected ? store.t("chat_send_ph") : store.t("chat_connecting_ph"),
                         text: $messageText
                     )
                     .focused($isInputFocused)
@@ -1688,6 +1719,9 @@ struct WrappingHStack: View {
 
     private func openLink(_ raw: String) {
         var s = raw
+        // Ponctuation finale (« discord.gg/abc. », « …/a) ») : hors de
+        // l'adresse ouverte, comme sur le site (l'invitation était invalide).
+        while let last = s.last, ".,;:!?)]}'\"".contains(last) { s.removeLast() }
         if !s.lowercased().hasPrefix("http://") && !s.lowercased().hasPrefix("https://") { s = "https://" + s }
         if let url = URL(string: s) { UIApplication.shared.open(url) }
     }

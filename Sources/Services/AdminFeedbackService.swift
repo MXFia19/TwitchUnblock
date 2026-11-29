@@ -95,6 +95,9 @@ final class AdminFeedbackService: ObservableObject {
             isAdmin = false
             items = []
             threads = [:]
+            // Déconnecté : ni l'état du webhook ni les photos ne restent.
+            webhook = nil
+            photoCache.removeAll()
             return
         }
         let data = await request("GET", "/api/admin/me")
@@ -102,7 +105,10 @@ final class AdminFeedbackService: ObservableObject {
         // le concerne plus — « Gérer les retours » réapparaissait après la
         // déconnexion.
         guard self.token == token else { return }
-        guard let data, let me = try? JSONDecoder().decode(Me.self, from: data) else {
+        // Pas de réponse (hors ligne) : l'état d'avant reste ; « Gérer les
+        // retours » disparaissait. Un refus (401/403) passe par request().
+        guard let data else { return }
+        guard let me = try? JSONDecoder().decode(Me.self, from: data) else {
             isAdmin = false
             return
         }
@@ -122,9 +128,12 @@ final class AdminFeedbackService: ObservableObject {
     }
 
     func loadThread(_ key: String) async {
+        let asked = token
         let q = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? key
         guard let data = await request("GET", "/api/admin/feedback?key=\(q)"),
               let r = try? JSONDecoder().decode(ThreadResponse.self, from: data) else { return }
+        // Déconnecté (ou autre compte) pendant la lecture : rien n'est remis.
+        guard token == asked, isAdmin else { return }
         apply(r.item, thread: r.thread)
     }
 
@@ -145,7 +154,9 @@ final class AdminFeedbackService: ObservableObject {
 
     /// Supprime le retour et ses photos.
     func delete(_ key: String) async -> Bool {
+        let asked = token
         guard await request("POST", "/api/admin/feedback", body: ["delete": key]) != nil else { return false }
+        guard token == asked, isAdmin else { return true }
         items.removeAll { $0.key == key }
         threads[key] = nil
         return true
@@ -172,8 +183,11 @@ final class AdminFeedbackService: ObservableObject {
     }
 
     private func post(_ body: [String: Any]) async -> Bool {
+        let asked = token
         guard let data = await request("POST", "/api/admin/feedback", body: body),
               let r = try? JSONDecoder().decode(ThreadResponse.self, from: data) else { return false }
+        // Déconnecté (ou autre compte) entre-temps : envoyé, mais rien remis.
+        guard token == asked, isAdmin else { return true }
         apply(r.item, thread: r.thread)
         return true
     }

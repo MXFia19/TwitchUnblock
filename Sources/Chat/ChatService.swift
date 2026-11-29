@@ -8,6 +8,9 @@ final class ChatService: NSObject, ObservableObject {
     @Published var messages: [ChatMessage] = []
     @Published var isConnected     = false
     @Published var isAuthenticated = false
+    /// Twitch a refusé le compte dans le chat : lecture seule, et le champ
+    /// dit pourquoi (au lieu de rester grisé sur « Envoyer un message »).
+    @Published private(set) var authFailed = false
     @Published var channelId: String? = nil
 
     private var webSocketTask: URLSessionWebSocketTask?
@@ -226,6 +229,9 @@ final class ChatService: NSObject, ObservableObject {
     private var localLogin       = ""
     private var localDisplayName = ""
     private var localColor       = Color(hex: "9146ff")
+    /// Couleur du pseudo telle que Twitch la donne (« FF0000 », sans #) :
+    /// cochée dans la feuille des couleurs du menu du chat.
+    private(set) var localColorHex: String? = nil
     private var localBadges: [TwitchBadge] = []
 
     // MARK: – Connect
@@ -272,6 +278,8 @@ final class ChatService: NSObject, ObservableObject {
         channelName = channel.lowercased()
         lastToken = token
         lastLogin = login
+        // Compte (re)donné : un refus précédent ne vaut plus.
+        if token != nil { authFailed = false }
         // Remis à jour à chaque connexion : autre chaîne ou autre compte,
         // l'état d'avant ne vaut plus.
         prepare(channel: channelName, login: login)
@@ -672,7 +680,9 @@ final class ChatService: NSObject, ObservableObject {
     private func handleUserInfo(_ irc: IRCMessage) {
         if let name = irc.tags["display-name"], !name.isEmpty { localDisplayName = name }
         if let hex  = irc.tags["color"], !hex.isEmpty {
-            localColor = Color.readableChat(hex: hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")))
+            let raw = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+            localColor = Color.readableChat(hex: raw)
+            localColorHex = raw.uppercased()
         }
         // Jeux d'emotes du compte (abonnements, Turbo…) : le sélecteur les
         // montre dans « Mes emotes » et grise les emotes d'abonné de la chaîne
@@ -853,6 +863,12 @@ final class ChatService: NSObject, ObservableObject {
             || text.lowercased().contains("login authentication failed") {
             logger.warn("CHAT", "Auth IRC rejetée", "Passage en mode anonyme")
             isAuthenticated = false
+            // Compte refusé : oublié pour les reconnexions automatiques
+            // (chaque coupure le retentait, avec une nouvelle ligne de refus),
+            // et dit sous le champ. Une connexion avec un jeton le reprend.
+            authFailed = true
+            lastToken = nil
+            lastLogin = nil
             // Dit d'abord, dans la langue de l'app : la reconnexion anonyme ne
             // rend la main qu'à sa fermeture (elle lit sa connexion), le
             // message n'arrivait qu'à la fin. Lancée à part, sans l'attendre :
@@ -1119,6 +1135,20 @@ final class ChatService: NSObject, ObservableObject {
         }
         // La connexion a pu changer de canal pendant le téléchargement.
         guard generation == gen, !older.isEmpty else { return }
+
+        // Modération reçue en direct pendant le chargement (même filtre que
+        // insert) : les messages supprimés, exclus ou purgés entre-temps ne
+        // réapparaissent pas avec l'historique.
+        older = older.compactMap { m in
+            var m = m
+            if let purgedAt, m.timestamp <= purgedAt { return nil }
+            if deletedIds[m.id] != nil || bannedUsers[m.userName].map({ m.timestamp <= $0 }) == true {
+                guard keepDeleted else { return nil }
+                m.isDeleted = true
+            }
+            return m
+        }
+        guard !older.isEmpty else { return }
 
         // La liste va du plus récent au plus ancien ; on fusionne puis on retrie
         // plutôt que d'insérer un par un, l'ordre d'arrivée n'étant pas garanti.

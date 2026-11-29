@@ -752,8 +752,10 @@ final class MultiLiveSession: ObservableObject {
         // Tuiles retirées : leur son et leur volume partent avec elles. Plus
         // aucune tuile avec le son (la principale retirée, seule à l'avoir) :
         // la nouvelle principale l'a, comme avant.
+        // Tout coupé à la main (aucun son avant) : ça le reste, le son
+        // revenait sur la principale à chaque ajout, retrait ou échange.
         var sound = soundOn.intersection(wanted)
-        if sound.isEmpty, let main = audible { sound = [main] }
+        if sound.isEmpty, !soundOn.isEmpty, let main = audible { sound = [main] }
         if sound != soundOn { soundOn = sound }
         let kept = volumes.filter { wanted.contains($0.key) }
         if kept != volumes { volumes = kept }

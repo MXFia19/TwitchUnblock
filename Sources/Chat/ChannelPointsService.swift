@@ -138,9 +138,14 @@ final class ChannelPointsService: ObservableObject {
         isLoading = false
         // Coffre déjà là à l'ouverture du direct : les sondages l'ignoraient
         // (il était déjà « en attente ») et il n'était jamais réclamé seul.
+        // À part : attendu ici, il retardait de plusieurs secondes ce que
+        // l'appelant lance après le chargement (épinglé, drops, suivi, événements).
         if autoClaim, pendingClaimId != nil {
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            await claimBonus()
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard let self, gen == self.presenceGeneration else { return }
+                await self.claimBonus()
+            }
         }
     }
 
@@ -160,6 +165,9 @@ final class ChannelPointsService: ObservableObject {
     /// Incrémenté à l'arrêt : une mise en route de la présence encore en
     /// cours (requêtes) n'arme pas sa minuterie pour une chaîne quittée.
     private var presenceGeneration = 0
+    /// Dernière mutation sans jeton d'intégrité (nativeMutation) : son échec
+    /// n'est pas une erreur réseau.
+    private var integrityFailed = false
 
     func stopPolling() {
         presenceGeneration &+= 1
@@ -602,7 +610,12 @@ final class ChannelPointsService: ObservableObject {
         guard let json   = await nativeMutation(body: ["query": mutation], tag: "redeem"),
               let data   = json["data"]                              as? [String: Any],
               let result = data["redeemCommunityPointsCustomReward"] as? [String: Any]
-        else { logger.error("POINTS", "Rachat réseau échoué", nil); errorMsg = t("points_network_error"); return false }
+        else {
+            logger.error("POINTS", "Rachat réseau échoué", nil)
+            // Jeton d'intégrité pas fabriqué : on le dit, plutôt qu'« Erreur réseau ».
+            errorMsg = t(integrityFailed ? "points_integrity_error" : "points_network_error")
+            return false
+        }
 
         if let err = result["error"] as? [String: Any], let code = err["code"] as? String {
             logger.warn("POINTS", "Rachat refusé", "\(code)")
@@ -764,7 +777,7 @@ final class ChannelPointsService: ObservableObject {
             return true
         }
         logger.info("POINTS", "Renouvellement du token integrity…", "WebView éphémère ~quelques s")
-        guard let mint = await TwitchWebGQL.shared.mintIntegrity(token: token) else {
+        guard let mint = await TwitchWebGQL.shared.mintIntegrity(token: token, force: true) else {
             logger.warn("POINTS", "Token integrity indisponible", "claim/redeem impossible pour l'instant")
             return false
         }
@@ -779,7 +792,8 @@ final class ChannelPointsService: ObservableObject {
     /// `body` = l'objet JSON GQL (persisted query en tableau, ou {query: ...}).
     /// Jeton refusé : régénéré et requête renvoyée une fois (même transaction).
     private func nativeMutation(body: Any, tag: String, retried: Bool = false) async -> [String: Any]? {
-        guard await validIntegrity(), let it = integrityTok else { return nil }
+        guard await validIntegrity(), let it = integrityTok else { integrityFailed = true; return nil }
+        integrityFailed = false
         guard let url = URL(string: "https://gql.twitch.tv/gql") else { return nil }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"

@@ -84,6 +84,9 @@ final class ImageCache {
         // Dédoublonne les demandes concurrentes sur la même URL (chat qui spamme
         // la même emote ⇒ un seul téléchargement/décodage).
         lock.lock()
+        // En échec il y a moins de 5 min : pas redemandée à chaque message
+        // (une emote morte repartait sur le réseau à chaque ligne du chat).
+        if let failed = failedAt[url], Date().timeIntervalSince(failed) < 300 { lock.unlock(); return nil }
         if let running = inFlight[url] { lock.unlock(); return await running.value }
         let task = Task<CachedImage?, Never>.detached(priority: .userInitiated) { [weak self] in
             await self?.load(url) ?? nil
@@ -92,9 +95,23 @@ final class ImageCache {
         lock.unlock()
 
         let result = await task.value
-        lock.lock(); inFlight[url] = nil; lock.unlock()
+        lock.lock()
+        inFlight[url] = nil
+        if result == nil {
+            if failedAt.count > 500 {
+                let now = Date()
+                failedAt = failedAt.filter { now.timeIntervalSince($0.value) < 300 }
+            }
+            failedAt[url] = Date()
+        } else {
+            failedAt[url] = nil
+        }
+        lock.unlock()
         return result
     }
+
+    /// Adresses en échec récent (voir image(for:)).
+    private var failedAt: [String: Date] = [:]
 
     private func load(_ url: String) async -> CachedImage? {
         let file = dir.appendingPathComponent(Self.key(url))
@@ -106,8 +123,9 @@ final class ImageCache {
         }
 
         // 2) Réseau (ou fichier gardé avec une VOD téléchargée : file://)
+        // 15 s au plus (60 par défaut) : une adresse muette ne tient pas la file.
         guard let u = URL(string: url),
-              let (data, resp) = try? await URLSession.shared.data(from: u),
+              let (data, resp) = try? await URLSession.shared.data(for: URLRequest(url: u, timeoutInterval: 15)),
               (resp as? HTTPURLResponse)?.statusCode == 200 || u.isFileURL,
               let img = Self.decode(data) else { return nil }
 

@@ -139,7 +139,10 @@ enum BackupTransfer {
         }
         let shown = sender ?? file.app
         logger.info("SAUVEGARDE", "Réglages reçus d'une autre app", shown ?? "?")
-        ask(file, from: shown, store: store)
+        // Titre neutre : le nom de l'app vient du lien lui-même (« from »),
+        // que n'importe quelle page peut écrire (« Importer les réglages de
+        // TU Test ? » rassurait à tort).
+        ask(file, from: nil, store: store)
     }
 
     /// Réglages du presse-papiers (laissés par l'autre app) ; nil s'il n'y en

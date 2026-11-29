@@ -173,10 +173,17 @@ enum LiveNotifier {
         var partial = false
         if let token = Keychain.loadToken("twitch_token"),
            let userId = ud.string(forKey: "twitch_user_id"), !userId.isEmpty {
-            guard let followed = try? await getFollowedStreamsPaged(token: token, userId: userId) else { return false }
-            streams = followed.streams
-            partial = !followed.complete
-            reached = true
+            if let followed = try? await getFollowedStreamsPaged(token: token, userId: userId) {
+                streams = followed.streams
+                partial = !followed.complete
+                reached = true
+            } else {
+                // Jeton expiré, Helix en panne : les suivis de l'appareil sont
+                // quand même relus (plus aucune notification sinon, tant que
+                // l'app n'était pas rouverte) ; liste partielle, rien n'est
+                // retiré des connus.
+                partial = true
+            }
         }
         let local = ud.stringArray(forKey: "local_follows") ?? []
         if !local.isEmpty {

@@ -1,5 +1,9 @@
 import Foundation
+// Version Mac (Mac Catalyst) : pas de Live Activities, ActivityKit n'y est pas
+// disponible. Les appels de PlayerActivity n'y font rien ; PlaybackYield reste.
+#if !targetEnvironment(macCatalyst)
 import ActivityKit
+#endif
 import UIKit
 import AVFoundation
 import MediaPlayer
@@ -51,9 +55,11 @@ enum PlayerActivity {
         // pas sur une pause, un titre ou des spectateurs mis à jour.
         guard PlaybackYield.playerChanged(playing: isPlaying) else { return }
         guard enabled else { return }
+        #if !targetEnvironment(macCatalyst)
         guard #available(iOS 16.2, *) else { return }
         PlayerActivityController.shared.update(meta, isLive: isLive, isPlaying: isPlaying,
                                                position: position, duration: duration, rate: rate)
+        #endif
     }
 
     /// Lecteur fermé : l'activité disparaît aussitôt. `playerClosed` faux
@@ -63,8 +69,10 @@ enum PlayerActivity {
             last = nil
             PlaybackYield.playerClosed()
         }
+        #if !targetEnvironment(macCatalyst)
         guard #available(iOS 16.2, *) else { return }
         PlayerActivityController.shared.end()
+        #endif
     }
 
     /// Lecteur démonté (vue retirée). Au premier plan, l'activité disparaît :
@@ -77,8 +85,10 @@ enum PlayerActivity {
         guard UIApplication.shared.applicationState != .active else { end(); return }
         last?.isPlaying = false
         PlaybackYield.playerChanged(playing: false)
+        #if !targetEnvironment(macCatalyst)
         guard #available(iOS 16.2, *) else { return }
         PlayerActivityController.shared.pause()
+        #endif
     }
 
     /// Retour dans l'app : la lecture a repris en arrière-plan (fin d'une
@@ -86,6 +96,7 @@ enum PlayerActivity {
     /// iOS a refusé d'y démarrer l'activité. Elle démarre ici, sans attendre
     /// le prochain changement.
     fileprivate static func startIfMissing() {
+        #if !targetEnvironment(macCatalyst)
         guard let l = last, l.isPlaying, enabled else { return }
         guard #available(iOS 16.2, *), PlayerActivityController.shared.currentID == nil else { return }
         // Une VOD a avancé depuis le dernier état (à sa vitesse).
@@ -96,12 +107,14 @@ enum PlayerActivity {
         }
         PlayerActivityController.shared.update(l.meta, isLive: l.isLive, isPlaying: true,
                                                position: position, duration: l.duration, rate: l.rate)
+        #endif
     }
 
     /// Activités restées d'une session précédente (app fermée en pleine
     /// lecture) : iOS les garderait affichées des heures. `wait` bloque un
     /// instant, à la fermeture de l'app, le temps qu'elles se terminent.
     static func endOthers(wait: Bool = false) {
+        #if !targetEnvironment(macCatalyst)
         guard #available(iOS 16.2, *) else { return }
         let current = PlayerActivityController.shared.currentID
         let done = DispatchSemaphore(value: 0)
@@ -112,9 +125,11 @@ enum PlayerActivity {
             done.signal()
         }
         if wait { _ = done.wait(timeout: .now() + 1) }
+        #endif
     }
 }
 
+#if !targetEnvironment(macCatalyst)
 @available(iOS 16.2, *)
 private final class PlayerActivityController {
     static let shared = PlayerActivityController()
@@ -237,6 +252,7 @@ private final class PlayerActivityController {
         }
     }
 }
+#endif
 
 // MARK: – Place laissée à une autre app
 /// La Live Activity restait dans la Dynamic Island quand une autre app jouait

@@ -1,4 +1,7 @@
 import Foundation
+// Pas de Live Activities dans la version Mac (Mac Catalyst) : ActivityKit
+// n'y est pas disponible. L'extension, elle, n'existe que sur iOS.
+#if !targetEnvironment(macCatalyst)
 import ActivityKit
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -60,3 +63,4 @@ extension PlayerActivityAttributes {
     func isLive(in s: ContentState) -> Bool { s.shownIsLive ?? isLive }
     func liveLabel(in s: ContentState) -> String { s.shownLiveLabel ?? liveLabel }
 }
+#endif

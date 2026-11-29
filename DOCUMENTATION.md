@@ -563,6 +563,13 @@ iPhone apps.
   channel; **Mention** (adds `@name` to your message), **Hide** (as in the chat
   settings) and **Channel** (opens their page); then their recent messages in
   this chat, with the reply thread below. Reply and copy too.
+* 💬 **Conversation history** — tapping the "↩ @someone: …" line above a reply
+  opens the whole conversation instead of scrolling back to the original
+  message: the original message, then every reply of that thread still in
+  memory, oldest first, centered on the reply you tapped. If the original
+  message has already left the chat, its line is rebuilt from what Twitch
+  sends with each reply (author and text). Tap a message there to open its
+  card (reply, the person).
 * 📌 **Pinned messages** — compact banner with badges, emotes, who pinned it and
   a countdown; collapse it to a chip. Shown in landscape too, along with polls,
   predictions and raids; there, **Hide** under them folds them all into one
@@ -666,11 +673,13 @@ iPhone apps.
   across the picture), from 20 %; the width is remembered. On the side
   away from the Dynamic Island (or notch), the chat also uses the screen's
   safe margin instead of leaving it empty, so the picture gets bigger.
-* 🪟 **Three landscape layouts** — a column on the right, translucent over the
-  picture, or folded away. Over the picture, the chat goes left or right, full
-  height or in a corner (top or bottom half), like on Apple TV (Settings →
-  Chat → Chat on the video). The player's buttons shift with the chat's width
-  and side so nothing is ever covered.
+* 🪟 **Three landscape layouts** — a column beside the picture, translucent over
+  the picture, or folded away. Left or right (Settings → Chat → Chat position
+  in landscape) applies to both: the column then sits on that side and the
+  video makes room for it, like "beside the picture" on the website. Over the
+  picture, the chat can also go in a corner (top or bottom half), like on
+  Apple TV. The player's buttons shift with the chat's width and side so
+  nothing is ever covered.
 * 🧲 **Drag the chat around** — over the picture, grab the small handle at the
   top of the chat and drag it away from the facecam: when you let go, it snaps
   to the nearest of its six places (the four corners, or the middle of the

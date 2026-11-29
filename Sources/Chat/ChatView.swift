@@ -46,6 +46,8 @@ struct ChatView: View {
     @State private var showWebLogin     = false
     @State private var webLoginClear    = false   // true = re-login forcé (token web expiré)
     @State private var threadRoot: ChatMessage? = nil   // fil de discussion ouvert
+    /// Réponse dont on a touché « En réponse à » : l'historique de sa conversation.
+    @State private var conversationOf: ChatMessage? = nil
     @State private var pinnedExpanded   = false   // bandeau épinglé déplié
     @State private var dismissedPinId: String? = nil   // épingle réduite en pastille
     /// Sondages, prédictions et hype trains fermés (×), par `noticeKey` :
@@ -98,6 +100,16 @@ struct ChatView: View {
         chat.isConnected && chat.isAuthenticated &&
         !messageText.trimmingCharacters(in: .whitespaces).isEmpty &&
         messageText.count <= 500
+    }
+
+    /// « En réponse à @untel » touché dans la liste : l'historique de la
+    /// conversation (ConversationSheet), plutôt que de remonter au message.
+    private var openConversation: (ChatMessage) -> Void {
+        { msg in
+            // Clavier ouvert : ce toucher le ferme, sans plus.
+            if closesKeyboard() { return }
+            conversationOf = msg
+        }
     }
 
     /// « Sa chaîne » dans la fiche d'une personne : la feuille se ferme
@@ -494,6 +506,8 @@ struct ChatView: View {
                                             style: style,
                                             onOpenChannel: onJoinChannel ?? { _ in }
                                         )
+                                        // « En réponse à @untel » : l'historique de la conversation.
+                                        .environment(\.chatReplyAction, openConversation)
                                         .id(msg.id)
                                         .contentShape(Rectangle())
                                         .onTapGesture {
@@ -658,6 +672,23 @@ struct ChatView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
                 .inAppNoticeHost()
+        }
+        // ── Historique d'une conversation (« En réponse à » touché) ──
+        .sheet(item: $conversationOf) { msg in
+            ConversationSheet(message: msg, chat: chat,
+                              style: store.chatStyle(chrome: false, translucent: false),
+                              onOpenMessage: { m in
+                                  // Une feuille à la fois : celle de la conversation
+                                  // se ferme, puis la fiche du message s'ouvre.
+                                  conversationOf = nil
+                                  Task { @MainActor in
+                                      try? await Task.sleep(nanoseconds: 400_000_000)
+                                      threadRoot = m
+                                  }
+                              })
+                .environmentObject(store)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
         }
         // ── Menu « … » du chat ───────────────────────────────────────
         .sheet(isPresented: $showRules) {
@@ -1413,6 +1444,8 @@ struct ChatMessageRow: View {
     let message: ChatMessage
     let availableWidth: CGFloat
     var style: ChatStyle = .standard
+    /// Fourni par la liste du chat : « En réponse à » ouvre la conversation.
+    @Environment(\.chatReplyAction) private var replyAction
     /// Raid entrant : ouvrir la chaîne d'où vient le raid.
     var onOpenChannel: (String) -> Void = { _ in }
     @EnvironmentObject private var store: AppStore
@@ -1542,6 +1575,8 @@ struct ChatMessageRow: View {
                 }
                 .padding(.top, 5).padding(.bottom, 3)
                 .frame(width: availableWidth, alignment: .leading)
+                // Touché : l'historique de la conversation (liste du chat seulement).
+                .modifier(ReplyTapModifier(action: replyAction.map { action in { action(message) } }))
             }
 
             // Ligne du message (masquée si USERNOTICE sans texte écrit)

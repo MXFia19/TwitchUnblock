@@ -1140,8 +1140,14 @@ struct MainTabView: View {
         // chat posé dessus : lui reste en 9:16 sur 62 % de l'écran au plus,
         // le chat dessous.
         let verticalOverlay = verticalOn && !split && !chatOnly && store.immersivePlayer
-        let layout = split ? AnyLayout(HStackLayout(spacing: 0))
-                           : AnyLayout(VStackLayout(spacing: 0))
+        // Colonne à gauche (côté choisi dans les réglages, comme « à côté de
+        // l'image » sur le site) : même rangée, vues dans le même ordre, mais
+        // le chat placé avant l'image (ChatLeadingRowLayout). Le chat n'est
+        // donc pas recréé : sa connexion reste ouverte.
+        let columnLeft = split && mode == .column && store.chatOverlayLayout.side == .left
+        let layout = !split ? AnyLayout(VStackLayout(spacing: 0))
+                   : columnLeft ? AnyLayout(ChatLeadingRowLayout())
+                   : AnyLayout(HStackLayout(spacing: 0))
         // Portrait : hauteur 16:9 imposée, le chat prend le reste ; image
         // verticale avec le lecteur d'Apple : 9:16, 62 % de l'écran au plus.
         // Paysage, et image verticale avec le lecteur maison : libre, l'image
@@ -1153,8 +1159,9 @@ struct MainTabView: View {
         // où l'app de Twitch met le sien (le streamer laisse ce bas libre).
         let verticalChatHeight: CGFloat? = verticalOverlay ? max(size.height * 0.4, 220) : nil
         // Chat posé sur l'image : côté et hauteur choisis dans les réglages.
-        // La colonne, elle, reste à droite sur toute la hauteur.
-        let overlayLayout = split && mode == .overlay ? store.chatOverlayLayout : ChatOverlayLayout()
+        // La colonne suit le même côté, toujours sur toute la hauteur.
+        let overlayLayout = split && mode == .overlay ? store.chatOverlayLayout
+                          : ChatOverlayLayout(side: columnLeft ? .left : .right)
         // Posé sur l'image, le chat se déplace aussi au doigt, par sa poignée
         // du haut (ChatMove.swift), qui a sa place au-dessus des messages.
         let chatMovable = split && mode == .overlay
@@ -1203,9 +1210,13 @@ struct MainTabView: View {
             guard split else { return false }
             guard insets.leading >= 30 && insets.trailing >= 30 else { return true }
             let column = chatColumn ?? 0
-            let touchesTrailing = column < 1
+            // Colonne à gauche : l'image touche le bord droit, plus le gauche.
+            let touchesTrailing = column < 1 || columnLeft
+            let touchesLeading = column < 1 || !columnLeft
             if notchOnTrailing && !touchesTrailing { return true }
-            let width = size.width - column + insets.leading + (touchesTrailing ? insets.trailing : 0)
+            if !notchOnTrailing && !touchesLeading { return true }
+            let width = size.width - column + (touchesLeading ? insets.leading : 0)
+                + (touchesTrailing ? insets.trailing : 0)
             let height = size.height + insets.top + insets.bottom
             let gap = (width - min(width, height * 16 / 9)) / 2
             return gap >= (notchOnTrailing ? insets.trailing : insets.leading)
@@ -1297,7 +1308,9 @@ struct MainTabView: View {
                 }
                 .frame(maxHeight: verticalOverlay ? nil : CGFloat.infinity, alignment: chatAlign)
                 .frame(width: chatColumn, alignment: .trailing)
-                .offset(x: chatOnLeft ? -(size.width - (chatWidth ?? 0)) : 0)
+                // Posé à gauche : décalé jusqu'au bord gauche. En colonne à
+                // gauche, la rangée (ChatLeadingRowLayout) le place déjà.
+                .offset(x: chatOnLeft && !columnLeft ? -(size.width - (chatWidth ?? 0)) : 0)
                 // Glissé par sa poignée : le chat suit le doigt.
                 .modifier(ChatMoveEffect(move: chatMove, enabled: chatMovable))
                 .frame(height: verticalOverlay ? 0 : nil, alignment: .bottom)
@@ -3434,5 +3447,32 @@ private struct MiniPlayerPlayButton: View {
             model.setPlaying(!model.isPlaying)
         }
         .accessibilityLabel(store.t(model.isPlaying ? "multi_pause" : "multi_play"))
+    }
+}
+
+// MARK: – Colonne du chat à gauche
+/// Rangée du lecteur en paysage quand la colonne du chat est à gauche : les
+/// deux vues gardent leur ordre (l'image, puis le chat), seul l'endroit où
+/// elles se posent change. Changer leur ordre dans la hiérarchie recréerait
+/// le chat, donc couperait sa connexion. Le chat a une largeur fixe (sa
+/// colonne) ; l'image prend le reste, à sa droite.
+struct ChatLeadingRowLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else {
+            for view in subviews {
+                view.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
+            }
+            return
+        }
+        let video = subviews[0], chat = subviews[1]
+        let chatWidth = min(chat.sizeThatFits(ProposedViewSize(bounds.size)).width, bounds.width)
+        chat.place(at: bounds.origin, anchor: .topLeading,
+                   proposal: ProposedViewSize(width: chatWidth, height: bounds.height))
+        video.place(at: CGPoint(x: bounds.minX + chatWidth, y: bounds.minY), anchor: .topLeading,
+                    proposal: ProposedViewSize(width: bounds.width - chatWidth, height: bounds.height))
     }
 }

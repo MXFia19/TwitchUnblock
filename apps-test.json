@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.63",
+          "buildVersion": "433",
+          "date": "2026-11-29",
+          "localizedDescription": "- Chat: tapping \"Replying to @someone\" above a reply now opens the whole conversation (the original message and every reply still in the chat)\n- Landscape: the chat column can now sit on the left too (Settings → Chat → Chat position in landscape)\n- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-433/TwitchUnblock.ipa",
+          "size": 4940761,
+          "commit": "7c322addacfb9742c9df1da92a9523d1e479bd8a"
+        },
+        {
           "version": "1.7.61",
           "buildVersion": "432",
           "date": "2026-11-28",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-395/TwitchUnblock.ipa",
           "size": 4607991,
           "commit": "2c0bf7a1c27db615e608a51171d300b1ad2588b2"
-        },
-        {
-          "version": "1.7.17",
-          "buildVersion": "394",
-          "date": "2026-11-07",
-          "localizedDescription": "- Improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-394/TwitchUnblock.ipa",
-          "size": 4607954,
-          "commit": "f5bddf30560694a8444d75b044dbf3cb9c70fe0c"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.61",
-      "versionDate": "2026-11-28",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-432/TwitchUnblock.ipa",
-      "size": 4920434
+      "version": "1.7.63",
+      "versionDate": "2026-11-29",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-433/TwitchUnblock.ipa",
+      "size": 4940761
     }
   ],
   "news": []

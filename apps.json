@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.70",
+          "buildVersion": "440",
+          "date": "2026-11-29",
+          "localizedDescription": "- Usage sharing: the description now says the ad breaks you see are sent too.\n- Ad breaks: with the web session connected but “Watch ad-free with my sub” off, the tip now tells you to turn that setting on.\n- Downloads: the −1 min and +1 min buttons are translated.\n- Logs: the multi-live resume line only appears when tiles were really restarted and is translated; stream and video titles in the log are no longer partly translated.\n- Apple TV: the usage sharing description also mentions the ad breaks.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
+          "size": 4979815,
+          "commit": "9631fcd0aebc816764429881fc1df9140cbb53da"
+        },
+        {
           "version": "1.7.69",
           "buildVersion": "439",
           "date": "2026-11-29",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-431/TwitchUnblock.ipa",
           "size": 4914786,
           "commit": "1b3ba286c46651ee97ee0b7a9efda69018c1751e"
-        },
-        {
-          "version": "1.7.57",
-          "buildVersion": "430",
-          "date": "2026-11-27",
-          "localizedDescription": "- Chat: in landscape, the chat no longer rebuilds itself every few seconds when it can't find its last message — it made the chat jump and could end up freezing the app\n- Channel points: iOS 27.0 refuses Twitch's statistics address, so the watched minutes now go through the TwitchUnblock server right away, and the log no longer shows an error when they did\n- Logs: a frozen app is now told apart from a crash, and playback errors show iOS's error code, to find what freezes the app when switching quality\n- After iOS restarts its media services, the audio session is set up again, so the next playback isn't silent",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-430/TwitchUnblock.ipa",
-          "size": 4906498,
-          "commit": "f4be64a47b1c3e4f062f3e1f80fdf2e49312c80e"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.69",
+      "version": "1.7.70",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
-      "size": 4976501
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
+      "size": 4979815
     }
   ],
   "news": []

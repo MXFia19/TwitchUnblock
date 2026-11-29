@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.64",
+          "buildVersion": "434",
+          "date": "2026-11-29",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
+          "size": 4940761,
+          "commit": "6ec5f77a5481bef4e774a71d61979b78e6faa4a7"
+        },
+        {
           "version": "1.7.63",
           "buildVersion": "433",
           "date": "2026-11-29",
@@ -280,24 +289,15 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-396/TwitchUnblock.ipa",
           "size": 4610371,
           "commit": "7613bf3d829d0ce23ea17418aaeaccff3df33c85"
-        },
-        {
-          "version": "1.7.18",
-          "buildVersion": "395",
-          "date": "2026-11-07",
-          "localizedDescription": "- In landscape, the video takes the whole width of the iPhone Duo's outer screen, centered (it stopped at the status column), and the empty margin on the side away from the Dynamic Island when the chat is in a column",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-395/TwitchUnblock.ipa",
-          "size": 4607991,
-          "commit": "2c0bf7a1c27db615e608a51171d300b1ad2588b2"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.63",
+      "version": "1.7.64",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-433/TwitchUnblock.ipa",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
       "size": 4940761
     }
   ],

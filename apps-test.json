@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.67",
+          "buildVersion": "437",
+          "date": "2026-11-29",
+          "localizedDescription": "- Downloads: a network cut while saving a VOD's chat no longer throws it away. It resumes where it stopped, and what was read is kept if the rest never comes.\n- Player: a paused live or VOD no longer starts playing by itself, with sound, when the network comes back.\n- Categories: without the web session, the heart of a category followed on your Twitch account now says how to remove it there, instead of failing silently.\n- My proxy: settings imported with another proxy address no longer keep your saved password (it could be sent to the new address).\n- Apple TV: a live or VOD stopped by an error now starts again on its own, and when the network comes back. The multi-live uses your preferred quality, and Top and categories say when they couldn't load.\n- Fixes: notifications close the \"Go to a time\" sheet, drops progress stops when turned off by a restored backup, pasting \"id@host:port\" keeps the proxy password, a failed refresh keeps the categories grid, chat rules past 300 channels forget only the oldest, \"No results\" in the bot commands filter, and a new poll no longer shows the previous vote error.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-437/TwitchUnblock.ipa",
+          "size": 4954387,
+          "commit": "e70cef0a814ec0cf33464ca02c2a1dc5481566f4"
+        },
+        {
           "version": "1.7.66",
           "buildVersion": "436",
           "date": "2026-11-29",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-399/TwitchUnblock.ipa",
           "size": 4611568,
           "commit": "b9e5d2a7913ce1ee35d89d61e314d1f9d257b5e6"
-        },
-        {
-          "version": "1.7.21",
-          "buildVersion": "398",
-          "date": "2026-11-09",
-          "localizedDescription": "- Importing a backup now works in LiveContainer without turning on its Fix File Picker option",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-398/TwitchUnblock.ipa",
-          "size": 4611092,
-          "commit": "788da169718aba0ff956697e6d38acf382e774c4"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.66",
+      "version": "1.7.67",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-436/TwitchUnblock.ipa",
-      "size": 4945185
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-437/TwitchUnblock.ipa",
+      "size": 4954387
     }
   ],
   "news": []

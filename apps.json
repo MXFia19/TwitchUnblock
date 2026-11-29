@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.71",
+          "buildVersion": "441",
+          "date": "2026-11-29",
+          "localizedDescription": "- Chat: the chat now starts points, pinned messages, drops, follow, events and raids even when it opens without the channel id, and a reply is sent only once.\n- Channel points: an unknown balance is no longer shown as 0, and a resolved prediction waits for its winner.\n- Multi-live: a tile that plays briefly then fails no longer restarts forever, and audio resumes for every tile after a call.\n- Accounts: tokens are read again after the first unlock of the device, and the clip sheet says why a web sign-in was refused.\n- Various fixes: VOD lengths kept between launches, invalid channel names reported in multi-live, Discover previews that fail say so.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
+          "size": 5015741,
+          "commit": "08df7eb06ee16b07c1ca43da848ea6099b59e5b0"
+        },
+        {
           "version": "1.7.70",
           "buildVersion": "440",
           "date": "2026-11-29",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-432/TwitchUnblock.ipa",
           "size": 4920434,
           "commit": "e2aca3ee2b0e7570ceeb7a9bbb363201be5bc377"
-        },
-        {
-          "version": "1.7.60",
-          "buildVersion": "431",
-          "date": "2026-11-28",
-          "localizedDescription": "- New setting (Settings → Features in testing): \"Show live player bar\" — turn it off to hide the bottom bar while a minimized live plays; the sound goes on, and tapping the same channel (or the PiP window) brings the player back. Contributed by dwojc6\n- Live notifications: the background check now uses the identifier the installed app allows, so install tools that rewrite it no longer get it refused; when iOS still refuses it (some install tools, like SideStore), Settings says plainly that live notifications can't arrive while the app is closed\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-431/TwitchUnblock.ipa",
-          "size": 4914786,
-          "commit": "1b3ba286c46651ee97ee0b7a9efda69018c1751e"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.70",
+      "version": "1.7.71",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
-      "size": 4979815
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
+      "size": 5015741
     }
   ],
   "news": []

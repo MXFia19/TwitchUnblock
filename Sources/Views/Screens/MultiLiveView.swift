@@ -135,8 +135,25 @@ struct MultiLiveView: View {
             else { error = store.t("err_bad_vod") }
         } else {
             let login = loginFromInput(raw)
-            if isValidLogin(login) { multi.add(login, name: login) }
-            else { error = store.t("not_found") }
+            guard isValidLogin(login) else {
+                // Format refusé : « introuvable » laissait croire à une
+                // chaîne qui n'existe pas.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { addError = store.t("err_bad_login") }
+                return
+            }
+            // Chaîne vérifiée avant d'être ajoutée : un nom qui n'existe pas
+            // donnait une tuile « hors ligne » pour toujours. Twitch muet
+            // (réseau) : ajoutée quand même, comme avant.
+            let notFound = store.t("not_found")
+            Task { @MainActor in
+                let found = await getChannelsGQL(logins: [login])
+                if let found, !found.contains(where: { $0.login.lowercased() == login.lowercased() }) {
+                    addError = notFound
+                    return
+                }
+                let name = found?.first?.name ?? login
+                multi.add(login, name: name.isEmpty ? login : name)
+            }
         }
         // Après la fermeture de la saisie : une alerte n'en remplace pas une
         // autre en train de partir.

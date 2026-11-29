@@ -48,7 +48,11 @@ typealias MasterPlaylist = (links: QualityLinks, variants: [String: VariantInfo]
 func parseMaster(_ content: String, baseURL: URL? = nil) -> MasterPlaylist {
     var links: QualityLinks = [:]
     var variants: [String: VariantInfo] = [:]
-    let lines = content.components(separatedBy: "\n")
+    // Fins de ligne CRLF (« Ma source » perso) : sans ça, chaque adresse de
+    // qualité gardait un retour chariot à la fin.
+    let lines = content.replacingOccurrences(of: "\r\n", with: "\n")
+        .replacingOccurrences(of: "\r", with: "\n")
+        .components(separatedBy: "\n")
     // Groupes vidéo nommés « … (source) » (EXT-X-MEDIA) : certains proxys
     // appellent la version d'origine « 1080p60 » plutôt que « chunked ».
     let sourceGroups = Set(lines.compactMap { l -> String? in
@@ -64,7 +68,7 @@ func parseMaster(_ content: String, baseURL: URL? = nil) -> MasterPlaylist {
     let isIVSSource = { (l: String) in m3u8Attr(l, "IVS-VARIANT-SOURCE") == "source" && l.contains("RESOLUTION=") }
     let singleIVSSource = lines.filter { $0.hasPrefix("#EXT-X-STREAM-INF") && isIVSSource($0) }.count == 1
     for i in 0..<lines.count {
-        let line = lines[i].trimmingCharacters(in: .whitespaces)
+        let line = lines[i].trimmingCharacters(in: .whitespacesAndNewlines)
         guard line.hasPrefix("#EXT-X-STREAM-INF") else { continue }
         // Image verticale (Dual Format : IVS-GROUPS="portrait", liste v2
         // d'usher avec multigroup_video) : jamais parmi les qualités
@@ -83,7 +87,7 @@ func parseMaster(_ content: String, baseURL: URL? = nil) -> MasterPlaylist {
         } else if let r = line.range(of: #"RESOLUTION=(\d+x\d+)"#, options: .regularExpression) {
             quality = String(line[r]).replacingOccurrences(of: "RESOLUTION=", with: "")
         }
-        let nextLine = i + 1 < lines.count ? lines[i + 1].trimmingCharacters(in: .whitespaces) : ""
+        let nextLine = i + 1 < lines.count ? lines[i + 1].trimmingCharacters(in: .whitespacesAndNewlines) : ""
         if !nextLine.isEmpty && !nextLine.hasPrefix("#") {
             if nextLine.hasPrefix("http") {
                 links[quality] = nextLine
@@ -456,8 +460,10 @@ private func workerJSON(_ path: String) async -> [String: Any]? {
 /// Seulement « -unmuted.ts » : en fMP4, « N-unmuted.mp4 » est servi avec le
 /// son (« -muted.mp4 » est silencieux) — ne jamais l'ajouter ici.
 func playableMutedLinks(_ links: QualityLinks) async -> QualityLinks {
+    // Délai court (8 s) : par défaut 60 s, et la VOD attendait autant avant
+    // de partir quand le CDN ne répondait pas.
     guard let source = links["Source"] ?? links.values.first, let url = URL(string: source),
-          let (data, _) = try? await URLSession.shared.data(from: url),
+          let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 8)),
           String(decoding: data, as: UTF8.self).contains("-unmuted.ts") else { return links }
     // Aucun Worker ne répond (quota du jour, panne) : réécrites sur l'appareil
     // (VodUnmuteLoader, sans chercher le son d'origine). Les playlists brutes
@@ -1684,7 +1690,7 @@ func getTopStreams(token: String, lang: String? = nil, count: Int = 50) async th
 /// Top des catégories, triées par audience décroissante côté Twitch.
 func getTopCategories(token: String, cursor: String? = nil) async throws -> (categories: [TwitchCategory], cursor: String?) {
     var urlStr = "https://api.twitch.tv/helix/games/top?first=100"
-    if let cursor { urlStr += "&after=\(cursor)" }
+    if let cursor { urlStr += "&after=\(cursor.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? cursor)" }
     guard let url = URL(string: urlStr) else { return ([], nil) }
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -1726,7 +1732,7 @@ func getStreamsByCategory(token: String, gameId: String, cursor: String? = nil,
     var urlStr = "https://api.twitch.tv/helix/streams?first=100&game_id=\(gameId)"
     // Langue au format Helix (« fr », « zh-hk »).
     if let lang { urlStr += "&language=\(lang)" }
-    if let cursor { urlStr += "&after=\(cursor)" }
+    if let cursor { urlStr += "&after=\(cursor.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? cursor)" }
     guard let url = URL(string: urlStr) else { return ([], nil) }
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -1903,6 +1909,10 @@ private let twitchSitePaths: Set<String> = [
     "videos", "directory", "settings", "subscriptions", "inventory", "wallet", "drops",
     "search", "downloads", "jobs", "p", "collections", "moderator", "popout", "embed",
     "login", "signup", "logout", "payments",
+    // Ouvraient une fausse chaîne (« twitch.tv/turbo », « /friends »…).
+    "turbo", "friends", "store", "prime", "following", "messages", "bits", "broadcast", "dashboard",
+    "u", "team", "event", "activate", "privacy", "legal", "redeem", "inbox", "outbox", "user",
+    "products", "subs", "giftcard", "help", "creatorcamp", "partners",
 ]
 
 /// Chaîne désignée par une saisie : le premier mot en minuscules, sans
@@ -2421,9 +2431,13 @@ func getChannelsGQL(logins: [String]) async -> [ChannelBrief]? {
 func getFollowedLogins(token: String, userId: String) async -> [String]? {
     var logins: [String] = []
     var cursor: String? = nil
+    // 10 pages au plus, et arrêt sur une page vide : une page vide avec un
+    // curseur faisait tourner la boucle sans fin.
+    var pages = 0
     repeat {
+        pages += 1
         var urlStr = "https://api.twitch.tv/helix/channels/followed?user_id=\(userId)&first=100"
-        if let cursor { urlStr += "&after=\(cursor)" }
+        if let cursor { urlStr += "&after=\(cursor.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? cursor)" }
         guard let url = URL(string: urlStr) else { return nil }
         var req = URLRequest(url: url)
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -2437,11 +2451,12 @@ func getFollowedLogins(token: String, userId: String) async -> [String]? {
             logger.warn("HELIX", "Chaînes suivies refusées", "HTTP \(status)")
             return nil
         }
-        for f in json["data"] as? [[String: Any]] ?? [] {
+        let page = json["data"] as? [[String: Any]] ?? []
+        for f in page {
             if let l = f["broadcaster_login"] as? String { logins.append(l) }
         }
-        cursor = (json["pagination"] as? [String: Any])?["cursor"] as? String
-    } while cursor != nil && logins.count < 1000
+        cursor = page.isEmpty ? nil : (json["pagination"] as? [String: Any])?["cursor"] as? String
+    } while cursor != nil && logins.count < 1000 && pages < 10
     return logins
 }
 
@@ -2762,7 +2777,7 @@ func getClipsHelix(token: String, broadcasterId: String, period: String,
         let now = Date()
         urlStr += "&started_at=\(f.string(from: now.addingTimeInterval(-n * 86_400)))&ended_at=\(f.string(from: now))"
     }
-    if let cursor { urlStr += "&after=\(cursor)" }
+    if let cursor { urlStr += "&after=\(cursor.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? cursor)" }
     guard let url = URL(string: urlStr) else { return ([], nil) }
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

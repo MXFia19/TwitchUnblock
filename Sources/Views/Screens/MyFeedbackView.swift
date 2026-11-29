@@ -12,6 +12,8 @@ struct FeedbackPhotoPicker: View {
     @Binding var images: [UIImage]
     @EnvironmentObject private var store: AppStore
     @State private var items: [PhotosPickerItem] = []
+    /// Chargement de la sélection précédente : la suivante attend sa fin.
+    @State private var loader: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: TSpace.sm) {
@@ -52,14 +54,19 @@ struct FeedbackPhotoPicker: View {
         }
         .onChange(of: items) { picked in
             guard !picked.isEmpty else { return }
-            Task {
+            // Sélection vidée tout de suite et chargée après la précédente :
+            // deux sélections qui se recouvraient chargeaient deux fois les
+            // mêmes captures, qui prenaient la place d'une autre.
+            items = []
+            let previous = loader
+            loader = Task {
+                await previous?.value
                 for item in picked {
                     guard images.count < 3,
                           let data = try? await item.loadTransferable(type: Data.self),
                           let img = UIImage(data: data) else { continue }
                     images.append(img)
                 }
-                items = []
             }
         }
     }

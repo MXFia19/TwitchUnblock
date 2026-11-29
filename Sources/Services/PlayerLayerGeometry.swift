@@ -9,6 +9,11 @@ final class PlayerLayerGeometry {
     private var player: AVPlayer?
     private var observer: Any?
     private var itemObserver: NSKeyValueObservation?
+    /// Format de l'image et sauts : relus même en pause (le minuteur ne
+    /// tourne qu'en lecture), sinon un saut en pause vers un autre format
+    /// laissait l'image étirée.
+    private var presentationObserver: NSKeyValueObservation?
+    private var jumpObserver: NSObjectProtocol?
     private weak var item: AVPlayerItem?
     private var output: AVPlayerItemVideoOutput?
     private var displaySize: CGSize?
@@ -47,6 +52,8 @@ final class PlayerLayerGeometry {
         if let observer, let player { player.removeTimeObserver(observer) }
         observer = nil
         itemObserver = nil
+        presentationObserver = nil
+        if let o = jumpObserver { NotificationCenter.default.removeObserver(o); jumpObserver = nil }
         if let item, let output { item.remove(output) }
         item = nil
         output = nil
@@ -59,11 +66,29 @@ final class PlayerLayerGeometry {
         if let old = self.item, let output { old.remove(output) }
         self.item = item
         displaySize = nil
+        presentationObserver = item?.observe(\.presentationSize, options: [.new]) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.refreshSoon() }
+        }
+        if let o = jumpObserver { NotificationCenter.default.removeObserver(o); jumpObserver = nil }
+        if let item {
+            jumpObserver = NotificationCenter.default.addObserver(
+                forName: AVPlayerItem.timeJumpedNotification, object: item, queue: .main
+            ) { [weak self] _ in self?.refreshSoon() }
+        }
         output = item.map { item in
             // Keep the decoder's native pixel format; only inspect dimensions.
             let output = AVPlayerItemVideoOutput(pixelBufferAttributes: nil)
             item.add(output)
             return output
+        }
+    }
+
+    /// Après un saut ou un changement de format : l'image suivante peut
+    /// mettre un instant à arriver, surtout en pause.
+    private func refreshSoon() {
+        refresh()
+        for delay in [0.15, 0.4, 0.8] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.refresh() }
         }
     }
 

@@ -79,6 +79,10 @@ final class DiscoverFeed: ObservableObject {
     private var resolved: [String: (url: URL, at: Date)] = [:]
     private var resolveTask: Task<Void, Never>?
     private var endObserver: NSObjectProtocol?
+    /// Statut de la vidéo de l'aperçu : un échec (adresse expirée, flux
+    /// refusé) le dit, au lieu de laisser la miniature figée sous un calque
+    /// vide.
+    private var statusWatch: AnyCancellable?
     /// Son des aperçus coupé (par défaut). Rallumé, il le reste d'une page à
     /// l'autre, et au retour sur l'onglet.
     @Published private(set) var muted = true
@@ -256,6 +260,18 @@ final class DiscoverFeed: ObservableObject {
                 }
             }
         }
+        statusWatch = item.publisher(for: \.status)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak item] status in
+                guard status == .failed, let self, let item,
+                      self.player.currentItem === item else { return }
+                self.statusWatch = nil
+                self.preview[key] = .failed
+                // Adresse oubliée : revenir sur la page la cherche à nouveau.
+                self.resolved[key] = nil
+                self.player.replaceCurrentItem(with: nil)
+                if self.playing == key { self.playing = nil }
+            }
         player.replaceCurrentItem(with: item)
         player.play()
         preview[key] = .ready
@@ -265,6 +281,7 @@ final class DiscoverFeed: ObservableObject {
     func stop() {
         resolveTask?.cancel()
         resolveTask = nil
+        statusWatch = nil
         if let o = endObserver {
             NotificationCenter.default.removeObserver(o)
             endObserver = nil

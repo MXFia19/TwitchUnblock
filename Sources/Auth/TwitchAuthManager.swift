@@ -7,6 +7,8 @@ final class TwitchAuthManager: NSObject, ASWebAuthenticationPresentationContextP
     private override init() {}
 
     private var session: ASWebAuthenticationSession?
+    /// Connexion en cours (login) : une seconde est refusée.
+    private var loggingIn = false
 
     /// Posé à la première déconnexion, jamais retiré : dès lors, chaque
     /// connexion se fait dans une session privée, sans les cookies de Safari.
@@ -22,6 +24,11 @@ final class TwitchAuthManager: NSObject, ASWebAuthenticationPresentationContextP
     /// - Parameter chooseAccount: session privée, identifiants demandés
     ///                            (changement de compte).
     func login(forceVerify: Bool = false, chooseAccount: Bool = false) async -> String? {
+        // Une connexion à la fois : une seconde remplaçait la session de la
+        // première, dont l'attente ne finissait jamais.
+        guard !loggingIn else { return nil }
+        loggingIn = true
+        defer { loggingIn = false }
         let isPrivate = chooseAccount || UserDefaults.standard.bool(forKey: Self.privateSessionKey)
         if chooseAccount { UserDefaults.standard.set(true, forKey: Self.privateSessionKey) }
         let forceVerify = forceVerify || isPrivate
@@ -93,7 +100,15 @@ final class TwitchAuthManager: NSObject, ASWebAuthenticationPresentationContextP
             // entre les logins) ; true après une déconnexion, voir plus haut.
             s.prefersEphemeralWebBrowserSession = isPrivate
             self.session = s
-            DispatchQueue.main.async { s.start() }
+            // Session qui ne démarre pas (une autre affichée, pas de fenêtre) :
+            // son rappel ne viendra jamais — l'attente restait sans fin, roue
+            // et boutons « Se connecter » bloqués.
+            DispatchQueue.main.async {
+                if !s.start() {
+                    logger.warn("AUTH", "OAuth : la page de connexion n'a pas pu s'ouvrir", nil)
+                    continuation.resume(returning: nil)
+                }
+            }
         }
     }
 

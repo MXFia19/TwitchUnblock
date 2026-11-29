@@ -771,6 +771,14 @@ struct MainTabView: View {
         // ouvert ici se ferme d'abord (voir afterClosingPresentations).
         .onReceive(NotificationCenter.default.publisher(for: .openLiveChannel)) { note in
             guard let login = note.userInfo?["login"] as? String, !login.isEmpty else { return }
+            LiveNotifier.pendingLiveLogin = nil
+            afterClosingPresentations { playLive(login) }
+        }
+        // Direct demandé avant ce premier rendu (app ouverte par la
+        // notification) : l'avis était parti sans personne pour l'entendre.
+        .onAppear {
+            guard let login = LiveNotifier.pendingLiveLogin, !login.isEmpty else { return }
+            LiveNotifier.pendingLiveLogin = nil
             afterClosingPresentations { playLive(login) }
         }
         // Téléchargement supprimé pendant qu'on le regarde (mini-lecteur) :
@@ -2495,7 +2503,14 @@ struct MainTabView: View {
             liveViewerCount = 0
             liveStartedAt   = nil
             liveUptimeText  = ""
+            // Source de la lecture précédente : elle partait dans un
+            // signalement (et adSource) pendant le chargement du nouveau direct.
+            liveSourceUsed  = nil
         }
+        // Avis « Connexion lente » d'avant : il restait sur la nouvelle chaîne
+        // s'il lui restait du temps.
+        slowNoticeTask?.cancel()
+        slowNetworkNotice = nil
         playerMode    = mode
         if !keepVisibility { playerVisible = true }
         noticesSeenAtStart = store.seenNotices

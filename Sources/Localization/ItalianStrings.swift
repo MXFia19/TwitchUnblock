@@ -743,6 +743,7 @@ let kItalianStrings: [String: String] = [
     "follow_failed": "Twitch non ha applicato la modifica al canale seguito.",
     "cat_unfollow_needs_web": "Seguita sul tuo account Twitch: per rimuoverla da lì, collega la sessione web (Impostazioni → Account Twitch).",
     "err_bad_vod": "Link o ID del VOD non valido.",
+    "err_bad_login": "Nome del canale non valido.",
     "search_empty_title": "Cerca un canale, un gioco o una diretta, oppure incolla un link",
     "search_empty_msg": "Scrivi il nome di uno streamer, un gioco o parole del titolo di una diretta: i risultati arrivano in schede (canali, categorie, dirette, VOD). Un link o un ID di un VOD si apre direttamente.",
     "no_followed_live": "Nessuno dei tuoi canali è in diretta",

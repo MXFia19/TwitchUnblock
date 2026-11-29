@@ -43,6 +43,15 @@ enum SigningInfo {
                 break
             }
             guard base != 0 else { return nil }
+        } else if magic.uint32BE(0) == 0xCAFE_BABF {
+            // Universel 64 bits (fat_arch_64 : 32 octets, décalage sur 8).
+            guard let count = read(handle, 4, 4).map({ Int($0.uint32BE(0)) }), count > 0, count < 16,
+                  let archs = read(handle, 8, count * 32) else { return nil }
+            for i in 0 ..< count where archs.uint32BE(i * 32) == 0x0100_000C {   // CPU_TYPE_ARM64
+                base = (UInt64(archs.uint32BE(i * 32 + 8)) << 32) | UInt64(archs.uint32BE(i * 32 + 12))
+                break
+            }
+            guard base != 0 else { return nil }
         }
         guard let header = read(handle, base, 32), header.uint32LE(0) == 0xFEED_FACF else { return nil }   // MH_MAGIC_64
         let commands = Int(header.uint32LE(16))

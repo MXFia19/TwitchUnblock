@@ -279,6 +279,20 @@ enum LiveNotifier {
     }
 }
 
+extension LiveNotifier {
+    /// Direct demandé (notification touchée, lien) avant que l'écran principal
+    /// soit là pour l'entendre : app fermée, l'avis partait avant son premier
+    /// rendu et l'app s'ouvrait sur l'accueil. MainTabView le reprend à son
+    /// apparition, puis le vide.
+    static var pendingLiveLogin: String?
+
+    /// Ouvre le direct de `login` : retenu, puis annoncé (openLiveChannel).
+    static func requestLive(_ login: String) {
+        pendingLiveLogin = login
+        NotificationCenter.default.post(name: .openLiveChannel, object: nil, userInfo: ["login": login])
+    }
+}
+
 extension Notification.Name {
     /// Ouvrir le direct d'une chaîne (touche d'une notification).
     static let openLiveChannel = Notification.Name("OpenLiveChannel")

@@ -66,6 +66,9 @@ final class ChatPubSub: ObservableObject {
     func disconnect() {
         timer?.invalidate(); timer = nil
         expiryTask?.cancel(); expiryTask = nil
+        // Chaîne oubliée : un relevé encore en route ne repose plus l'épingle
+        // après la fermeture (il compare son canal à celui-ci).
+        channelId = ""
         pinned = nil
     }
 

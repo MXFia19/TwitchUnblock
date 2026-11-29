@@ -53,8 +53,7 @@ struct TwitchUnblockApp: App {
                     }
                     guard url.scheme == kAppURLScheme || url.scheme == "twitchunblock", url.host == "live",
                           let login = url.pathComponents.dropFirst().first, !login.isEmpty else { return }
-                    NotificationCenter.default.post(name: .openLiveChannel, object: nil,
-                                                    userInfo: ["login": login.lowercased()])
+                    LiveNotifier.requestLive(login.lowercased())
                 }
                 .onChange(of: scenePhase) { phase in
                     switch phase {

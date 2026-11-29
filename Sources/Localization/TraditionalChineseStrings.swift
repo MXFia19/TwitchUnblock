@@ -724,6 +724,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "follow_failed": "Twitch 未套用這次追隨變更。",
     "cat_unfollow_needs_web": "已在你的 Twitch 帳號追隨：要從那裡取消，請連接網頁工作階段（設定 → Twitch 帳號）。",
     "err_bad_vod": "VOD 連結或 ID 無效。",
+    "err_bad_login": "頻道名稱無效。",
     "search_empty_title": "搜尋頻道、遊戲或直播，或貼上連結",
     "search_empty_msg": "輸入實況主名稱、遊戲或直播標題中的字詞：結果會分頁呈現（頻道、分類、直播、VOD）。貼上 VOD 連結或 ID 則直接開啟。",
     "no_followed_live": "你追隨的頻道都沒有在直播",

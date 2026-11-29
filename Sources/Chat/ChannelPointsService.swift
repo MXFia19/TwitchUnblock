@@ -46,6 +46,8 @@ final class ChannelPointsService: ObservableObject {
     private var viewerId    = ""
     private var spadeURL:    String? = nil
     private var broadcastId: String? = nil
+    /// Dernière lecture du broadcast_id (sendMinuteWatched le relit).
+    private var broadcastIdAt = Date.distantPast
     private var watchTimer:  Timer? = nil
     private let watchPollInterval: TimeInterval = 60
     /// Réclame automatiquement les coffres bonus dès qu'ils apparaissent.
@@ -254,6 +256,7 @@ final class ChannelPointsService: ObservableObject {
             async let spade = resolveSpadeURL()
             if viewerId.isEmpty { viewerId = (await fetchViewerId()) ?? "" }
             broadcastId = await bid
+            broadcastIdAt = Date()
             spadeURL    = await spade
 
             guard let bcast = broadcastId, let url = spadeURL, !viewerId.isEmpty, !url.isEmpty else {
@@ -284,7 +287,17 @@ final class ChannelPointsService: ObservableObject {
     /// requête n'aboutissait jamais, aucune minute n'était créditée. Elle
     /// passe alors par le Worker (/api/spade), qui la transmet à Twitch.
     private func sendMinuteWatched() async {
-        guard !sendingMinute, let spade = spadeURL, let bcast = broadcastId,
+        guard !sendingMinute else { return }
+        sendingMinute = true
+        defer { sendingMinute = false }
+        // broadcast_id relu toutes les 10 min (et après une minute refusée) :
+        // un direct coupé puis relancé, chat resté ouvert, en a un nouveau, et
+        // les minutes partaient avec l'ancien (ni points ni coffres).
+        if Date().timeIntervalSince(broadcastIdAt) > 600 {
+            broadcastIdAt = Date()
+            if let fresh = await fetchBroadcastId() { broadcastId = fresh }
+        }
+        guard let spade = spadeURL, let bcast = broadcastId,
               let uid = Int(viewerId), let url = URL(string: spade) else { return }
         let payload: [[String: Any]] = [[
             "event": "minute-watched",
@@ -299,8 +312,6 @@ final class ChannelPointsService: ObservableObject {
         ]]
         guard let data = try? JSONSerialization.data(withJSONObject: payload) else { return }
         let login = channelLogin
-        sendingMinute = true
-        defer { sendingMinute = false }
         // Rien n'est passé (ni en direct, ni par un Worker) : déjà au journal.
         guard let sent = await sendSpade(url, data.base64EncodedString()) else { return }
         logger.debug("POINTS/WATCH", "minute-watched envoyé",
@@ -314,6 +325,8 @@ final class ChannelPointsService: ObservableObject {
             // code ; elle ne restait qu'au niveau « debug », absent des signalements.
             noteSpadeOnce("http \(sent.status)", "Minute refusée par Twitch",
                           "HTTP \(sent.status)" + (sent.relayed ? " · par le Worker" : ""))
+            // Peut-être un direct relancé : broadcast_id relu à la prochaine minute.
+            broadcastIdAt = .distantPast
         }
     }
 
@@ -698,9 +711,12 @@ final class ChannelPointsService: ObservableObject {
             return nil
         }
         guard let pts = selfObj["communityPoints"] as? [String: Any] else {
+            // Solde inconnu, pas 0 : pris pour 0, les récompenses passaient
+            // pour « Insuff. », puis tout le solde comptait comme un gain au
+            // relevé suivant.
             logger.info("POINTS", "communityPoints null — premier visionnage ou token incompatible",
-                        "balance = 0")
-            return (0, nil)
+                        "solde inconnu")
+            return nil
         }
         let bal     = pts["balance"] as? Int ?? 0
         let claimId = (pts["availableClaim"] as? [String: Any])?["id"] as? String

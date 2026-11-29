@@ -20,7 +20,14 @@ struct TVPlayerScreen: View {
     @EnvironmentObject private var session: TVSession
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model = TVPlayerModel()
-    @StateObject private var chat = TVChatModel()
+    /// Chat tenu sans être observé par l'écran : chaque message redessinait
+    /// le lecteur entier et reconstruisait les menus de la barre. Le chat posé
+    /// sur l'image (TVChatOverlay) l'observe lui-même.
+    @StateObject private var chatHolder = TVChatHolder()
+    private var chat: TVChatModel { chatHolder.model }
+    /// Battement d'une seconde (chat des VODs), créé une fois et pas à chaque
+    /// rendu de l'écran.
+    private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ZStack {
@@ -67,7 +74,7 @@ struct TVPlayerScreen: View {
         }
         // VOD : le chat suit la lecture (commentaires rejoués à leur instant) ;
         // clip : celui de sa VOD, décalé de l'instant du clip (comme l'iPhone).
-        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
+        .onReceive(tick) { _ in
             guard let time = model.player?.currentTime().seconds else { return }
             switch item {
             case .live: break
@@ -673,4 +680,11 @@ struct TVAdBreakBanner: View {
             .accessibilityElement(children: .combine)
         }
     }
+}
+
+/// Porte le modèle du chat sans que l'écran du lecteur l'observe : rien de
+/// publié ici, donc pas de nouveau rendu de l'écran à chaque message.
+@MainActor
+final class TVChatHolder: ObservableObject {
+    let model = TVChatModel()
 }

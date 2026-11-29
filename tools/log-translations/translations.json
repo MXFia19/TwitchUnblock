@@ -807,5 +807,8 @@
  "Chat du téléchargement gardé en partie": ["Download chat partly kept","Chat de la descarga conservado en parte","Чат загрузки сохранён частично"],
  "Lecture arrêtée": ["Playback stopped","Reproducción detenida","Воспроизведение остановлено"],
  "Qualité refusée par le CDN : autre qualité": ["Quality refused by the CDN: another quality","Calidad rechazada por la CDN: otra calidad","Качество отклонено CDN: другое качество"],
- "Multi-live : tuiles relancées après l'interruption": ["Multi-live: tiles restarted after the interruption","Multi-live: vídeos reiniciados tras la interrupción","Мульти-просмотр: видео перезапущены после прерывания"]
+ "Multi-live : tuiles relancées après l'interruption": ["Multi-live: tiles restarted after the interruption","Multi-live: vídeos reiniciados tras la interrupción","Мульти-просмотр: видео перезапущены после прерывания"],
+ "Jeton relu après le déverrouillage de l'appareil": ["Token read again after the device was unlocked","Token leído de nuevo tras desbloquear el dispositivo","Токен перечитан после разблокировки устройства"],
+ "OAuth : la page de connexion n'a pas pu s'ouvrir": ["OAuth: the sign-in page could not open","OAuth: no se pudo abrir la página de inicio de sesión","OAuth: не удалось открыть страницу входа"],
+ "solde inconnu": ["balance unknown","saldo desconocido","баланс неизвестен"]
 }

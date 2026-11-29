@@ -179,7 +179,14 @@ struct NotifChannelsView: View {
     }
 
     private func setAll(notify: Bool) {
-        let next: Set<String> = notify ? [] : Set(channels.map(\.login))
+        let next: Set<String>
+        if search.trimmingCharacters(in: .whitespaces).isEmpty {
+            next = notify ? [] : Set(channels.map(\.login))
+        } else {
+            // Recherche en cours : seulement les chaînes affichées.
+            let picked = Set(shown.map(\.login))
+            next = notify ? muted.subtracting(picked) : muted.union(picked)
+        }
         muted = next
         NotifChannels.setMuted(next)
         logger.settingChanged("Chaînes notifiées", value: notify ? "toutes" : "aucune")

@@ -417,7 +417,9 @@ final class DropsService: ObservableObject {
             endAt: isoDate(c["endAt"] as? String),
             isUpcoming: (c["status"] as? String) == "UPCOMING",
             accountLinkURL: link,
-            needsAccountLink: !connected && !(link ?? "").contains("twitch.tv"),
+            // Seulement avec une page de liaison hors Twitch : sans lien,
+            // la campagne était sautée par la réclamation auto, sans texte.
+            needsAccountLink: !connected && !(link ?? "").isEmpty && !(link ?? "").contains("twitch.tv"),
             drops: drops)
     }
 }
@@ -540,7 +542,11 @@ final class DropsHeartbeat: ObservableObject {
                     status = failures > 2 || refusals > 2 ? .failing(login) : .active(login)
                 }
                 if let v = variant {
-                    switch await poll(v) {
+                    let result = await poll(v)
+                    // Pulsation remplacée pendant la relecture : l'état est
+                    // désormais celui de la nouvelle, plus rien n'y est écrit.
+                    guard !Task.isCancelled else { return }
+                    switch result {
                     case .ok:
                         offlineHits = 0
                         refusals = 0
@@ -584,7 +590,11 @@ final class DropsHeartbeat: ObservableObject {
         guard let (data, resp) = try? await URLSession.shared.data(from: variant) else { return .ok }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 404 { return .offline }
-        guard code == 200 else { return .expired }
+        // Jeton périmé : seulement un refus (401/403). Une panne du CDN (5xx,
+        // 429) faisait redemander les jetons pour rien ; réessayé au tour
+        // suivant.
+        if code == 401 || code == 403 { return .expired }
+        guard code == 200 else { return .ok }
         let lines = String(decoding: data, as: UTF8.self).components(separatedBy: "\n")
         var fresh: [URL] = []
         for (i, line) in lines.enumerated() where line.hasPrefix("#EXTINF") && i + 1 < lines.count {

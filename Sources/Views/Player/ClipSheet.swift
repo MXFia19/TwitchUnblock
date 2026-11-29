@@ -14,6 +14,10 @@ struct ClipSheet: View {
     @State private var showWebLogin = false
     /// Lien copié : le bouton le dit, jusqu'au clip suivant.
     @State private var copied = false
+    /// Session web refusée juste après la connexion (autre compte, session
+    /// périmée) : la raison s'affiche, au lieu de revenir en silence sur
+    /// « Connecter ».
+    @State private var webRefused: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -43,7 +47,14 @@ struct ClipSheet: View {
                     showWebLogin = false
                     Task { @MainActor in
                         if await store.adoptWebToken(webToken, login: webLogin) {
+                            webRefused = nil
                             clips.retry(store: store)
+                        } else if let other = store.webSessionMismatch {
+                            webRefused = store.t("web_wrong_account")
+                                .replacingOccurrences(of: "{w}", with: other)
+                                .replacingOccurrences(of: "{a}", with: store.twitchLogin ?? "?")
+                        } else {
+                            webRefused = store.t("web_expired") + "\n" + store.t("clip_needs_web")
                         }
                     }
                 },
@@ -64,7 +75,7 @@ struct ClipSheet: View {
             created(url)
         case .finished(.needsSession):
             TEmptyState(icon: "person.badge.key", title: store.t("clip_create"),
-                        message: store.t("clip_needs_web"),
+                        message: webRefused ?? store.t("clip_needs_web"),
                         actionTitle: store.t("clip_connect"),
                         action: { showWebLogin = true })
         case .finished(let outcome):

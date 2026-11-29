@@ -163,7 +163,7 @@ struct DropsPanel: View {
             .buttonStyle(.plain)
 
             if isOpen {
-                if c.needsAccountLink, let link = c.accountLinkURL, let url = URL(string: link) {
+                if c.needsAccountLink {
                     HStack(alignment: .top, spacing: TSpace.sm) {
                         Image(systemName: "link")
                             .font(.system(size: 13, weight: .semibold)).foregroundColor(.tWarning)
@@ -171,10 +171,12 @@ struct DropsPanel: View {
                             .font(.tMeta).foregroundColor(.tMuted)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 4)
-                        Button(store.t("drops_link_btn")) { openURL(url) }
-                            .font(.tMeta.weight(.semibold))
-                            .foregroundColor(.tPrimary)
-                            .buttonStyle(.plain)
+                        if let link = c.accountLinkURL, let url = URL(string: link) {
+                            Button(store.t("drops_link_btn")) { openURL(url) }
+                                .font(.tMeta.weight(.semibold))
+                                .foregroundColor(.tPrimary)
+                                .buttonStyle(.plain)
+                        }
                     }
                 }
                 ForEach(c.drops) { d in

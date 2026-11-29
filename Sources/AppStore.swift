@@ -1028,7 +1028,8 @@ final class AppStore: ObservableObject {
         }.joined(separator: " ")
         if chatHideCommands && text.hasPrefix("!") { return true }
         let low = text.lowercased()
-        return chatMutedWords.contains { low.contains($0) }
+        // Un mot vide est sauté (contains("") vaut vrai : tout était masqué).
+        return chatMutedWords.contains { !$0.isEmpty && low.contains($0) }
     }
 
     func toggleBlocked(_ login: String) {
@@ -1286,6 +1287,31 @@ final class AppStore: ObservableObject {
         }
         // Réglages du compte : changements suivis (SettingsSync.swift).
         startSettingsSync()
+        // Lancée avant le premier déverrouillage de l'appareil (réveil en
+        // arrière-plan après un redémarrage) : le trousseau refusait la
+        // lecture, et le compte paraissait déconnecté jusqu'à la fermeture
+        // de l'app. Jetons relus dès que les données protégées sont lisibles.
+        if Keychain.readBlocked {
+            unlockObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+                object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.reloadTokensAfterUnlock() }
+            }
+        }
+    }
+
+    private var unlockObserver: NSObjectProtocol?
+
+    @MainActor private func reloadTokensAfterUnlock() {
+        if let o = unlockObserver { NotificationCenter.default.removeObserver(o); unlockObserver = nil }
+        Keychain.readBlocked = false
+        if twitchToken == nil, let t = Keychain.loadToken("twitch_token") {
+            logger.info("AUTH", "Jeton relu après le déverrouillage de l'appareil", nil)
+            twitchToken = t
+        }
+        if twitchWebToken == nil, let w = Keychain.loadToken("twitch_web_token") {
+            twitchWebToken = w
+        }
     }
 
     // MARK: – Translation

@@ -114,10 +114,17 @@ final class TVChatModel: ObservableObject {
         for attempt in 0 ..< 3 {
             let found = await TVThirdPartyEmotes.shared.emotes(channelId: channelId, login: login)
             guard emotesFor == channelId else { return }
-            if !found.isEmpty || attempt == 2 { thirdParty = found; return }
+            thirdParty = found
+            // Partie de la chaîne lue (même vide) : fini. Sinon (réseau), nouvel
+            // essai — les globales seules restaient pour toute la séance.
+            if await TVThirdPartyEmotes.shared.knows(channelId: channelId) { return }
+            if attempt == 2 { break }
             try? await Task.sleep(nanoseconds: UInt64(30 * (attempt + 1)) * 1_000_000_000)
             guard emotesFor == channelId else { return }
         }
+        // Toujours rien de la chaîne : relue à la prochaine connexion du chat
+        // (emotesFor la bloquait pour toute la séance).
+        if emotesFor == channelId { emotesFor = nil }
     }
 
     // MARK: Direct
@@ -451,6 +458,9 @@ actor TVThirdPartyEmotes {
 
     private var global: [String: String]?
     private var channels: [String: [String: String]] = [:]
+
+    /// Liste de la chaîne lue (même vide) ; false : pas encore, ou réseau.
+    func knows(channelId: String) -> Bool { channels[channelId] != nil }
 
     /// Seules les réussites sont gardées : un premier chargement raté (vide)
     /// passait pour la liste de la chaîne jusqu'à la fermeture de l'app.

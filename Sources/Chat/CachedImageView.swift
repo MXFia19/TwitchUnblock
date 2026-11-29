@@ -72,6 +72,9 @@ struct CachedEmoteImage: View {
 
     @State private var img: CachedImage?
     @State private var failed = false
+    /// Adresse de l'image affichée (ou de l'échec) : une autre adresse
+    /// repart de zéro, au lieu de garder l'image ou l'échec d'avant.
+    @State private var shownURL: String
 
     init(url: String, name: String, height: CGFloat = 24,
          showsNameFallback: Bool = true, animated: Bool = true, maxWidth: CGFloat? = nil,
@@ -87,6 +90,7 @@ struct CachedEmoteImage: View {
         // sans passer par un état de chargement (c'est ça qui supprime la latence
         // et le clignotement quand le chat défile vite).
         _img = State(initialValue: ImageCache.shared.cached(url))
+        _shownURL = State(initialValue: url)
     }
 
     /// Taille affichée : hauteur demandée, réduite si la largeur dépasse `maxWidth`.
@@ -127,6 +131,11 @@ struct CachedEmoteImage: View {
         // VoiceOver lit le nom de l'emote au lieu de « image ».
         .accessibilityLabelIfAny(name)
         .task(id: url) {
+            if shownURL != url {
+                shownURL = url
+                img = ImageCache.shared.cached(url)
+                failed = false
+            }
             if img != nil { return }
             if let hit = ImageCache.shared.cached(url) { img = hit; return }
             if let loaded = await ImageCache.shared.image(for: url) { img = loaded }

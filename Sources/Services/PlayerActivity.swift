@@ -307,6 +307,15 @@ enum PlaybackYield {
         }
         _ = center.addObserver(forName: UIApplication.didBecomeActiveNotification,
                                object: nil, queue: .main) { _ in
+            // Interruption sans fin annoncée (une autre app garde le son,
+            // iOS n'envoie rien) : de retour dans l'app, hors appel, ce n'est
+            // plus qu'une pause. Sans ça, la Live Activity et « À l'écoute »
+            // restaient pour de bon.
+            if PlaybackYield.interruptedAt != nil,
+               !PlaybackYield.calls.calls.contains(where: { !$0.hasEnded }) {
+                PlaybackYield.interruptedAt = nil
+                PlaybackYield.cancelInterruptionCheck()
+            }
             PlaybackYield.disarmPause()
             PlayerActivity.startIfMissing()
         }

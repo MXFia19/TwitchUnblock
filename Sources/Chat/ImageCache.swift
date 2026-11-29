@@ -65,6 +65,10 @@ final class ImageCache {
     private let fm = FileManager.default
     private let lock = NSLock()
     private var inFlight: [String: Task<CachedImage?, Never>] = [:]
+    /// Chats ouverts (lecteur, multi-live) : la purge automatique attend la
+    /// fermeture du dernier. Fermer un chat du multi-live vidait aussi les
+    /// images des autres, retéléchargées aussitôt.
+    private var openChats = 0
 
     private init() {
         let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first
@@ -242,19 +246,41 @@ final class ImageCache {
                                      options: [.skipsHiddenFiles]))?.count ?? 0
     }
 
-    /// Vide tout (mémoire + disque).
-    func purge() {
-        let freed = diskSize()
+    func chatOpened() { lock.lock(); openChats += 1; lock.unlock() }
+    func chatClosed() { lock.lock(); openChats = max(0, openChats - 1); lock.unlock() }
+    private var otherChatsOpen: Bool { lock.lock(); defer { lock.unlock() }; return openChats > 1 }
+
+    /// Vide tout (mémoire + disque). Le disque en arrière-plan : des milliers
+    /// de fichiers effacés sur la file principale figeaient l'interface.
+    /// `done` : sur la file principale, une fois le disque vidé.
+    func purge(done: (() -> Void)? = nil) {
         memory.removeAllObjects()
-        try? fm.removeItem(at: dir)
-        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        logger.info("CACHE", "Cache images vidé", ByteCountFormatter.string(fromByteCount: freed, countStyle: .file))
+        let dir = self.dir, fm = self.fm
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let freed = self?.diskSize() ?? 0
+            // Les fichiers, pas le dossier : une image écrite pendant ce
+            // temps ne tombe pas dans un dossier absent.
+            let files = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+            for f in files { try? fm.removeItem(at: f) }
+            logger.info("CACHE", "Cache images vidé", ByteCountFormatter.string(fromByteCount: freed, countStyle: .file))
+            if let done { DispatchQueue.main.async { done() } }
+        }
     }
 
-    /// Vide seulement si l'utilisateur a activé la purge automatique (réglages).
+    /// « Recharger les emotes » d'un chat : sans toucher aux images des
+    /// autres chats ouverts (multi-live).
+    func purgeUnlessShared() {
+        guard !otherChatsOpen else { return }
+        purge()
+    }
+
+    /// Vide seulement si l'utilisateur a activé la purge automatique
+    /// (réglages), et quand plus aucun chat n'est ouvert.
     func purgeIfNeeded() {
         let auto = UserDefaults.standard.object(forKey: "cfg_purge_cache") as? Bool ?? true
         guard auto else { return }
+        lock.lock(); let open = openChats; lock.unlock()
+        guard open == 0 else { return }
         purge()
     }
 }

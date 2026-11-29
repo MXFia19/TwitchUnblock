@@ -1731,8 +1731,7 @@ struct SettingsView: View {
                     }
                     Spacer(minLength: 8)
                     Button {
-                        ImageCache.shared.purge()
-                        refreshCacheInfo()
+                        ImageCache.shared.purge { refreshCacheInfo() }
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "trash")

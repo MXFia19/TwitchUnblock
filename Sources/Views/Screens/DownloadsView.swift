@@ -349,6 +349,10 @@ struct VodDownloadSheet: View {
             start = context.position >= 10 ? min(context.position, max(0, vodDuration - 10)) : 0
             end = vodDuration
         } else {
+            // Playlist de l'autre qualité un peu plus courte : le début est
+            // d'abord ramené dans la nouvelle durée, sinon le passage
+            // pouvait faire moins de 10 s, voire commencer après la fin.
+            start = min(start, max(0, vodDuration - 10))
             end = min(max(end, start + 10), vodDuration)
         }
         bytesPerSecond = nil

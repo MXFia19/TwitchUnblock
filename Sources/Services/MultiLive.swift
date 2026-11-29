@@ -89,7 +89,9 @@ final class MultiLive: ObservableObject {
     @discardableResult
     func addVod(id: String, name: String, title: String? = nil, thumb: String? = nil,
                 login: String = "") -> Bool {
-        guard !id.isEmpty, id.allSatisfy(\.isNumber) else { return false }
+        // Chiffres ASCII seulement : « isNumber » acceptait aussi les chiffres
+        // d'autres écritures (arabes, pleine chasse) et « ½ ».
+        guard !id.isEmpty, id.allSatisfy({ $0.isASCII && $0.isNumber }) else { return false }
         if containsVod(id) { return true }
         guard !isFull else { return false }
         entries.append(MultiLiveEntry(login: login.lowercased(), name: name, vodId: id,
@@ -259,8 +261,12 @@ final class MultiTileModel: ObservableObject {
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var count = 2
-    /// Relances après une coupure, remises à zéro dès que l'image revient.
+    /// Relances après une coupure, remises à zéro après 30 s de lecture :
+    /// remises à zéro dès que l'image revenait, une tuile qui lisait un
+    /// instant puis échouait se relançait sans fin.
     private var restarts = 0
+    /// Début de la lecture en cours (nil : pas encore d'image).
+    private var playingSince: Date?
     /// Élément dont la coupure est déjà traitée (voir `interrupted`).
     private weak var failedItem: AVPlayerItem?
     /// Session web à donner à getLive (abonné sans pub, voir AppStore).
@@ -442,7 +448,9 @@ final class MultiTileModel: ObservableObject {
         buffering = false
         pendingSeek = nil
         seeking = false
-        player.pause()
+        // Pause du code (relance, arrêt) : pas une pause voulue pour la
+        // reprise après un appel (PlaybackInterruptions).
+        PlaybackInterruptions.codePause(player)
         player.replaceCurrentItem(with: nil)
     }
 
@@ -523,7 +531,7 @@ final class MultiTileModel: ObservableObject {
 
     private func playing() {
         if phase != .ended { phase = .playing }
-        restarts = 0
+        if playingSince == nil { playingSince = Date() }
     }
 
     private func applyPendingSeek(on item: AVPlayerItem) {
@@ -679,6 +687,8 @@ final class MultiTileModel: ObservableObject {
             guard failedItem !== item else { return }
             failedItem = item
         }
+        if let since = playingSince, Date().timeIntervalSince(since) >= 30 { restarts = 0 }
+        playingSince = nil
         restarts += 1
         guard restarts <= 3 else { phase = .failed; return }
         phase = .loading

@@ -64,6 +64,9 @@ struct ChatView: View {
     /// lancés après ses attentes (PubSub, drops, événements, raid) restaient
     /// actifs pour une vue déjà fermée.
     @State private var setupTask: Task<Void, Never>? = nil
+    /// Suite de la mise en place (points, épinglés, drops, suivi, événements,
+    /// raid) quand l'id de la chaîne n'arrive qu'avec l'IRC.
+    @State private var roomServicesTask: Task<Void, Never>? = nil
     @FocusState private var isInputFocused: Bool
     /// Clavier fermé par un toucher du chat : le même toucher n'ouvre ni le
     /// fil d'un message ni la fiche d'une emote ou d'un badge (les gestes
@@ -461,7 +464,7 @@ struct ChatView: View {
                 }
             }
             .sheet(item: $infoItem) { item in
-                ChatInfoSheet(item: item, channelId: channelId,
+                ChatInfoSheet(item: item, channelId: roomId,
                               onInsert: canType ? { (e: TwitchEmote) in insertEmote(e); infoItem = nil } : nil,
                               onOpenChannel: opensChannelPages ? { (login: String) in
                                   // Une seule feuille à la fois : la fiche se ferme
@@ -491,7 +494,7 @@ struct ChatView: View {
             if showEmotePicker && canType {
                 // Appui long sur une emote : sa fiche (le sélecteur est dans la
                 // vue, pas dans une feuille : aucun conflit).
-                EmotePickerView(channelId: channelId,
+                EmotePickerView(channelId: roomId,
                                 onSelect: { emote in insertEmote(emote) },
                                 onInfo: { emote in infoItem = .emote(emote) })
                 .transition(.asymmetric(
@@ -760,7 +763,7 @@ struct ChatView: View {
         }
         // ── Token web mis à jour → recharge les points et le suivi ───
         .onChange(of: store.twitchWebToken) { newWebToken in
-            guard let cid = channelId else { return }
+            guard let cid = roomId else { return }
             logger.info("POINTS", "Token web mis à jour → rechargement points",
                         String((newWebToken ?? "").prefix(8)) + "…")
             Task {
@@ -813,15 +816,15 @@ struct ChatView: View {
         // Épinglés, drops et raids réglés pendant le direct : appliqués tout
         // de suite (ils n'étaient lus qu'à l'ouverture du chat).
         .onChange(of: store.showPinnedMessages) { on in
-            guard isSetup, let cid = channelId else { return }
+            guard isSetup, let cid = roomId else { return }
             if on { pubsub.connect(channelId: cid) } else { pubsub.disconnect() }
         }
         .onChange(of: store.showDropsNotice) { on in
-            guard isSetup, let cid = channelId else { return }
+            guard isSetup, let cid = roomId else { return }
             if on { dropsNotice.start(channelId: cid) } else { dropsNotice.stop() }
         }
         .onChange(of: store.enableRaids) { on in
-            guard isSetup, let cid = channelId else { return }
+            guard isSetup, let cid = roomId else { return }
             if on {
                 raidService.connect(channelId: cid, token: store.twitchWebToken ?? "",
                                     joinsRaids: onJoinChannel != nil)
@@ -854,11 +857,20 @@ struct ChatView: View {
             raidService.disconnect()
             join(target)
         }
+        // Chat ouvert sans l'id de la chaîne : il vient d'arriver avec l'IRC
+        // (ROOMSTATE), la suite de la mise en place part maintenant. Points,
+        // épinglés, drops, suivi, événements et raid ne démarraient jamais.
+        .onChange(of: chat.channelId) { id in
+            guard channelId == nil, isSetup, id != nil else { return }
+            roomServicesTask?.cancel()
+            roomServicesTask = Task { await startRoomServices() }
+        }
         .onAppear {
             // Annule un éventuel teardown différé (retour de plein écran).
             teardownWork?.cancel(); teardownWork = nil
             guard !isSetup else { return }   // déjà initialisé → pas de double connexion
             isSetup = true
+            ImageCache.shared.chatOpened()
             setupTask = Task { await setupChat() }
         }
         .onDisappear { scheduleTeardown(after: 0.6) }
@@ -876,14 +888,18 @@ struct ChatView: View {
             // (onAppear annule ce démontage) — on lui en laisse le temps.
             if fullscreenSeen { scheduleTeardown(after: 0.8); return }
             setupTask?.cancel(); setupTask = nil
+            roomServicesTask?.cancel(); roomServicesTask = nil
+            let cid = roomId
             chat.disconnect()
             pubsub.disconnect()
             dropsNotice.stop()
-            if let cid = channelId { Task { await BTTVLive.shared.leave(channelId: cid) } }
+            if let cid { Task { await BTTVLive.shared.leave(channelId: cid) } }
             events.stop()
             raidService.disconnect()
             pointsService.stopPolling()
-            // Cache emotes/badges : purge en quittant le live (si l'option est active).
+            // Cache emotes/badges : purge en quittant le live (si l'option est
+            // active), une fois le dernier chat fermé.
+            ImageCache.shared.chatClosed()
             ImageCache.shared.purgeIfNeeded()
             isSetup = false
         }
@@ -929,6 +945,10 @@ struct ChatView: View {
     /// Mise en place toujours voulue : pas démontée entre-temps (tâche annulée).
     private var setupWanted: Bool { isSetup && !Task.isCancelled }
 
+    /// Id de la chaîne : celui donné à l'ouverture, sinon celui que l'IRC
+    /// a annoncé (ROOMSTATE).
+    private var roomId: String? { channelId ?? chat.channelId }
+
     // MARK: – Setup initial
     private func setupChat() async {
         // Emotes (globales, de la chaîne) et badges en parallèle avant la
@@ -971,8 +991,16 @@ struct ChatView: View {
         chat.loadRecent  = store.chatLoadRecent
         chat.keepDeleted = store.chatShowDeleted
         chat.connect(channel: channelName, token: token, login: login)
+        // Id de la chaîne inconnu à l'ouverture : la suite part à l'arrivée
+        // du ROOMSTATE de l'IRC (onChange de chat.channelId).
+        guard roomId != nil else { return }
+        await startRoomServices()
+    }
 
-        if let cid = channelId {
+    /// Ce qui demande l'id de la chaîne : BTTV en direct, points, épinglés,
+    /// drops, suivi, événements, raid.
+    private func startRoomServices() async {
+        if let cid = roomId {
             // BTTV en direct : emotes personnelles (Pro), emotes ajoutées en live.
             await BTTVLive.shared.join(channelId: cid)
             // Démonté pendant l'attente : son départ (leave) est passé avant
@@ -994,14 +1022,14 @@ struct ChatView: View {
         // on n'ouvre pas de sondage/websocket inutile si l'option est désactivée.
         // Messages épinglés (PubSub) — nécessite un token + l'ID du canal.
         // Lecture publique : plus besoin d'être connecté pour les voir.
-        if store.showPinnedMessages, let cid = channelId {
+        if store.showPinnedMessages, let cid = roomId {
             pubsub.connect(channelId: cid)
         }
         // Drops de la chaîne : lecture publique, une carte à fermer.
-        if store.showDropsNotice, let cid = channelId {
+        if store.showDropsNotice, let cid = roomId {
             dropsNotice.start(channelId: cid)
         }
-        if let cid = channelId {
+        if let cid = roomId {
             // Statut de suivi (nécessite le token web pour le champ self.follower)
             if store.showFollowButton { await loadFollow() }
             guard setupWanted else { pubsub.disconnect(); dropsNotice.stop(); return }
@@ -1025,7 +1053,7 @@ struct ChatView: View {
     /// Série de visionnage et événements du live (sondage, prédiction, hype
     /// train), réactivés pendant le direct alors qu'ils étaient tous coupés.
     private func startEvents() {
-        guard isSetup, let cid = channelId else { return }
+        guard isSetup, let cid = roomId else { return }
         events.start(login: channelName, channelId: cid,
                      token: store.twitchWebToken,
                      viewerId: store.twitchUserId ?? "",
@@ -1035,7 +1063,7 @@ struct ChatView: View {
     /// Statut de suivi : celui du compte avec la session web (champ
     /// self.follower), sinon le suivi gardé sur cet appareil.
     private func loadFollow() async {
-        guard let cid = channelId else { return }
+        guard let cid = roomId else { return }
         if store.twitchWebToken == nil {
             follow.loadLocal(login: channelName, store: store)
         } else {
@@ -1047,16 +1075,16 @@ struct ChatView: View {
     private func reloadEmotesAndBadges() async {
         // Cette chaîne et les globales seulement : les autres chats du
         // multi-live gardent les leurs.
-        await EmoteService.shared.reset(channelId: channelId)
-        await BadgeService.shared.reset(channelId: channelId)
-        ImageCache.shared.purge()
+        await EmoteService.shared.reset(channelId: roomId)
+        await BadgeService.shared.reset(channelId: roomId)
+        ImageCache.shared.purgeUnlessShared()
         await EmoteService.shared.loadGlobals()
-        if let cid = channelId {
+        if let cid = roomId {
             await EmoteService.shared.loadChannel(channelId: cid, channelName: channelName)
         }
         // Sans compte : BadgeService passe par la requête GQL publique.
         await BadgeService.shared.loadGlobal(token: token)
-        if let cid = channelId {
+        if let cid = roomId {
             await BadgeService.shared.loadChannel(channelId: cid, token: token)
         }
         logger.success("CHAT", "Emotes et badges rechargés", "#\(channelName)")
@@ -1096,7 +1124,7 @@ struct ChatView: View {
             emoteMatches = []
             return
         }
-        emoteMatches = await EmoteService.shared.suggest(prefix: word, channelId: channelId)
+        emoteMatches = await EmoteService.shared.suggest(prefix: word, channelId: roomId)
     }
 
     @ViewBuilder

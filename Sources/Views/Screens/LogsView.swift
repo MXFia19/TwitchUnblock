@@ -278,7 +278,16 @@ struct LogsFile: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .plainText) { file in
             let text = await file.export.text
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent(file.name)
+            let tmp = FileManager.default.temporaryDirectory
+            // Exports d'avant effacés : ils restaient dans le dossier
+            // temporaire, un fichier de plus à chaque envoi.
+            if let old = try? FileManager.default.contentsOfDirectory(atPath: tmp.path) {
+                for name in old where name.hasPrefix("TwitchUnblock-logs-") && name.hasSuffix(".txt")
+                    && name != file.name {
+                    try? FileManager.default.removeItem(at: tmp.appendingPathComponent(name))
+                }
+            }
+            let url = tmp.appendingPathComponent(file.name)
             try text.write(to: url, atomically: true, encoding: .utf8)
             return SentTransferredFile(url)
         }

@@ -744,6 +744,7 @@ let kJapaneseStrings: [String: String] = [
     "follow_failed": "Twitch がフォローの変更を反映できませんでした。",
     "cat_unfollow_needs_web": "Twitchアカウントでフォロー中です。解除するにはWebセッションを接続してください（設定 → Twitchアカウント）。",
     "err_bad_vod": "VOD のリンクまたは ID が正しくありません。",
+    "err_bad_login": "チャンネル名が正しくありません。",
     "search_empty_title": "チャンネル、ゲーム、配信を検索するか、リンクを貼り付けてください",
     "search_empty_msg": "配信者名、ゲーム名、または配信タイトルの言葉を入力してください。結果はタブ（チャンネル、カテゴリー、ライブ配信、VOD）に分かれて表示されます。VOD のリンクや ID はそのまま開きます。",
     "no_followed_live": "フォロー中のチャンネルはどれも配信していません",

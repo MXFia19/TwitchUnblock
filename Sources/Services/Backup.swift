@@ -441,7 +441,12 @@ enum Backup {
             if let v = s[k] as? Double, v.isFinite { apply(AppStore.clamped(v, to: range)); ok(k) }
         }
         func words(_ k: String, _ max: Int, _ apply: ([String]) -> Void) {
-            if let v = s[k] as? [String] { apply(Array(v.map { $0.lowercased() }.prefix(max))); ok(k) }
+            // Rognés, sans les vides : un mot vide (ou fait d'espaces) masquait
+            // tous les messages des autres.
+            if let v = s[k] as? [String] {
+                let clean = v.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty }
+                apply(Array(clean.prefix(max))); ok(k)
+            }
         }
 
         if let l = s["lang"] as? String, let lang = Lang(rawValue: l) { store.lang = lang; ok("lang") }

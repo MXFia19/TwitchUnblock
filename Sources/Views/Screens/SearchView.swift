@@ -35,6 +35,10 @@ struct SearchView: View {
     @State private var query        = ""
     @State private var filterText   = ""
     @State private var loading      = false
+    /// Ouverture d'une VOD collée en cours : une chaîne choisie (ou fermée)
+    /// pendant l'attente change ce numéro, et la VOD ne s'ouvre plus
+    /// par-dessus.
+    @State private var vodOpenGen   = 0
     @State private var errorMsg: String? = nil
     /// Chaîne dont la page n'a pas pu se charger, Twitch n'ayant pas répondu :
     /// « Réessayer » la redemande (rien à refaire pour une chaîne introuvable).
@@ -1302,6 +1306,7 @@ struct SearchView: View {
     /// Page de chaîne (ou message d'erreur) refermée : retour aux résultats
     /// de la recherche. Ce qui était en route pour elle est écarté.
     @MainActor private func closeChannel() {
+        vodOpenGen += 1
         leaveRecovery()
         // Chargement d'une chaîne en route : il n'aboutira plus (son nom n'est
         // plus celui affiché) et ne remettrait pas le chargeur à faux.
@@ -1317,10 +1322,13 @@ struct SearchView: View {
         }
         loading = true; errorMsg = nil; retryLogin = nil; searchedName = ""
         suggestions = []
+        vodOpenGen += 1
+        let gen = vodOpenGen
 
         async let metaTask = getVodMetaGQL(vodId)
         async let m3u8Task = getM3U8(vodId: vodId)
         let (meta, m3u8) = await (metaTask, m3u8Task)
+        guard gen == vodOpenGen else { return }
         loading = false
 
         guard !(m3u8.links.isEmpty && m3u8.error != nil) else {
@@ -1339,6 +1347,7 @@ struct SearchView: View {
         // on en garde la chaîne ; « @xqc » donne xqc (TwitchAPI).
         let login = loginFromInput(name)
         guard !login.isEmpty else { return }
+        vodOpenGen += 1
 
         loading = true; errorMsg = nil; retryLogin = nil; liveData = nil; lastBroadcastAt = nil; vods = []
         // Le suivi de la chaîne précédente ne doit ni s'afficher ni se modifier ici.

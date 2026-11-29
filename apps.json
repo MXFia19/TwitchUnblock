@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.64",
+          "buildVersion": "434",
+          "date": "2026-11-29",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
+          "size": 4940761,
+          "commit": "6ec5f77a5481bef4e774a71d61979b78e6faa4a7"
+        },
+        {
           "version": "1.7.63",
           "buildVersion": "433",
           "date": "2026-11-29",
@@ -291,24 +300,15 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-424/TwitchUnblock.ipa",
           "size": 4880505,
           "commit": "3e8915648034b62335204fd3cdc6a9e687cf286e"
-        },
-        {
-          "version": "1.7.51",
-          "buildVersion": "423",
-          "date": "2026-11-24",
-          "localizedDescription": "- Minimized player: the mini player at the bottom now shows the video, with play/pause\n- New setting (Settings → Player): double-tap ±10 s on lives, instead of showing or hiding the chat\n- @names in a stream's title (tap the title in the player) open their channel\n- Followed categories: your Twitch account's categories also show without the web session",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-423/TwitchUnblock.ipa",
-          "size": 4855747,
-          "commit": "6f5580d0183e0cd43b6d0727b418051ced10aad2"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.63",
+      "version": "1.7.64",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-433/TwitchUnblock.ipa",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
       "size": 4940761
     }
   ],

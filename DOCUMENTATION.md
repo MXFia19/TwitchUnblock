@@ -1166,6 +1166,26 @@ Its GitHub releases can't be used for that: they also hold the iPhone IPAs.
 
 ---
 
+## 💻 Mac (experimental)
+
+A Mac version of the iPhone app, built with **Mac Catalyst** (macOS 13 or
+later). It's a first try: some iPhone features may be missing or behave
+differently (no Live Activities, for instance).
+
+- It's built separately (`build-mac.yml`), by hand from the Actions tab or when
+  `project.yml` changes on the test branch. A failure there blocks neither the
+  iPhone nor the Apple TV builds.
+- Each build is a pre-release `mac-test-N` with `TwitchUnblock-Mac.zip`.
+- There's no Apple developer account behind it, so the app is only signed
+  "ad hoc" and macOS blocks it the first time:
+  1. unzip it and move `TwitchUnblock.app` to Applications;
+  2. right-click the app → **Open** → **Open** (on recent macOS: System
+     Settings → Privacy & Security → **Open Anyway**);
+  3. if macOS says the app is damaged, run in Terminal:
+     `xattr -cr /Applications/TwitchUnblock.app`.
+
+---
+
 ## 🌐 Web version
 
 **No install? Use it in your browser: https://twitchunblock-web.pages.dev**

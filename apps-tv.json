@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.61",
+          "buildVersion": "61",
+          "date": "2026-11-29",
+          "localizedDescription": "- The usage sharing description also mentions the ad breaks.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-61/TwitchUnblockTV.ipa",
+          "size": 3005632,
+          "commit": "9631fcd0aebc816764429881fc1df9140cbb53da"
+        },
+        {
           "version": "0.1.60",
           "buildVersion": "60",
           "date": "2026-11-29",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-39/TwitchUnblockTV.ipa",
           "size": 2716343,
           "commit": "5b1bdfe558579fc8f676103cc5006fc232d92485"
-        },
-        {
-          "version": "0.1.38",
-          "buildVersion": "38",
-          "date": "2026-10-25",
-          "localizedDescription": "- A channel's page only shows the Collections tab when the channel has collections (loaded with the page), instead of an empty tab\n- In Following, moving down from the tab bar now lands on the first card of the first row, and up and down always reach the neighbouring row (Continue watching, Live, Offline), even when it has fewer cards\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-38/TwitchUnblockTV.ipa",
-          "size": 2714948,
-          "commit": "217a75c467a74a2afec8621e75c6cbb5788dca44"
         }
       ],
-      "version": "0.1.60",
+      "version": "0.1.61",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-60/TwitchUnblockTV.ipa",
-      "size": 3003144
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-61/TwitchUnblockTV.ipa",
+      "size": 3005632
     }
   ]
 }

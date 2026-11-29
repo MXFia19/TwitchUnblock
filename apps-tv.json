@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.58",
+          "buildVersion": "58",
+          "date": "2026-11-29",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-58/TwitchUnblockTV.ipa",
+          "size": 2989186,
+          "commit": "7c322addacfb9742c9df1da92a9523d1e479bd8a"
+        },
+        {
           "version": "0.1.56",
           "buildVersion": "56",
           "date": "2026-11-25",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-36/TwitchUnblockTV.ipa",
           "size": 2704307,
           "commit": "871fa433f31d8386f343ae6dc5e93ce9f4b341aa"
-        },
-        {
-          "version": "0.1.35",
-          "buildVersion": "35",
-          "date": "2026-10-22",
-          "localizedDescription": "- Account → About shows the app's version and build number\n- Choose where the \"Continue watching\" row goes in Following (above the live channels, below them, or hidden) in Account → Settings; a \"Live\" title now heads the live channels\n- Press and hold a \"Continue watching\" video to resume it or remove it from the list\n- A channel's page now has Videos, Clips and Collections tabs, like the iPhone; a clip plays with its broadcast's chat\n- Menu on a channel's page always goes back to the list, even on an offline channel without videos (it used to quit the app)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-35/TwitchUnblockTV.ipa",
-          "size": 2660282,
-          "commit": "4040bba54215de59a78c4f897ab193ed8fc63d32"
         }
       ],
-      "version": "0.1.56",
-      "versionDate": "2026-11-25",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-56/TwitchUnblockTV.ipa",
-      "size": 2978165
+      "version": "0.1.58",
+      "versionDate": "2026-11-29",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-58/TwitchUnblockTV.ipa",
+      "size": 2989186
     }
   ]
 }

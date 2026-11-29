@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.66",
+          "buildVersion": "436",
+          "date": "2026-11-29",
+          "localizedDescription": "- A VOD quality that Twitch's CDN refuses is now skipped automatically instead of stopping on \"Retry\".\n- Bug reports now include the ad breaks seen, so Twitch's ad slate can be told apart from a frozen player.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-436/TwitchUnblock.ipa",
+          "size": 4945185,
+          "commit": "91618b261e22056264fdb3b3892b805e1d6df163"
+        },
+        {
           "version": "1.7.65",
           "buildVersion": "435",
           "date": "2026-11-29",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-426/TwitchUnblock.ipa",
           "size": 4892988,
           "commit": "49120ad734e1abb2ef51b02983b8b9092aeaa07c"
-        },
-        {
-          "version": "1.7.53",
-          "buildVersion": "425",
-          "date": "2026-11-24",
-          "localizedDescription": "- Chat identity: also pick the badge shown on the channel you're watching (subscription, bits…), next to the global one",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-425/TwitchUnblock.ipa",
-          "size": 4892105,
-          "commit": "3429ac416f45f1b5410d1d1d02a8ef0593ab12f2"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.65",
+      "version": "1.7.66",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
-      "size": 4940763
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-436/TwitchUnblock.ipa",
+      "size": 4945185
     }
   ],
   "news": []

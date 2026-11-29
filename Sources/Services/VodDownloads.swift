@@ -502,7 +502,7 @@ final class VodDownloads: ObservableObject {
         guard let current = item(id) else { return nil }
         try? FileManager.default.createDirectory(at: Self.folder(id), withIntermediateDirectories: true)
         if let saved = Self.loadPlan(id) { return saved }
-        logger.info("DOWNLOAD", "Téléchargement…", "\(current.title) · \(current.quality)")
+        logger.info("DOWNLOAD", "Téléchargement…", "« \(current.title) » · \(current.quality)")
         var got: (text: String?, reached: Bool) = (nil, true)
         if let url = URL(string: current.playlist) { got = await VodDownloadPlan.fetchPlaylist(url) }
         guard let url = URL(string: current.playlist), let text = got.text else {
@@ -757,7 +757,7 @@ final class VodDownloads: ObservableObject {
             $0.muted = muted
         }
         save()
-        logger.success("DOWNLOAD", "Téléchargement terminé", d.title)
+        logger.success("DOWNLOAD", "Téléchargement terminé", "« \(d.title) »")
         let lang = Lang(rawValue: UserDefaults.standard.string(forKey: "lang") ?? "en") ?? .en
         InAppNotices.shared.deliver(
             InAppNotice(kind: .download, title: translate("dl_done_notif", lang), body: d.title),
@@ -810,11 +810,11 @@ final class VodDownloads: ObservableObject {
                let count = await VodChatArchive.write(partial.comments, base: base,
                                                       channelLogin: partial.channelLogin, into: Self.folder(id)) {
                 guard !Task.isCancelled else { return }
-                logger.warn("DOWNLOAD", "Chat du téléchargement gardé en partie", "\(title) · \(count) messages")
+                logger.warn("DOWNLOAD", "Chat du téléchargement gardé en partie", "« \(title) » · \(count) messages")
                 update(id) { $0.chatCount = count }
             } else {
                 guard !Task.isCancelled else { return }
-                logger.warn("DOWNLOAD", "Chat du téléchargement indisponible", title)
+                logger.warn("DOWNLOAD", "Chat du téléchargement indisponible", "« \(title) »")
                 update(id) { $0.withChat = false }
             }
             chats[id] = nil

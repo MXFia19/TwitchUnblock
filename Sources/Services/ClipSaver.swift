@@ -12,7 +12,7 @@ enum ClipSaver {
     /// Téléchargé puis proposé au partage ; false si le téléchargement a échoué.
     @MainActor
     static func save(_ url: URL, title: String) async -> Bool {
-        logger.info("CLIP", "Téléchargement du clip…", title)
+        logger.info("CLIP", "Téléchargement du clip…", "« \(title) »")
         guard let (tmp, resp) = try? await URLSession.shared.download(from: url),
               (resp as? HTTPURLResponse)?.statusCode == 200 else {
             logger.warn("CLIP", "Téléchargement du clip impossible", nil)

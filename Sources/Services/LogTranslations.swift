@@ -480,6 +480,7 @@ enum LogTranslator {
         "Mode faible latence actif": ["Low latency mode on", "Modo de baja latencia activo", "Режим низкой задержки включён"],
         "Mode faible latence demandé à Twitch": ["Low latency mode asked from Twitch", "Modo de baja latencia pedido a Twitch", "Режим низкой задержки запрошен у Twitch"],
         "Mon proxy": ["My proxy", "Mi proxy", "Мой прокси"],
+        "Multi-live : tuiles relancées après l'interruption": ["Multi-live: tiles restarted after the interruption", "Multi-live: vídeos reiniciados tras la interrupción", "Мульти-просмотр: видео перезапущены после прерывания"],
         "Ne suit plus @": ["No longer follows @", "Ya no sigue a @", "Больше не подписан на @"],
         "niveau": ["level", "nivel", "уровень"],
         "non": ["no", "no", "нет"],
@@ -864,6 +865,11 @@ enum LogTranslator {
         }
     }
 
+    /// Passages entre guillemets (« … », "…", “…”) : un titre ou une
+    /// recherche insérés tels quels. Les mots seuls n'y sont pas traduits
+    /// (un « Direct » dans le titre d'une VOD devenait « Live »).
+    private static let quoted = try? NSRegularExpression(pattern: "«[^»]*»|\"[^\"]*\"|“[^”]*”")
+
     /// Texte du journal dans la langue de l'app (le français tel quel).
     static func translate(_ text: String, _ lang: Lang) -> String {
         guard let col = column(lang), !text.isEmpty else { return text }
@@ -873,8 +879,7 @@ enum LogTranslator {
         for e in entries where out.contains(e.fr) {
             let t = e.tr[col]
             if let re = e.word {
-                out = re.stringByReplacingMatches(in: out, range: NSRange(out.startIndex..., in: out),
-                                                  withTemplate: NSRegularExpression.escapedTemplate(for: t))
+                out = replacingWords(re, in: out, with: t)
             } else {
                 out = out.replacingOccurrences(of: e.fr, with: t)
             }
@@ -882,6 +887,20 @@ enum LogTranslator {
         if cache.count > 4000 { cache.removeAll() }
         cache[key] = out
         return out
+    }
+
+    /// Mot seul remplacé partout, sauf entre guillemets (voir `quoted`).
+    private static func replacingWords(_ re: NSRegularExpression, in text: String, with t: String) -> String {
+        let ns = text as NSString
+        let all = NSRange(location: 0, length: ns.length)
+        let spans = quoted?.matches(in: text, range: all).map(\.range) ?? []
+        var out = ""
+        var last = 0
+        for m in re.matches(in: text, range: all) where !spans.contains(where: { NSLocationInRange(m.range.location, $0) }) {
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last)) + t
+            last = m.range.location + m.range.length
+        }
+        return out + ns.substring(from: last)
     }
 
     /// Catégorie d'une ligne dans la langue de l'app (« LECTEUR » → « PLAYER »),

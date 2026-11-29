@@ -657,14 +657,17 @@ final class MultiTileModel: ObservableObject {
 
     /// Retour au premier plan, fin d'une interruption ou « Lecture » : iOS a
     /// mis le lecteur en pause. Une VOD reprend (sauf pause voulue ou fin), un
-    /// direct est relancé au bord.
-    func resumeIfStopped() {
-        guard phase == .playing, player.timeControlStatus == .paused else { return }
+    /// direct est relancé au bord. true si la tuile a été relancée.
+    @discardableResult
+    func resumeIfStopped() -> Bool {
+        guard phase == .playing, player.timeControlStatus == .paused else { return false }
         if isVod {
-            if !userPaused { player.play() }
+            guard !userPaused else { return false }
+            player.play()
         } else {
             retry()
         }
+        return true
     }
 
     /// Coupure : on redemande les liens, trois fois au plus (une VOD repart
@@ -763,8 +766,16 @@ final class MultiLiveSession: ObservableObject {
         refreshScreen()
         if interruptions == nil, !tiles.isEmpty {
             interruptions = PlaybackInterruptions(name: "multi-live") { [weak self] _ in
-                Task { @MainActor in self?.tiles.values.forEach { $0.resumeIfStopped() } }
-                return "tuiles relancées (VODs à l'endroit, directs au bord)"
+                // Appelé sur le fil principal (PlaybackInterruptions) : les
+                // tuiles relancées sont comptées tout de suite. Le journal
+                // disait « tuiles relancées » même quand rien n'était arrêté.
+                let n = MainActor.assumeIsolated {
+                    self?.tiles.values.filter { $0.resumeIfStopped() }.count ?? 0
+                }
+                guard n > 0 else { return nil }
+                // Ligne à part, traduite (le texte rendu ici ne l'était pas).
+                logger.info("LECTEUR", "Multi-live : tuiles relancées après l'interruption", "\(n)")
+                return "multi-live ×\(n)"
             }
         }
         interruptions?.watch(tiles.values.map { $0.player })

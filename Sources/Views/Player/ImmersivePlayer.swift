@@ -3471,10 +3471,13 @@ struct AdBreakBanner: View {
 
     @EnvironmentObject private var store: AppStore
 
-    /// Pas de session web, ou réglage coupé : un abonné ne profite pas de son
-    /// abonnement sans pub, on le lui dit — sauf sans compte Twitch.
-    private var showsLoginHint: Bool {
-        !store.accountHidden && (!store.subAdFree || (store.twitchWebToken ?? "").isEmpty)
+    /// Un abonné qui ne profite pas de son abonnement sans pub : sans session
+    /// web, la connecter ; avec, mais réglage coupé, l'activer (l'astuce
+    /// disait de connecter une session déjà là). Rien sans compte Twitch.
+    private var hintKey: String? {
+        guard !store.accountHidden else { return nil }
+        if (store.twitchWebToken ?? "").isEmpty { return "ad_break_login_hint" }
+        return store.subAdFree ? nil : "ad_break_setting_hint"
     }
 
     var body: some View {
@@ -3498,8 +3501,8 @@ struct AdBreakBanner: View {
                         Text(store.t("ad_break_sub").replacingOccurrences(of: "{n}", with: "\(left)"))
                             .font(.system(size: 12, weight: .semibold))
                             .fixedSize(horizontal: false, vertical: true)
-                        if showsLoginHint {
-                            Text(store.t("ad_break_login_hint"))
+                        if let hintKey {
+                            Text(store.t(hintKey))
                                 .font(.system(size: 11))
                                 .opacity(0.75)
                                 .fixedSize(horizontal: false, vertical: true)

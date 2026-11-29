@@ -156,7 +156,7 @@ final class TVPlayerModel: ObservableObject {
         channelDelay = d
         guard d > 0, !title.isEmpty, !Self.delayTold.contains(title) else { return }
         Self.delayTold.insert(title)
-        logger.info("TV/LECTEUR", "Délai ajouté par la chaîne : \(d) s", title)
+        logger.info("TV/LECTEUR", "Délai ajouté par la chaîne : \(d) s", "« \(title) »")
         flash(tr("channel_delay_body").replacingOccurrences(of: "{s}", with: "\(d)"), seconds: 10)
     }
 

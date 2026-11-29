@@ -806,5 +806,6 @@
  "· relance dans 2 s": ["· restarting in 2 s","· reinicio en 2 s","· перезапуск через 2 с"],
  "Chat du téléchargement gardé en partie": ["Download chat partly kept","Chat de la descarga conservado en parte","Чат загрузки сохранён частично"],
  "Lecture arrêtée": ["Playback stopped","Reproducción detenida","Воспроизведение остановлено"],
- "Qualité refusée par le CDN : autre qualité": ["Quality refused by the CDN: another quality","Calidad rechazada por la CDN: otra calidad","Качество отклонено CDN: другое качество"]
+ "Qualité refusée par le CDN : autre qualité": ["Quality refused by the CDN: another quality","Calidad rechazada por la CDN: otra calidad","Качество отклонено CDN: другое качество"],
+ "Multi-live : tuiles relancées après l'interruption": ["Multi-live: tiles restarted after the interruption","Multi-live: vídeos reiniciados tras la interrupción","Мульти-просмотр: видео перезапущены после прерывания"]
 }

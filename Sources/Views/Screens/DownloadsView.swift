@@ -297,11 +297,11 @@ struct VodDownloadSheet: View {
             HStack(spacing: TSpace.md) {
                 Text(title).font(.tMeta).foregroundColor(.tMuted)
                 Spacer()
-                Button("−1 min") { value.wrappedValue = max(range.lowerBound, value.wrappedValue - 60) }
+                Button(store.t("dl_minus_min")) { value.wrappedValue = max(range.lowerBound, value.wrappedValue - 60) }
                     .font(.tMeta).foregroundColor(.tPrimary)
                 Text(dlClock(value.wrappedValue))
                     .font(.tCardTitle.monospacedDigit()).foregroundColor(.tText)
-                Button("+1 min") { value.wrappedValue = min(range.upperBound, value.wrappedValue + 60) }
+                Button(store.t("dl_plus_min")) { value.wrappedValue = min(range.upperBound, value.wrappedValue + 60) }
                     .font(.tMeta).foregroundColor(.tPrimary)
             }
             .buttonStyle(.plain)

@@ -223,7 +223,7 @@ final class LiveEventsService: ObservableObject {
         updated.myOutcomeId = outcomeId
         updated.myPoints = total
         prediction = updated
-        logger.success("EVENTS", "🔮 Pari enregistré", "\(points) pts · \(p.title)")
+        logger.success("EVENTS", "🔮 Pari enregistré", "\(points) pts · « \(p.title) »")
         await fetchPrediction()           // pourcentages à jour
         return true
     }
@@ -257,7 +257,7 @@ final class LiveEventsService: ObservableObject {
         if let d = res?["data"] as? [String: Any], d["voteInPoll"] != nil,
            res?["errors"] == nil {
             votedChoiceIds.insert(choiceId)
-            logger.success("EVENTS", "🗳️ Vote enregistré", p.title)
+            logger.success("EVENTS", "🗳️ Vote enregistré", "« \(p.title) »")
             await fetchPoll()             // rafraîchit les pourcentages
         } else {
             let msgs = (res?["errors"] as? [[String: Any]] ?? []).compactMap { $0["message"] as? String }
@@ -392,7 +392,7 @@ final class LiveEventsService: ObservableObject {
                     done.closesAt = nil
                     prediction = done
                     resultUntil = Date().addingTimeInterval(60)
-                    logger.success("EVENTS", "🏆 Prédiction résolue", prev.title)
+                    logger.success("EVENTS", "🏆 Prédiction résolue", "« \(prev.title) »")
                 } else if prev.winnerId == nil || (resultUntil ?? .distantPast) < Date() {
                     logger.debug("EVENTS", "Prédiction terminée", nil)
                     prediction = nil; resultUntil = nil
@@ -440,7 +440,7 @@ final class LiveEventsService: ObservableObject {
             newPred = np
         }
         if newPred?.title != prediction?.title, let np = newPred {
-            logger.success("EVENTS", "🔮 Prédiction active\(np.locked ? " (verrouillée)" : "")", np.title)
+            logger.success("EVENTS", "🔮 Prédiction active\(np.locked ? " (verrouillée)" : "")", "« \(np.title) »")
         }
         prediction = newPred
     }

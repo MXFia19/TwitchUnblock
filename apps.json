@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.67",
+          "buildVersion": "437",
+          "date": "2026-11-29",
+          "localizedDescription": "- Downloads: a network cut while saving a VOD's chat no longer throws it away. It resumes where it stopped, and what was read is kept if the rest never comes.\n- Player: a paused live or VOD no longer starts playing by itself, with sound, when the network comes back.\n- Categories: without the web session, the heart of a category followed on your Twitch account now says how to remove it there, instead of failing silently.\n- My proxy: settings imported with another proxy address no longer keep your saved password (it could be sent to the new address).\n- Apple TV: a live or VOD stopped by an error now starts again on its own, and when the network comes back. The multi-live uses your preferred quality, and Top and categories say when they couldn't load.\n- Fixes: notifications close the \"Go to a time\" sheet, drops progress stops when turned off by a restored backup, pasting \"id@host:port\" keeps the proxy password, a failed refresh keeps the categories grid, chat rules past 300 channels forget only the oldest, \"No results\" in the bot commands filter, and a new poll no longer shows the previous vote error.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-437/TwitchUnblock.ipa",
+          "size": 4954387,
+          "commit": "e70cef0a814ec0cf33464ca02c2a1dc5481566f4"
+        },
+        {
           "version": "1.7.66",
           "buildVersion": "436",
           "date": "2026-11-29",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-427/TwitchUnblock.ipa",
           "size": 4898625,
           "commit": "18598b9d0a93122ffce62c2d5f7b526d965f9388"
-        },
-        {
-          "version": "1.7.54",
-          "buildVersion": "426",
-          "date": "2026-11-24",
-          "localizedDescription": "- Fix: picking a chat badge failed (\"operation not found\")",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-426/TwitchUnblock.ipa",
-          "size": 4892988,
-          "commit": "49120ad734e1abb2ef51b02983b8b9092aeaa07c"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.66",
+      "version": "1.7.67",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-436/TwitchUnblock.ipa",
-      "size": 4945185
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-437/TwitchUnblock.ipa",
+      "size": 4954387
     }
   ],
   "news": []

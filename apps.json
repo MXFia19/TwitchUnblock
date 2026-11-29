@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.65",
+          "buildVersion": "435",
+          "date": "2026-11-29",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
+          "size": 4940763,
+          "commit": "1e45da51a00a449b2807ac480494a2c1d897c3b9"
+        },
+        {
           "version": "1.7.64",
           "buildVersion": "434",
           "date": "2026-11-29",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-425/TwitchUnblock.ipa",
           "size": 4892105,
           "commit": "3429ac416f45f1b5410d1d1d02a8ef0593ab12f2"
-        },
-        {
-          "version": "1.7.52",
-          "buildVersion": "424",
-          "date": "2026-11-24",
-          "localizedDescription": "- Settings → Chat → Chat identity: pick the global badge shown next to your name in every chat (web session)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-424/TwitchUnblock.ipa",
-          "size": 4880505,
-          "commit": "3e8915648034b62335204fd3cdc6a9e687cf286e"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.64",
+      "version": "1.7.65",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
-      "size": 4940761
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
+      "size": 4940763
     }
   ],
   "news": []

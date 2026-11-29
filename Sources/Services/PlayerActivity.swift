@@ -496,9 +496,12 @@ enum PlaybackYield {
     private static func yieldActivity(_ why: String) {
         guard !activityYielded else { return }
         activityYielded = true
+        // Version Mac : pas de Live Activity à terminer.
+        #if !targetEnvironment(macCatalyst)
         guard #available(iOS 16.2, *), PlayerActivityController.shared.currentID != nil else { return }
         PlayerActivityController.shared.end()
         logger.info("ACTIVITY", "Live Activity terminée : place laissée", why)
+        #endif
     }
 
     private static func yieldAll(_ why: String, relinquish: Bool) {

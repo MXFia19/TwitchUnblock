@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.70",
+          "buildVersion": "440",
+          "date": "2026-11-29",
+          "localizedDescription": "- Usage sharing: the description now says the ad breaks you see are sent too.\n- Ad breaks: with the web session connected but “Watch ad-free with my sub” off, the tip now tells you to turn that setting on.\n- Downloads: the −1 min and +1 min buttons are translated.\n- Logs: the multi-live resume line only appears when tiles were really restarted and is translated; stream and video titles in the log are no longer partly translated.\n- Apple TV: the usage sharing description also mentions the ad breaks.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
+          "size": 4979815,
+          "commit": "9631fcd0aebc816764429881fc1df9140cbb53da"
+        },
+        {
           "version": "1.7.69",
           "buildVersion": "439",
           "date": "2026-11-29",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-402/TwitchUnblock.ipa",
           "size": 4616809,
           "commit": "a6b5521b0a7246c8b841b24aa50970587cd1bd3f"
-        },
-        {
-          "version": "1.7.24",
-          "buildVersion": "401",
-          "date": "2026-11-10",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-401/TwitchUnblock.ipa",
-          "size": 4614743,
-          "commit": "8fc5a7df957cd448cb7ebe61a7d80ff12750eff5"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.69",
+      "version": "1.7.70",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
-      "size": 4976501
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
+      "size": 4979815
     }
   ],
   "news": []

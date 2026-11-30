@@ -14,7 +14,7 @@
       "bundleIdentifier": "com.mxfia19.TwitchUnblockTV",
       "developerName": "MXFia19",
       "subtitle": "Twitch lives and VODs on Apple TV (test)",
-      "localizedDescription": "Followed channels, top streams, categories and search, lives and VODs with the chat on the picture.",
+      "localizedDescription": "Followed channels, top streams, categories and search; lives and VODs with the chat on the picture, multi-live, and VODs that resume where you stopped.",
       "iconURL": "https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/assets/icon.png",
       "tintColor": "#9146ff",
       "category": "entertainment",
@@ -27,7 +27,7 @@
         {
           "version": "0.1.63",
           "buildVersion": "63",
-          "date": "2026-11-30",
+          "date": "2026-11-30T19:54:30Z",
           "localizedDescription": "- Improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-63/TwitchUnblockTV.ipa",
           "size": 3021380,
@@ -36,7 +36,7 @@
         {
           "version": "0.1.62",
           "buildVersion": "62",
-          "date": "2026-11-29",
+          "date": "2026-11-29T21:57:56Z",
           "localizedDescription": "- Other improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-62/TwitchUnblockTV.ipa",
           "size": 3012789,
@@ -45,7 +45,7 @@
         {
           "version": "0.1.61",
           "buildVersion": "61",
-          "date": "2026-11-29",
+          "date": "2026-11-29T20:41:59Z",
           "localizedDescription": "- The usage sharing description also mentions the ad breaks.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-61/TwitchUnblockTV.ipa",
           "size": 3005632,
@@ -54,7 +54,7 @@
         {
           "version": "0.1.60",
           "buildVersion": "60",
-          "date": "2026-11-29",
+          "date": "2026-11-29T18:45:49Z",
           "localizedDescription": "- A channel page no longer opens twice, categories refresh after 5 minutes, watch progress keeps the most recent videos, and a channel's delay is only reset once the new video loads.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-60/TwitchUnblockTV.ipa",
           "size": 3003144,
@@ -63,7 +63,7 @@
         {
           "version": "0.1.59",
           "buildVersion": "59",
-          "date": "2026-11-29",
+          "date": "2026-11-29T17:16:30Z",
           "localizedDescription": "- A live or VOD stopped by an error now starts again on its own, and when the network comes back. The multi-live uses your preferred quality, and Top and categories say when they couldn't load.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-59/TwitchUnblockTV.ipa",
           "size": 2996270,
@@ -72,7 +72,7 @@
         {
           "version": "0.1.58",
           "buildVersion": "58",
-          "date": "2026-11-29",
+          "date": "2026-11-29T02:40:01Z",
           "localizedDescription": "- Other improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-58/TwitchUnblockTV.ipa",
           "size": 2989186,
@@ -81,7 +81,7 @@
         {
           "version": "0.1.56",
           "buildVersion": "56",
-          "date": "2026-11-25",
+          "date": "2026-11-25T14:47:27Z",
           "localizedDescription": "- Improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-56/TwitchUnblockTV.ipa",
           "size": 2978165,
@@ -90,7 +90,7 @@
         {
           "version": "0.1.55",
           "buildVersion": "55",
-          "date": "2026-11-24",
+          "date": "2026-11-24T02:15:10Z",
           "localizedDescription": "- Improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-55/TwitchUnblockTV.ipa",
           "size": 2969772,
@@ -99,7 +99,7 @@
         {
           "version": "0.1.54",
           "buildVersion": "54",
-          "date": "2026-11-24",
+          "date": "2026-11-24T00:23:53Z",
           "localizedDescription": "- VODs no longer stop with an error when Twitch has deleted the original sound of a muted part: the VOD starts again at the same place",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-54/TwitchUnblockTV.ipa",
           "size": 2966902,
@@ -108,7 +108,7 @@
         {
           "version": "0.1.53",
           "buildVersion": "53",
-          "date": "2026-11-21",
+          "date": "2026-11-21T08:35:27Z",
           "localizedDescription": "- Other improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-53/TwitchUnblockTV.ipa",
           "size": 2961778,
@@ -117,7 +117,7 @@
         {
           "version": "0.1.52",
           "buildVersion": "52",
-          "date": "2026-11-21",
+          "date": "2026-11-21T05:08:44Z",
           "localizedDescription": "- Other improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-52/TwitchUnblockTV.ipa",
           "size": 2960599,
@@ -126,7 +126,7 @@
         {
           "version": "0.1.51",
           "buildVersion": "51",
-          "date": "2026-11-18",
+          "date": "2026-11-18T17:49:01Z",
           "localizedDescription": "- Other improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-51/TwitchUnblockTV.ipa",
           "size": 2943870,
@@ -135,7 +135,7 @@
         {
           "version": "0.1.50",
           "buildVersion": "50",
-          "date": "2026-11-15",
+          "date": "2026-11-15T14:51:59Z",
           "localizedDescription": "- VODs with no sound on Twitch are now announced at the top of the video.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-50/TwitchUnblockTV.ipa",
           "size": 2911730,
@@ -144,7 +144,7 @@
         {
           "version": "0.1.48",
           "buildVersion": "48",
-          "date": "2026-11-12",
+          "date": "2026-11-12T17:32:54Z",
           "localizedDescription": "- Improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-48/TwitchUnblockTV.ipa",
           "size": 2896511,
@@ -153,7 +153,7 @@
         {
           "version": "0.1.47",
           "buildVersion": "47",
-          "date": "2026-11-10",
+          "date": "2026-11-10T20:42:48Z",
           "localizedDescription": "- Ad breaks counted for the website's /stats now include the live source and whether it was a Twitch pre-roll or the channel's own break",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-47/TwitchUnblockTV.ipa",
           "size": 2894632,
@@ -162,7 +162,7 @@
         {
           "version": "0.1.46",
           "buildVersion": "46",
-          "date": "2026-11-09",
+          "date": "2026-11-09T12:27:45Z",
           "localizedDescription": "- Other improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-46/TwitchUnblockTV.ipa",
           "size": 2892467,
@@ -171,7 +171,7 @@
         {
           "version": "0.1.45",
           "buildVersion": "45",
-          "date": "2026-11-09",
+          "date": "2026-11-09T12:20:07Z",
           "localizedDescription": "- Other improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-45/TwitchUnblockTV.ipa",
           "size": 2892287,
@@ -180,7 +180,7 @@
         {
           "version": "0.1.44",
           "buildVersion": "44",
-          "date": "2026-11-07",
+          "date": "2026-11-07T10:38:11Z",
           "localizedDescription": "- Multi-live — up to 4 lives side by side; press and hold a live's card to add it, then open Multi-live from the bar at the top of the list. The sound follows the selected tile, Select makes it full screen",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-44/TwitchUnblockTV.ipa",
           "size": 2890812,
@@ -189,7 +189,7 @@
         {
           "version": "0.1.43",
           "buildVersion": "43",
-          "date": "2026-11-07",
+          "date": "2026-11-07T10:03:17Z",
           "localizedDescription": "- Spatial audio is off by default, so the sound stays stereo as in the Twitch app instead of sounding like a large room in AirPods or headphones (Account → Settings turns it back on)\n- The app's version shows next to the Settings title in the Account tab\n- Other improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-43/TwitchUnblockTV.ipa",
           "size": 2774432,
@@ -198,7 +198,7 @@
         {
           "version": "0.1.41",
           "buildVersion": "41",
-          "date": "2026-10-26",
+          "date": "2026-10-26T21:58:04Z",
           "localizedDescription": "- Menu now closes an open category instead of quitting the app",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-41/TwitchUnblockTV.ipa",
           "size": 2722508,
@@ -206,7 +206,7 @@
         }
       ],
       "version": "0.1.63",
-      "versionDate": "2026-11-30",
+      "versionDate": "2026-11-30T19:54:30Z",
       "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-63/TwitchUnblockTV.ipa",
       "size": 3021380
     }

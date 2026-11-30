@@ -14,7 +14,7 @@
       "bundleIdentifier": "com.mxfia19.TwitchUnblockTV",
       "developerName": "MXFia19",
       "subtitle": "Twitch lives and VODs on Apple TV",
-      "localizedDescription": "Followed channels, top streams, categories and search, lives and VODs with the chat on the picture.",
+      "localizedDescription": "Followed channels, top streams, categories and search; lives and VODs with the chat on the picture, multi-live, and VODs that resume where you stopped.",
       "iconURL": "https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/assets/icon.png",
       "tintColor": "#9146ff",
       "category": "entertainment",

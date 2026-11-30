@@ -2666,18 +2666,20 @@ struct ImmersivePlayer: View {
                     .frame(height: 28)
             }
 
-            // Une ligne si tout tient ; sinon (portrait, image verticale : deux
-            // boutons de plus) les boutons passent sous l'état du flux. Sur une
-            // ligne, la durée du live s'écrasait jusqu'à une lettre par ligne.
+            // Une ligne si tout tient, quitte à alléger l'état d'une VOD (sans
+            // l'heure de la diffusion, puis le chapitre réduit à son icône) :
+            // sur deux lignes, en portrait, la barre de progression remontait
+            // jusqu'au bouton lecture/pause. Sinon (direct en portrait avec
+            // l'image verticale : deux boutons de plus), les boutons passent
+            // sous l'état du flux. Sur une ligne, la durée du live s'écrasait
+            // jusqu'à une lettre par ligne.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: TSpace.md) {
-                    barStatus
-                    Spacer(minLength: 0)
-                    barActions
-                }
+                barRow(0)
+                barRow(1)
+                barRow(2)
                 VStack(alignment: .leading, spacing: TSpace.sm) {
                     HStack(spacing: TSpace.md) {
-                        barStatus
+                        barStatus(0)
                         Spacer(minLength: 0)
                     }
                     HStack(spacing: TSpace.md) {
@@ -2689,11 +2691,23 @@ struct ImmersivePlayer: View {
         }
     }
 
+    /// La barre du bas sur une ligne : l'état du flux (allégé selon `level`,
+    /// voir barStatus), puis les boutons.
+    private func barRow(_ level: Int) -> AnyView {
+        AnyView(HStack(spacing: TSpace.md) {
+            barStatus(level)
+            Spacer(minLength: 0)
+            barActions
+        })
+    }
+
     /// État du flux, à gauche de la barre du bas : point rouge et durée du
     /// live (ou « Direct » et le retard), spectateurs, latence ; position et
-    /// chapitre d'une VOD. Type effacé : la barre le pose deux fois
-    /// (ViewThatFits), et ce lecteur est déjà profond.
-    private var barStatus: AnyView {
+    /// chapitre d'une VOD. `level` (VOD seulement) : 0 tout, 1 sans l'heure
+    /// de la diffusion, 2 aussi le chapitre réduit à son icône. Type effacé :
+    /// la barre le pose plusieurs fois (ViewThatFits), et ce lecteur est déjà
+    /// profond.
+    private func barStatus(_ level: Int) -> AnyView {
         AnyView(HStack(spacing: TSpace.md) {
             if isLive {
                 // Au bord : point rouge et durée du live. En retard (pause,
@@ -2746,7 +2760,7 @@ struct ImmersivePlayer: View {
                     Text("\(timeLabel(dragging ? dragValue : model.position)) / \(timeLabel(model.endTime))")
                         .foregroundColor(dragging ? .tPurple : .white)
                     // Heure réelle de la diffusion à cet instant (archives).
-                    if let clock = clockLabel(dragging ? dragValue : model.position) {
+                    if level == 0, let clock = clockLabel(dragging ? dragValue : model.position) {
                         Text(" · " + clock)
                             .foregroundColor(.white.opacity(0.7))
                     }
@@ -2770,8 +2784,10 @@ struct ImmersivePlayer: View {
                     } label: {
                         HStack(spacing: 3) {
                             Image(systemName: "list.bullet").font(.system(size: 10, weight: .bold))
-                            Text(currentChapter?.title ?? "")
-                                .font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            if level < 2 {
+                                Text(currentChapter?.title ?? "")
+                                    .font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            }
                         }
                         .foregroundColor(.white)
                         .padding(.horizontal, TSpace.sm)
@@ -2780,6 +2796,7 @@ struct ImmersivePlayer: View {
                         .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(currentChapter?.title ?? "")
                 }
             }
         })

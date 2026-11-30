@@ -30,7 +30,8 @@ final class UpdateChecker: ObservableObject {
         let version: String
         let build: Int
         let items: [String]
-        /// Date du build telle qu'écrite par le CI (« 2026-10-06 »).
+        /// Date du build telle qu'écrite par le CI (« 2026-10-06 », avec
+        /// l'heure depuis le 30/11 : « 2026-12-01T19:34:23Z »).
         var date = ""
         var id: Int { build }
 

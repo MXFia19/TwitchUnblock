@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.64",
+          "buildVersion": "64",
+          "date": "2026-11-30T20:12:35Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-64/TwitchUnblockTV.ipa",
+          "size": 3021379,
+          "commit": "843026d1318ac19ea91741cf05449f7bd0bd69bc"
+        },
+        {
           "version": "0.1.63",
           "buildVersion": "63",
           "date": "2026-11-30T19:54:30Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-43/TwitchUnblockTV.ipa",
           "size": 2774432,
           "commit": "581034a55a31be31d80a2384c2eaceeba9460cd0"
-        },
-        {
-          "version": "0.1.41",
-          "buildVersion": "41",
-          "date": "2026-10-26T21:58:04Z",
-          "localizedDescription": "- Menu now closes an open category instead of quitting the app",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-41/TwitchUnblockTV.ipa",
-          "size": 2722508,
-          "commit": "31ad47a7796a8851b1e1a6fbfc0a34d3dd897a8a"
         }
       ],
-      "version": "0.1.63",
-      "versionDate": "2026-11-30T19:54:30Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-63/TwitchUnblockTV.ipa",
-      "size": 3021380
+      "version": "0.1.64",
+      "versionDate": "2026-11-30T20:12:35Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-64/TwitchUnblockTV.ipa",
+      "size": 3021379
     }
   ]
 }

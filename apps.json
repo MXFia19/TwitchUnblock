@@ -204,17 +204,26 @@
       "name": "TU Test",
       "bundleIdentifier": "com.mxfia19.TwitchUnblock.test",
       "developerName": "MXFia19",
-      "subtitle": "Builds de test (branche test-17d298)",
-      "localizedDescription": "Version de test de TwitchUnblock : nouveautés en cours, peut être instable. Installée à côté de l’app normale.",
+      "subtitle": "Test builds (test-17d298 branch)",
+      "localizedDescription": "Test version of TwitchUnblock: new features in progress, may be unstable. Installs next to the regular app. Something wrong? Send it from the app with Report a problem: the log goes with it.",
       "iconURL": "https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/assets/icon.png",
       "tintColor": "#9146ff",
       "category": "entertainment",
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.74",
+          "buildVersion": "444",
+          "date": "2026-11-30T20:09:33Z",
+          "localizedDescription": "- Player: in portrait, a VOD's bottom bar stays on one line again, so the progress bar no longer sits on the play button.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-444/TwitchUnblock.ipa",
+          "size": 5037204,
+          "commit": "843026d1318ac19ea91741cf05449f7bd0bd69bc"
+        },
+        {
           "version": "1.7.73",
           "buildVersion": "443",
-          "date": "2026-11-30",
+          "date": "2026-11-30T19:44:18Z",
           "localizedDescription": "- VODs from channels streaming in 1440p now offer their original quality as \"1440p (Source)\", no account needed (Twitch stopped at 1080p, sometimes 720p).\n- An HEVC or AV1 original that your device can't decode in hardware is left out.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-443/TwitchUnblock.ipa",
           "size": 5035857,
@@ -223,7 +232,7 @@
         {
           "version": "1.7.72",
           "buildVersion": "442",
-          "date": "2026-11-30",
+          "date": "2026-11-30T12:35:06Z",
           "localizedDescription": "- Player: press and hold the picture to play at 2× while your finger stays down (VODs, clips and a live you rewound), then the video goes back to its speed\n- Multi-live: the chat now shows on every iPhone (below the mosaic in portrait, next to it in landscape), with a tab per video at the top to read another video's chat without changing the sound",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-442/TwitchUnblock.ipa",
           "size": 5028773,
@@ -232,7 +241,7 @@
         {
           "version": "1.7.71",
           "buildVersion": "441",
-          "date": "2026-11-29",
+          "date": "2026-11-29T22:02:10Z",
           "localizedDescription": "- Chat: the chat now starts points, pinned messages, drops, follow, events and raids even when it opens without the channel id, and a reply is sent only once.\n- Channel points: an unknown balance is no longer shown as 0, and a resolved prediction waits for its winner.\n- Multi-live: a tile that plays briefly then fails no longer restarts forever, and audio resumes for every tile after a call.\n- Accounts: tokens are read again after the first unlock of the device, and the clip sheet says why a web sign-in was refused.\n- Various fixes: VOD lengths kept between launches, invalid channel names reported in multi-live, Discover previews that fail say so.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
           "size": 5015741,
@@ -241,7 +250,7 @@
         {
           "version": "1.7.70",
           "buildVersion": "440",
-          "date": "2026-11-29",
+          "date": "2026-11-29T20:45:17Z",
           "localizedDescription": "- Usage sharing: the description now says the ad breaks you see are sent too.\n- Ad breaks: with the web session connected but “Watch ad-free with my sub” off, the tip now tells you to turn that setting on.\n- Downloads: the −1 min and +1 min buttons are translated.\n- Logs: the multi-live resume line only appears when tiles were really restarted and is translated; stream and video titles in the log are no longer partly translated.\n- Apple TV: the usage sharing description also mentions the ad breaks.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
           "size": 4979815,
@@ -250,7 +259,7 @@
         {
           "version": "1.7.69",
           "buildVersion": "439",
-          "date": "2026-11-29",
+          "date": "2026-11-29T19:27:58Z",
           "localizedDescription": "- Continue watching: Remove from the list now also forgets the position on your account, so your other devices and the website no longer bring the old position back.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
           "size": 4976501,
@@ -259,7 +268,7 @@
         {
           "version": "1.7.68",
           "buildVersion": "438",
-          "date": "2026-11-29",
+          "date": "2026-11-29T18:50:26Z",
           "localizedDescription": "- Live: changing the speed during a live no longer changes the VOD speed setting.\n- Chat: links followed by a period or a parenthesis open correctly, deleted or banned messages stay hidden in the loaded history, the chat rules are asked before a reply, and a refused account now says so in the message field.\n- Chat: the bot commands list shows an error with Retry when it can't load, and the username color sheet shows your current color.\n- Channel points: the bonus chest is claimed without holding up the rest, and a refused integrity check is explained when redeeming a reward.\n- Downloads: a VOD whose playlist can't be reached shows a network error, asking for the chat of an already downloaded VOD now fetches it, and background retries are spaced out.\n- Notifications: the channel list keeps your local follows when the account can't be read.\n- Hidden content: the list no longer says nothing is hidden when only tags are, and a hidden category keeps its picture.\n- Search: a network error is shown instead of an empty result.\n- Settings sync: after switching to another account, its own saved settings are loaded instead of being replaced by this device's.\n- Apple TV: a channel page no longer opens twice, categories refresh after 5 minutes, watch progress keeps the most recent videos, and a channel's delay is only reset once the new video loads.\n- Mac: counted as a Mac in the usage statistics.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-438/TwitchUnblock.ipa",
           "size": 4972606,
@@ -268,7 +277,7 @@
         {
           "version": "1.7.67",
           "buildVersion": "437",
-          "date": "2026-11-29",
+          "date": "2026-11-29T17:23:17Z",
           "localizedDescription": "- Downloads: a network cut while saving a VOD's chat no longer throws it away. It resumes where it stopped, and what was read is kept if the rest never comes.\n- Player: a paused live or VOD no longer starts playing by itself, with sound, when the network comes back.\n- Categories: without the web session, the heart of a category followed on your Twitch account now says how to remove it there, instead of failing silently.\n- My proxy: settings imported with another proxy address no longer keep your saved password (it could be sent to the new address).\n- Apple TV: a live or VOD stopped by an error now starts again on its own, and when the network comes back. The multi-live uses your preferred quality, and Top and categories say when they couldn't load.\n- Fixes: notifications close the \"Go to a time\" sheet, drops progress stops when turned off by a restored backup, pasting \"id@host:port\" keeps the proxy password, a failed refresh keeps the categories grid, chat rules past 300 channels forget only the oldest, \"No results\" in the bot commands filter, and a new poll no longer shows the previous vote error.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-437/TwitchUnblock.ipa",
           "size": 4954387,
@@ -277,7 +286,7 @@
         {
           "version": "1.7.66",
           "buildVersion": "436",
-          "date": "2026-11-29",
+          "date": "2026-11-29T12:28:41Z",
           "localizedDescription": "- A VOD quality that Twitch's CDN refuses is now skipped automatically instead of stopping on \"Retry\".\n- Bug reports now include the ad breaks seen, so Twitch's ad slate can be told apart from a frozen player.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-436/TwitchUnblock.ipa",
           "size": 4945185,
@@ -286,30 +295,21 @@
         {
           "version": "1.7.65",
           "buildVersion": "435",
-          "date": "2026-11-29",
+          "date": "2026-11-29T03:05:52Z",
           "localizedDescription": "- Other improvements and fixes",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
           "size": 4940763,
           "commit": "1e45da51a00a449b2807ac480494a2c1d897c3b9"
-        },
-        {
-          "version": "1.7.64",
-          "buildVersion": "434",
-          "date": "2026-11-29",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
-          "size": 4940761,
-          "commit": "6ec5f77a5481bef4e774a71d61979b78e6faa4a7"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.73",
-      "versionDate": "2026-11-30",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-443/TwitchUnblock.ipa",
-      "size": 5035857
+      "version": "1.7.74",
+      "versionDate": "2026-11-30T20:09:33Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-444/TwitchUnblock.ipa",
+      "size": 5037204
     }
   ],
   "news": []

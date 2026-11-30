@@ -958,7 +958,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "dl_waiting_wifi": "等待 Wi-Fi",
     "dl_resume": "繼續",
     "multi_chat": "多直播中的聊天室",
-    "multi_chat_sub": "你正在聽的那部影片的聊天室（VOD 會同步重播），位於拼貼畫面旁（iPad，或橫向的大螢幕 iPhone）。",
+    "multi_chat_sub": "你正在聽的那部影片的聊天室（VOD 會同步重播），位於拼貼畫面旁；直向的 iPhone 則在下方。分頁可切換到其他影片的聊天室。",
     "multi_swap": "與 {n} 交換",
     "multi_move": "移動",
     "live_activity": "即時動態",

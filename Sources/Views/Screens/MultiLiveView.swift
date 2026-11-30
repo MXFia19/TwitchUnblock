@@ -15,7 +15,8 @@ struct MultiLiveView: View {
 
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
-    /// Large (iPad, grand iPhone en paysage) : place pour le chat.
+    /// Large (iPad, grand iPhone en paysage) : chat toujours à côté de la
+    /// mosaïque. Étroit (iPhone) : à côté en paysage, dessous en portrait.
     @Environment(\.horizontalSizeClass) private var widthClass
     /// Arrière-plan : positions des VODs enregistrées, lecteurs relancés au retour.
     @Environment(\.scenePhase) private var scenePhase
@@ -25,24 +26,46 @@ struct MultiLiveView: View {
     @State private var addName = ""
     /// Saisie du « + » refusée : le message à afficher.
     @State private var addError: String? = nil
+    /// Onglet du chat choisi (identifiant d'une vidéo) ; nil : le chat suit
+    /// la vidéo qui a le son. Toucher une vidéo de la mosaïque y revient.
+    @State private var chatPick: String? = nil
 
     var body: some View {
         VStack(spacing: 0) {
             header
             GeometryReader { geo in
-                let chatWidth = chatModel == nil ? 0 : min(360, geo.size.width * 0.32)
-                HStack(spacing: 0) {
-                    layout(portrait: geo.size.height > geo.size.width - chatWidth)
-                        .padding(4)
-                    if let model = chatModel {
-                        Rectangle().fill(Color.tBorder).frame(width: 1)
-                        MultiLiveChatPane(model: model)
-                            .frame(width: chatWidth - 1)
+                let landscape = geo.size.width > geo.size.height
+                Group {
+                    if let model = chatModel, widthClass == .regular || landscape {
+                        // À côté de la mosaïque (iPad, iPhone en paysage).
+                        let chatWidth = min(360, geo.size.width * 0.32)
+                        HStack(spacing: 0) {
+                            layout(portrait: geo.size.height > geo.size.width - chatWidth)
+                                .padding(4)
+                            Rectangle().fill(Color.tBorder).frame(width: 1)
+                            chatColumn(model)
+                                .frame(width: chatWidth - 1)
+                        }
+                    } else if let model = chatModel {
+                        // iPhone en portrait : la mosaïque en haut, le chat
+                        // dessous (fb_mwwd2snq : rien sur un iPhone de taille
+                        // normale, seulement l'iPad et les grands en paysage).
+                        let chatHeight = max(220, geo.size.height * 0.42)
+                        VStack(spacing: 0) {
+                            layout(portrait: geo.size.height - chatHeight > geo.size.width)
+                                .padding(4)
+                            Rectangle().fill(Color.tBorder).frame(height: 1)
+                            chatColumn(model)
+                                .frame(height: chatHeight - 1)
+                        }
+                    } else {
+                        layout(portrait: geo.size.height > geo.size.width)
+                            .padding(4)
                     }
                 }
                 // En paysage, comme le lecteur : l'indicateur d'accueil
                 // s'efface au bout de quelques secondes.
-                .persistentSystemOverlays(geo.size.width > geo.size.height ? .hidden : .automatic)
+                .persistentSystemOverlays(landscape ? .hidden : .automatic)
             }
         }
         .background(Color.black.ignoresSafeArea())
@@ -63,6 +86,8 @@ struct MultiLiveView: View {
         .onChange(of: multi.entries) { list in
             if list.isEmpty { dismiss() } else { session.sync(list) }
         }
+        // Autre vidéo touchée dans la mosaïque : le chat la suit de nouveau.
+        .onChange(of: session.audible) { _ in chatPick = nil }
         // Écran allumé seulement si une tuile joue (ou va jouer) : il l'était
         // dès l'ouverture, même toutes en pause, hors ligne ou en échec.
         .onChange(of: session.keepsScreenOn) { ScreenAwake.set("multi", $0) }
@@ -172,11 +197,9 @@ struct MultiLiveView: View {
                 Text(store.t("multi_hint")).font(.tMeta).foregroundColor(.tMuted).lineLimit(1)
             }
             Spacer(minLength: TSpace.sm)
-            if widthClass == .regular {
-                TIconButton(icon: store.multiLiveChat ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right",
-                            tint: store.multiLiveChat ? .tPurple : .tMuted) {
-                    store.multiLiveChat.toggle()
-                }
+            TIconButton(icon: store.multiLiveChat ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right",
+                        tint: store.multiLiveChat ? .tPurple : .tMuted) {
+                store.multiLiveChat.toggle()
             }
             if !multi.isFull {
                 TIconButton(icon: "plus") { showAdd = true }
@@ -192,10 +215,28 @@ struct MultiLiveView: View {
         }
     }
 
-    /// La vidéo qui a le son, si son chat a la place de s'afficher.
+    /// Vidéo dont le chat s'affiche : l'onglet choisi, sinon celle qui a le son.
+    private var chatShownId: String? {
+        if let pick = chatPick, multi.entries.contains(where: { $0.id == pick }) { return pick }
+        return session.audible
+    }
+
     private var chatModel: MultiTileModel? {
-        guard store.multiLiveChat, widthClass == .regular, let id = session.audible else { return nil }
+        guard store.multiLiveChat, let id = chatShownId else { return nil }
         return session.tiles[id]
+    }
+
+    /// Le chat, sous ses onglets (une vidéo par onglet, dès deux vidéos).
+    private func chatColumn(_ model: MultiTileModel) -> some View {
+        VStack(spacing: 0) {
+            if multi.entries.count > 1, let shown = chatShownId {
+                MultiLiveChatTabs(entries: multi.entries, shown: shown, audible: session.audible) { id in
+                    chatPick = id == session.audible ? nil : id
+                }
+                Rectangle().fill(Color.tBorder).frame(height: 1)
+            }
+            MultiLiveChatPane(model: model)
+        }
     }
 
     /// Côte à côte en largeur (le premier en grand à trois, 2 × 2 à quatre),
@@ -240,7 +281,50 @@ struct MultiLiveView: View {
     }
 }
 
-// MARK: – Chat de la vidéo qui a le son
+// MARK: – Onglets du chat
+/// Une vidéo par onglet (son nom), celle qui a le son marquée d'un
+/// haut-parleur. Toucher un onglet montre son chat sans changer le son
+/// (idée de fb_mwwd2snq) ; toucher une vidéo de la mosaïque y ramène le chat.
+private struct MultiLiveChatTabs: View {
+    let entries: [MultiLiveEntry]
+    let shown: String
+    let audible: String?
+    let onPick: (String) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(entries) { entry in
+                    let on = entry.id == shown
+                    Button { onPick(entry.id) } label: {
+                        HStack(spacing: 4) {
+                            if entry.id == audible {
+                                Image(systemName: "speaker.wave.2.fill")
+                                    .font(.system(size: 10, weight: .bold))
+                            } else if entry.isVod {
+                                Image(systemName: "play.rectangle")
+                                    .font(.system(size: 10, weight: .bold))
+                            }
+                            Text(entry.displayName.isEmpty ? entry.login : entry.displayName)
+                                .font(.system(size: 13, weight: .semibold))
+                                .lineLimit(1)
+                        }
+                        .foregroundColor(on ? .white : .tMuted)
+                        .padding(.horizontal, 10)
+                        .frame(height: 28)
+                        .background(Capsule().fill(on ? Color.tPrimary : Color.tCard))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+        }
+        .background(Color.tDark)
+    }
+}
+
+// MARK: – Chat d'une vidéo de la mosaïque
 private struct MultiLiveChatPane: View {
     @ObservedObject var model: MultiTileModel
     @EnvironmentObject private var store: AppStore
@@ -273,7 +357,7 @@ private struct MultiLiveChatPane: View {
 struct MultiLiveTile: View {
     let entry: MultiLiveEntry
     @ObservedObject var model: MultiTileModel
-    /// Tuile principale (cadre, commandes de VOD, chat sur iPad).
+    /// Tuile principale (cadre, commandes de VOD, chat suivi par défaut).
     let audible: Bool
     /// A le son (la principale par défaut ; d'autres par leur haut-parleur),
     /// et à quel volume.

@@ -976,7 +976,7 @@ let kJapaneseStrings: [String: String] = [
     "dl_waiting_wifi": "Wi-Fi 待ち",
     "dl_resume": "再開",
     "multi_chat": "マルチライブのチャット",
-    "multi_chat_sub": "音が聞こえている動画のチャットを、モザイクの隣に表示します（VOD の場合は再生に合わせて再現されます。iPad、または横向きの大きな iPhone で使えます）。",
+    "multi_chat_sub": "音が聞こえている動画のチャット（VOD の場合は再生に合わせて再現）をモザイクの隣に表示します。縦向きの iPhone ではモザイクの下に表示されます。タブで別の動画のチャットに切り替えられます。",
     "multi_swap": "{n} と入れ替え",
     "multi_move": "移動",
     "multi_volume": "音量",

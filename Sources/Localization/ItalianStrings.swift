@@ -977,7 +977,7 @@ let kItalianStrings: [String: String] = [
     "dl_waiting_wifi": "in attesa del Wi-Fi",
     "dl_resume": "Riprendi",
     "multi_chat": "Chat nelle dirette multiple",
-    "multi_chat_sub": "La chat del video che ascolti (riprodotta per i VOD), accanto al mosaico (iPad o iPhone grande in orizzontale).",
+    "multi_chat_sub": "La chat del video che ascolti (riprodotta per i VOD), accanto al mosaico, o sotto su un iPhone in verticale. Le sue schede mostrano la chat di un altro video.",
     "multi_swap": "Scambia con {n}",
     "multi_move": "Sposta",
     "multi_volume": "Volume",

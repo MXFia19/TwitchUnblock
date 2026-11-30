@@ -138,6 +138,7 @@ enum LogTranslator {
         "alphabétique": ["alphabetical", "alfabético", "по алфавиту"],
         "Ancien build installé sous le numéro de la dernière version": ["Old build installed under the latest version's number", "Compilación antigua instalada con el número de la última versión", "Старая сборка установлена под номером последней версии"],
         "appel en cours : reprise à la fin de l'interruption": ["call in progress: resuming when the interruption ends", "llamada en curso: se reanudará al terminar la interrupción", "идёт звонок: продолжение после окончания прерывания"],
+        "Appui long : lecture en 2×": ["Press and hold: playing at 2×", "Pulsación larga: reproducción a 2×", "Долгое нажатие: воспроизведение в 2×"],
         "Arrêt brutal de l'app pendant la session précédente (plantage probable)": ["The app stopped abruptly during the previous session (probably a crash)", "La app se detuvo de golpe durante la sesión anterior (probablemente un fallo)", "Приложение внезапно остановилось во время прошлого сеанса (вероятно, сбой)"],
         "Arrêt de l'app figée pendant la session précédente": ["The app was stopped while frozen during the previous session", "La app se detuvo congelada durante la sesión anterior", "Приложение остановлено в зависшем состоянии в предыдущем сеансе"],
         "Arrêt du lecteur par le minuteur de veille": ["Player stopped by the sleep timer", "Reproductor detenido por el temporizador", "Плеер остановлен таймером сна"],

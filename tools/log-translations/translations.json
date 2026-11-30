@@ -810,5 +810,6 @@
  "Multi-live : tuiles relancées après l'interruption": ["Multi-live: tiles restarted after the interruption","Multi-live: vídeos reiniciados tras la interrupción","Мульти-просмотр: видео перезапущены после прерывания"],
  "Jeton relu après le déverrouillage de l'appareil": ["Token read again after the device was unlocked","Token leído de nuevo tras desbloquear el dispositivo","Токен перечитан после разблокировки устройства"],
  "OAuth : la page de connexion n'a pas pu s'ouvrir": ["OAuth: the sign-in page could not open","OAuth: no se pudo abrir la página de inicio de sesión","OAuth: не удалось открыть страницу входа"],
- "solde inconnu": ["balance unknown","saldo desconocido","баланс неизвестен"]
+ "solde inconnu": ["balance unknown","saldo desconocido","баланс неизвестен"],
+ "Appui long : lecture en 2×": ["Press and hold: playing at 2×","Pulsación larga: reproducción a 2×","Долгое нажатие: воспроизведение в 2×"]
 }

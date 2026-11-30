@@ -91,6 +91,12 @@ iPhone apps.
   brings you back to the edge. Double-tapping works with the controls shown
   too. With **Show latency** on (Settings → Player), tapping the delay brings
   you back to live as well, without reloading the stream.
+* ⏩ **Press and hold for 2×** — hold a finger on the picture (app's player)
+  and the video plays at 2× until you lift it, then goes back to its speed;
+  your chosen VOD speed doesn't change. Works on VODs, clips and a live you
+  rewound (it catches up at 2×, up to the edge). A “2× ▶▶” badge shows at the
+  top while you hold; a finger that moves (swipe down, volume) doesn't
+  trigger it.
 * 📺 **Picture-in-Picture** — keep watching while you use other apps, or the
   rest of the app with the player reduced. Closing the player, opening another
   video or switching to chat only ends it, along with its chat connection and
@@ -463,10 +469,11 @@ iPhone apps.
   end. Its progress is saved and synced, and it joins your VOD history.
   Side by side in landscape, stacked in portrait; the ⇄ button on a tile
   swaps its place with another video (with three, the first one is the big
-  one). On iPad (or a large iPhone
-  in landscape), the chat of the video you hear shows on the right (the
-  replayed chat for a VOD) — a button in the mosaic and Settings → Player
-  turn it on or off. Each tile plays 1080p alone, 720p with two, 480p
+  one). The chat of the video you hear shows next to the mosaic (the
+  replayed chat for a VOD), or below it on an iPhone in portrait; with two
+  videos or more, tabs with their names at the top of the chat show another
+  video's chat without changing the sound, and tapping a tile brings the chat
+  back to it. A button in the mosaic and Settings → Player turn it on or off. Each tile plays 1080p alone, 720p with two, 480p
   beyond — or your preferred quality when it is lower.
 * 🔊 **Several sounds in multi-live** — tapping a tile still makes it the
   only one you hear; tap the speaker on other tiles to hear them too, and

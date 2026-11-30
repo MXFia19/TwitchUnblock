@@ -199,6 +199,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// elle ne sert qu'à rattraper le bord après un retour en arrière
     /// (liveCatchUp), et elle est retenue pour la bascule sur l'enregistrement.
     @Published private(set) var speed: Double = 1
+    /// Appui long sur l'image en cours (2×, voir beginBoost) : la vitesse
+    /// d'avant, rendue au relâchement ; nil sans appui.
+    @Published private(set) var boostFrom: Double? = nil
     /// Vitesse imposée par le lecteur (refus, AirPlay, bord du DVR rattrapé) :
     /// la vue la retient pour la lecture en cours (pas dans la préférence) et
     /// annonce `notice`.
@@ -831,6 +834,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // Enregistrement d'un direct en cours lu en accéléré : près de son bord,
         // retour à 1× (rien ne le garantit avant iOS 26.4). La vitesse d'avant
         // revient quand la lecture s'en éloigne (retour en arrière).
+        // Appui long (2×) : il s'arrête là, puis la vitesse d'avant suit la
+        // même règle.
+        if boostFrom != nil, nearRecordingEdge { endBoost() }
         if speed > 1, player.rate > 1, nearRecordingEdge {
             let held = speed
             force(speed: 1, notice: "speed_caught_up", why: "bord de l'enregistrement rattrapé")
@@ -1036,6 +1042,34 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         updateActivity()
     }
 
+    /// Appui long sur l'image, comme sur YouTube (fb_mx2aancv) : 2× tant que
+    /// le doigt reste posé, puis la vitesse d'avant. VOD, clip, ou direct
+    /// reculé (rattrapé en 2×, jusqu'au bord) ; pas en pause, pas déjà à 2×,
+    /// pas au bord d'un enregistrement en cours. La vitesse retenue (menu,
+    /// VODs suivantes) ne change pas : rien ne passe par `force`.
+    func beginBoost() -> Bool {
+        guard boostFrom == nil, isPlaying, player.rate > 0, speed < 2, pendingSeek == nil,
+              let item = player.currentItem, item.status == .readyToPlay else { return false }
+        if isLive {
+            guard latency.holdingBehind, !atLiveEdge, !liveCatchUpRefused else { return false }
+        } else {
+            guard !nearRecordingEdge else { return false }
+        }
+        boostFrom = speed
+        resetRateCheck()
+        setSpeed(2, chosen: false)
+        logger.info("LECTEUR", "Appui long : lecture en 2×", String(format: "×%g → ×2", boostFrom ?? 1))
+        return true
+    }
+
+    /// Doigt levé (ou appui arrêté par le lecteur) : la vitesse d'avant.
+    func endBoost() {
+        guard let from = boostFrom else { return }
+        boostFrom = nil
+        resetRateCheck()
+        setSpeed(from, chosen: false)
+    }
+
     /// Mesure de la vitesse tenue remise à zéro (nouvel élément, nouvelle
     /// vitesse, vitesse imposée).
     private func resetRateCheck() {
@@ -1051,7 +1085,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// lecteur — le menu montre ce qui joue, pas un « 2× » qui ne joue pas —,
     /// et un rattrapage du direct s'arrête.
     private func checkEffectiveRate() {
-        guard !isLive || liveCatchUpActive, speed != 1, pendingSeek == nil,
+        // Appui long (2×) : rien de mesuré, une vitesse non tenue
+        // remplacerait la vitesse retenue.
+        guard boostFrom == nil, !isLive || liveCatchUpActive, speed != 1, pendingSeek == nil,
               UIApplication.shared.applicationState == .active,
               let measured = rateProbe.sample(player) else { return }
         if abs(measured - speed) <= max(0.15, speed * 0.12) {
@@ -1105,6 +1141,12 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
                 endLiveCatchUp(announce: false)
                 logger.warn("LECTEUR", "Rattrapage du direct refusé par le lecteur", reason)
             }
+            return
+        }
+        // Appui long (2×) : vitesse changée par le lecteur (refus, bord d'un
+        // enregistrement) ; l'appui s'arrête, rien n'est retenu.
+        if boostFrom != nil, !isLive, rate > 0, abs(rate - 2) > 0.01 {
+            endBoost()
             return
         }
         let v = VodSpeed.nearest(rate)
@@ -1669,6 +1711,13 @@ struct ImmersivePlayer: View {
     /// avant lui, et une série de doubles-tapes en cours.
     @State private var lastTapAt = Date.distantPast
     @State private var lastTapZone: TapZone? = nil
+    /// Appui long sur l'image (2× tant que le doigt reste posé) : le doigt
+    /// tenu, revenu seul à faux à la fin du geste, même interrompu (appel,
+    /// Centre de contrôle) ; l'appui accepté par le modèle ; sa fin, pour que
+    /// le doigt levé ne compte pas comme un toucher.
+    @GestureState private var boostTouch = false
+    @State private var boostStarted = false
+    @State private var boostEndedAt = Date.distantPast
     @State private var controlsBeforeTap = true
     @State private var tapStreak = false
     @State private var dragging  = false
@@ -1929,6 +1978,7 @@ struct ImmersivePlayer: View {
             // ramène au bord après une pause ou un retard. Avec le réglage
             // « Double appui en direct : ±10 s » (liveDoubleTapSeek), ±10 s
             // aussi, dans la fenêtre du direct (seek s'arrête avant le bord).
+            // Toujours une zone : elle porte aussi l'appui long (2×).
             if !isLive || store.liveDoubleTapSeek {
                 HStack(spacing: 0) {
                     tapZone(.back)
@@ -1936,6 +1986,25 @@ struct ImmersivePlayer: View {
                 }
             } else if isLandscape || verticalLayout {
                 tapZone(.chat)
+            } else {
+                tapZone(.plain)
+            }
+
+            // Appui long en cours : « 2× » en haut de l'image, comme YouTube.
+            if model.boostFrom != nil {
+                HStack(spacing: 6) {
+                    Text("2×").font(.system(size: 15, weight: .bold))
+                    Image(systemName: "forward.fill").font(.system(size: 12, weight: .bold))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .background(Color.black.opacity(0.6))
+                .clipShape(Capsule())
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, TSpace.md)
+                .padding(controlsEdge, controlsInset)
+                .allowsHitTesting(false)
+                .transition(.opacity)
             }
 
             if let flash = seekFlash {
@@ -2026,6 +2095,8 @@ struct ImmersivePlayer: View {
         // Simultané : le glissé suit le doigt dès le premier point, sans
         // attendre que le toucher (commandes, ±10 s) renonce.
         .simultaneousGesture(panGesture)
+        // Appui long : 2× le temps que le doigt reste posé.
+        .onChange(of: boostTouch) { held in held ? startBoost() : stopBoost() }
         // Geste interrompu en plein glissé : le lecteur reprend sa place.
         .onChange(of: panActive) { active in
             if !active {
@@ -2113,7 +2184,10 @@ struct ImmersivePlayer: View {
             if !echo, !isLive || model.liveCatchingUp { flash(speedFlash) }
         }
         // Direct reculé lu en accéléré, puis bord rattrapé (liveCatchUp).
-        .onChange(of: model.liveCatchUpStarted) { _ in flash(speedFlash) }
+        // Pas pendant un appui long : « 2× » est déjà affiché.
+        .onChange(of: model.liveCatchUpStarted) { _ in
+            if model.boostFrom == nil { flash(speedFlash) }
+        }
         .onChange(of: model.liveCaughtUp) { _ in
             flash(store.t("speed_caught_up"), duration: 2_500_000_000)
         }
@@ -2895,6 +2969,38 @@ struct ImmersivePlayer: View {
         Color.clear
             .contentShape(Rectangle())
             .onTapGesture { tap(zone) }
+            // Sur les zones seulement : pas sur les boutons ni la barre.
+            .simultaneousGesture(boostGesture)
+    }
+
+    /// Appui long (0,45 s sans bouger) : 2× jusqu'au relâchement. Le glissé
+    /// qui suit l'appui tient le geste jusqu'au doigt levé ; un doigt qui
+    /// bouge avant (glissé vers le bas, volume) l'annule.
+    private var boostGesture: some Gesture {
+        LongPressGesture(minimumDuration: 0.45, maximumDistance: 10)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+            .updating($boostTouch) { value, held, _ in
+                if case .second(true, _) = value { held = true }
+            }
+    }
+
+    private func startBoost() {
+        guard !dragging, pulling != true, swipeAdjust == nil, !pinching,
+              model.beginBoost() else { return }
+        boostStarted = true
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        // Commandes affichées : elles restent le temps de l'appui. Le voile
+        // qui porte le geste ne doit pas disparaître sous le doigt (le geste
+        // s'arrêterait, et la vitesse avec lui).
+        if showControls { hideTask?.cancel() }
+    }
+
+    private func stopBoost() {
+        guard boostStarted else { return }
+        boostStarted = false
+        boostEndedAt = Date()
+        model.endBoost()
+        if showControls { scheduleAutoHide() }
     }
 
     /// Un toucher agit aussitôt (commandes affichées ou masquées). Avec un
@@ -2905,6 +3011,8 @@ struct ImmersivePlayer: View {
     /// 0,3 s remet les commandes comme avant le premier et fait son action
     /// (±10 s, chat) ; en VOD les suivants l'enchaînent (+20 s, +30 s…).
     private func tap(_ zone: TapZone) {
+        // Doigt levé à la fin d'un appui long (2×) : pas un toucher.
+        if boostStarted || Date().timeIntervalSince(boostEndedAt) < 0.35 { return }
         let now = Date()
         let quick = zone != .plain && zone == lastTapZone && now.timeIntervalSince(lastTapAt) < 0.3
         lastTapAt = now
@@ -3151,6 +3259,9 @@ struct ImmersivePlayer: View {
         DragGesture(minimumDistance: 1, coordinateSpace: CoordinateSpace.global)
             .updating($panActive) { _, active, _ in active = true }
             .onChanged { value in
+                // Appui long en cours (2×) : le doigt peut bouger un peu, il
+                // ne réduit pas le lecteur et ne règle rien.
+                if boostStarted { return }
                 // Gardé pour la fin d'un pincement (voir finishPinch).
                 pinch.drag = value.translation
                 // Un glissement sur la barre de lecture ne déplace rien. Le

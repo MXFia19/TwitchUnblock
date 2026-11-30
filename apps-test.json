@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.74",
+          "buildVersion": "444",
+          "date": "2026-11-30T20:09:33Z",
+          "localizedDescription": "- Player: in portrait, a VOD's bottom bar stays on one line again, so the progress bar no longer sits on the play button.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-444/TwitchUnblock.ipa",
+          "size": 5037204,
+          "commit": "843026d1318ac19ea91741cf05449f7bd0bd69bc"
+        },
+        {
           "version": "1.7.73",
           "buildVersion": "443",
           "date": "2026-11-30T19:44:18Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-413/TwitchUnblock.ipa",
           "size": 4635011,
           "commit": "4f1e8c11054d3f06874db5b1e47f6408d367dd69"
-        },
-        {
-          "version": "1.7.30",
-          "buildVersion": "407",
-          "date": "2026-11-12T18:29:13Z",
-          "localizedDescription": "- Bug reports and shared or exported logs now attach the log in English, whatever the app's language (the logs screen still follows your language)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-407/TwitchUnblock.ipa",
-          "size": 4617772,
-          "commit": "4792b49ed188d0a6ed2ed47cbd4f132bc3ae2b88"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.73",
-      "versionDate": "2026-11-30T19:44:18Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-443/TwitchUnblock.ipa",
-      "size": 5035857
+      "version": "1.7.74",
+      "versionDate": "2026-11-30T20:09:33Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-444/TwitchUnblock.ipa",
+      "size": 5037204
     }
   ],
   "news": []

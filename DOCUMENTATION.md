@@ -204,6 +204,22 @@ iPhone apps.
   is read from the playlist, so “720p” also finds a channel whose Source is
   720p60. Picking a quality in the player replaces the preference (as on the
   website); backups carry it under the website's name (`qualityPref`).
+* 💎 **VODs in 1440p and above, without an account**: Twitch keeps a VOD's
+  original quality (its `chunked` folder: 1440p, sometimes 4K, often HEVC,
+  from Enhanced Broadcasting), but the playback token without an account
+  stops at 1080p (`maximum_resolution` FULL_HD, `QUAD_HD:
+  AUTHZ_NOT_LOGGED_IN`; checked on 2026-11-30 on 65 channels streaming in
+  1440p). Twitch's list then has no Source, and a channel streaming 1440p
+  without a 1080p rendition only reaches 720p. The folder can still be read on
+  Twitch's CDN under the same playlist name as the other qualities
+  (`index-dvr.m3u8` or `index-muted-….m3u8`, so with the same muted parts):
+  the app adds it as “1440p (Source)” (`cdnOriginal` in `TwitchAPI.swift`),
+  with its height and codec read from its init segment (`mp4VideoEntry`; an
+  H.264 original in TS stays a plain “Source”). An HEVC or AV1 original that
+  the device doesn't decode in hardware (same check as Higher qualities:
+  older Apple TVs, AV1 before the A17 Pro) is left out, on the CDN fallback
+  and through the TwitchUnblock server too. Same as the website and the
+  Android app.
 * ⏱ **Delay added by the channel** — some streamers delay their stream on
   purpose (against stream sniping). Twitch only publishes each segment after
   that delay, so the playlist's newest segment is as old as the delay (less

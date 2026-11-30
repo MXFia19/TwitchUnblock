@@ -378,6 +378,108 @@ private func storyboardHack(vodId: String) async -> QualityLinks {
     return found
 }
 
+// MARK: – Original d'une VOD (dossier « chunked » du CDN)
+// Twitch garde l'original en 1440p et plus (Enhanced Broadcasting, souvent en
+// HEVC), mais le jeton sans compte s'arrête à 1080p (`maximum_resolution`
+// FULL_HD ; QUAD_HD : AUTHZ_NOT_LOGGED_IN) : la liste d'usher n'a alors pas de
+// « Source », et une chaîne en 1440p sans 1080p n'y a que du 720p (mesuré le
+// 30/11 sur 65 chaînes). Le dossier reste lisible sur le CDN, sous le même nom
+// de playlist que les autres qualités (index-dvr ou index-muted-… : mêmes
+// passages coupés). Comme cdnOriginal et mp4VideoInfo du Worker.
+
+/// Hauteur (0 : inconnue) et famille de codec (« h264 », « h265 », « av1 »,
+/// nil : inconnue) d'un original.
+private struct VodOriginal { let height: Int; let family: String? }
+
+/// L'appareil décode-t-il cette famille ? H.264 toujours ; HEVC et AV1 en
+/// matériel seulement (HigherQualities.codecs). Inconnue : on tente.
+private func canDecodeFamily(_ family: String?) -> Bool {
+    guard let family, family != "h264" else { return true }
+    return HigherQualities.codecs.contains(family)
+}
+
+/// Famille d'un attribut CODECS (« hev1.1.6.L150.90 » → h265).
+private func codecFamily(_ codecs: String) -> String? {
+    let c = codecs.lowercased()
+    if c.hasPrefix("hvc1") || c.hasPrefix("hev1") { return "h265" }
+    if c.hasPrefix("av01") { return "av1" }
+    if c.hasPrefix("avc1") || c.hasPrefix("avc3") { return "h264" }
+    return nil
+}
+
+/// Hauteur et codec d'un original, lus dans son segment d'initialisation
+/// (fMP4). En TS (H.264), hauteur inconnue. nil si la playlist ne répond pas.
+private func vodOriginalInfo(_ url: String) async -> VodOriginal? {
+    guard let u = URL(string: url) else { return nil }
+    var req = URLRequest(url: u, timeoutInterval: 8)
+    requestHeaders.forEach { req.setValue($1, forHTTPHeaderField: $0) }
+    guard let (bytes, resp) = try? await URLSession.shared.bytes(for: req),
+          (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+    // L'en-tête suffit : EXT-X-MAP vient avant le premier morceau, et la
+    // playlist d'une VOD de 48 h pèse près d'un mégaoctet.
+    defer { bytes.task.cancel() }
+    var map: String? = nil
+    var started = false
+    do {
+        for try await line in bytes.lines {
+            if !started {
+                guard line.hasPrefix("#EXTM3U") else { return nil }
+                started = true
+                continue
+            }
+            if line.hasPrefix("#EXT-X-MAP"), let r = line.range(of: #"URI="[^"]+""#, options: .regularExpression) {
+                map = String(line[r].dropFirst(5).dropLast())
+                break
+            }
+            if !line.isEmpty, !line.hasPrefix("#") { break }   // premier morceau, sans init : TS
+        }
+    } catch { return nil }
+    bytes.task.cancel()   // pas le reste de la playlist pendant la lecture de l'init
+    guard started else { return nil }
+    guard let map, let initURL = URL(string: map, relativeTo: u) else { return VodOriginal(height: 0, family: "h264") }
+    var initReq = URLRequest(url: initURL, timeoutInterval: 8)
+    requestHeaders.forEach { initReq.setValue($1, forHTTPHeaderField: $0) }
+    guard let (data, initResp) = try? await URLSession.shared.data(for: initReq),
+          (initResp as? HTTPURLResponse)?.statusCode == 200 else { return VodOriginal(height: 0, family: nil) }
+    return mp4VideoEntry([UInt8](data))
+}
+
+/// Piste vidéo d'un segment d'initialisation MP4 : l'entrée de chaque stsd
+/// est lue, car Twitch met l'audio en premier, et « avc1 » parmi les marques
+/// de ftyp même en HEVC.
+private func mp4VideoEntry(_ b: [UInt8]) -> VodOriginal {
+    let families = ["hvc1": "h265", "hev1": "h265", "av01": "av1", "avc1": "h264", "avc3": "h264"]
+    func tag(_ i: Int) -> String { String(decoding: b[i..<i + 4], as: UTF8.self) }
+    var i = 4
+    // stsd : version et drapeaux (4), nombre d'entrées (4), puis la première
+    // entrée : taille (4) et type (4) ; largeur et hauteur 24 octets après.
+    while i + 48 <= b.count {
+        if b[i] == 0x73, tag(i) == "stsd", let family = families[tag(i + 16)] {
+            let height = Int(b[i + 46]) << 8 | Int(b[i + 47])
+            return VodOriginal(height: (1...4320).contains(height) ? height : 0, family: family)
+        }
+        i += 1
+    }
+    return VodOriginal(height: 0, family: nil)
+}
+
+/// Original repris sur le CDN quand la liste d'usher n'a pas de « Source » :
+/// le dossier de ses variantes, avec « chunked ». nil s'il ne répond pas ou
+/// que l'appareil ne décode pas son codec.
+private func cdnOriginal(links: QualityLinks) async -> (url: String, height: Int)? {
+    guard let variant = links.values.sorted().first(where: {
+              $0.range(of: #"^https://[^/?#]+/[^?#]+\.m3u8$"#, options: .regularExpression) != nil }),
+          let r = variant.range(of: #"/[^/]+/[^/]+\.m3u8$"#, options: .regularExpression),
+          let file = variant[r].split(separator: "/").last else { return nil }
+    let url = "\(variant[..<r.lowerBound])/chunked/\(file)"
+    guard let info = await vodOriginalInfo(url) else { return nil }
+    guard canDecodeFamily(info.family) else {
+        logger.info("M3U8", "Original de la VOD écarté : codec non décodé par l'appareil", info.family ?? "")
+        return nil
+    }
+    return (url, info.height)
+}
+
 // MARK: – Worker (principal, puis secours)
 /// Workers mis de côté, jusqu'à une date : on ne retente pas à chaque requête
 /// celui qui vient de refuser. Partagé entre tâches concurrentes, d'où le verrou.
@@ -532,23 +634,49 @@ func getM3U8(vodId: String) async -> M3U8Data {
            let body = String(data: data, encoding: .utf8) {
             let master = parseMaster(body, baseURL: url)
             if !master.links.isEmpty {
-                logger.success("M3U8", "[1/3] ✅ \(master.links.count) qualités", master.links.keys.joined(separator: ", "))
-                return M3U8Data(links: master.links, error: nil, variants: master.variants)
+                var links = master.links, variants = master.variants
+                // Pas de « Source » : Twitch cache l'original au-dessus de
+                // 1080p à un jeton sans compte (cdnOriginal).
+                if !links.keys.contains(where: isSourceQuality), let original = await cdnOriginal(links: links) {
+                    links["Source"] = original.url
+                    variants["Source"] = VariantInfo(height: original.height, fps: 0, bandwidth: 0)
+                    logger.info("M3U8", "Original repris sur le CDN", original.height > 0 ? "\(original.height)p" : "TS")
+                }
+                logger.success("M3U8", "[1/3] ✅ \(links.count) qualités", links.keys.joined(separator: ", "))
+                return M3U8Data(links: links, error: nil, variants: variants)
             }
         }
         }
         logger.warn("M3U8", "[1/3] Échec token officiel")
     }
 
-    let sbLinks = await storyboardHack(vodId: vodId)
+    var sbLinks = await storyboardHack(vodId: vodId)
     if !sbLinks.isEmpty {
+        // L'original (dossier chunked) : sa hauteur, et écarté si l'appareil
+        // ne décode pas son codec (HEVC ou AV1 d'une chaîne en 1440p).
+        var sbVariants: [String: VariantInfo] = [:]
+        if let source = sbLinks["Source"], let info = await vodOriginalInfo(source) {
+            if !canDecodeFamily(info.family), sbLinks.count > 1 {
+                sbLinks["Source"] = nil
+                logger.info("M3U8", "Original de la VOD écarté : codec non décodé par l'appareil", info.family ?? "")
+            } else if info.height > 0 {
+                sbVariants["Source"] = VariantInfo(height: info.height, fps: 0, bandwidth: 0)
+            }
+        }
         logger.success("M3U8", "[2/3] ✅ Storyboard \(sbLinks.count) qualités")
         // Playlists lues directement sur le CDN : mêmes passages coupés.
-        return M3U8Data(links: await playableMutedLinks(sbLinks), error: nil)
+        return M3U8Data(links: await playableMutedLinks(sbLinks), error: nil, variants: sbVariants)
     }
 
     if let json = await workerJSON("/api/get-m3u8?id=\(vodId)&proxy=false"),
-       let links = json["links"] as? QualityLinks, !links.isEmpty {
+       var links = json["links"] as? QualityLinks, !links.isEmpty {
+        // Original en HEVC ou AV1 (codec donné par le Worker) que l'appareil
+        // ne décode pas : écarté, avec « Auto » s'il sert la même playlist.
+        if let codecs = ((json["variants"] as? [String: Any])?["Source"] as? [String: Any])?["codecs"] as? String,
+           !canDecodeFamily(codecFamily(codecs)), let source = links["Source"], links.count > 1 {
+            links = links.filter { $0.value != source }
+            logger.info("M3U8", "Original de la VOD écarté : codec non décodé par l'appareil", codecs)
+        }
         logger.success("M3U8", "[3/3] ✅ Worker \(links.count) qualités")
         // Playlists du CDN (proxy=false) : mêmes passages coupés que le storyboard.
         return M3U8Data(links: await playableMutedLinks(links), error: nil,

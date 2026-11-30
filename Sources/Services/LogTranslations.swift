@@ -505,6 +505,8 @@ enum LogTranslator {
         "Onglets en colonne à gauche": ["Tabs in a column on the left", "Pestañas en una columna a la izquierda", "Вкладки в колонке слева"],
         "Ordre des sources": ["Source order", "Orden de las fuentes", "Порядок источников"],
         "Ordre des sources :": ["Source order:", "Orden de las fuentes:", "Порядок источников:"],
+        "Original de la VOD écarté : codec non décodé par l'appareil": ["VOD original skipped: codec not decoded by this device", "Original del VOD descartado: códec no decodificado por el dispositivo", "Оригинал VOD пропущен: кодек не декодируется устройством"],
+        "Original repris sur le CDN": ["Original taken from the CDN", "Original recuperado del CDN", "Оригинал взят с CDN"],
         "oui": ["yes", "sí", "да"],
         "Page chargée": ["Page loaded", "Página cargada", "Страница загружена"],
         "Page de \"": ["Page of \"", "Página de \"", "Страница \""],

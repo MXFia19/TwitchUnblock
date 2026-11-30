@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.73",
+          "buildVersion": "443",
+          "date": "2026-11-30",
+          "localizedDescription": "- VODs from channels streaming in 1440p now offer their original quality as \"1440p (Source)\", no account needed (Twitch stopped at 1080p, sometimes 720p).\n- An HEVC or AV1 original that your device can't decode in hardware is left out.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-443/TwitchUnblock.ipa",
+          "size": 5035857,
+          "commit": "08556c3003f9bf7c64f95ef5efa690c573c1e25f"
+        },
+        {
           "version": "1.7.72",
           "buildVersion": "442",
           "date": "2026-11-30",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-407/TwitchUnblock.ipa",
           "size": 4617772,
           "commit": "4792b49ed188d0a6ed2ed47cbd4f132bc3ae2b88"
-        },
-        {
-          "version": "1.7.29",
-          "buildVersion": "406",
-          "date": "2026-11-12",
-          "localizedDescription": "- Shared or exported logs now stay in French, the language they're written in, so I can read your reports as they are (the logs screen is still in your language)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-406/TwitchUnblock.ipa",
-          "size": 4617443,
-          "commit": "5e5a8789e1a4ff9070531cd3d14109ec21223bdb"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.72",
+      "version": "1.7.73",
       "versionDate": "2026-11-30",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-442/TwitchUnblock.ipa",
-      "size": 5028773
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-443/TwitchUnblock.ipa",
+      "size": 5035857
     }
   ],
   "news": []

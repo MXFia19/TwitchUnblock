@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.73",
+          "buildVersion": "443",
+          "date": "2026-11-30",
+          "localizedDescription": "- VODs from channels streaming in 1440p now offer their original quality as \"1440p (Source)\", no account needed (Twitch stopped at 1080p, sometimes 720p).\n- An HEVC or AV1 original that your device can't decode in hardware is left out.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-443/TwitchUnblock.ipa",
+          "size": 5035857,
+          "commit": "08556c3003f9bf7c64f95ef5efa690c573c1e25f"
+        },
+        {
           "version": "1.7.72",
           "buildVersion": "442",
           "date": "2026-11-30",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
           "size": 4940761,
           "commit": "6ec5f77a5481bef4e774a71d61979b78e6faa4a7"
-        },
-        {
-          "version": "1.7.63",
-          "buildVersion": "433",
-          "date": "2026-11-29",
-          "localizedDescription": "- Chat: tapping \"Replying to @someone\" above a reply now opens the whole conversation (the original message and every reply still in the chat)\n- Landscape: the chat column can now sit on the left too (Settings → Chat → Chat position in landscape)\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-433/TwitchUnblock.ipa",
-          "size": 4940761,
-          "commit": "7c322addacfb9742c9df1da92a9523d1e479bd8a"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.72",
+      "version": "1.7.73",
       "versionDate": "2026-11-30",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-442/TwitchUnblock.ipa",
-      "size": 5028773
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-443/TwitchUnblock.ipa",
+      "size": 5035857
     }
   ],
   "news": []

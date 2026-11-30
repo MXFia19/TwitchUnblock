@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.72",
+          "buildVersion": "442",
+          "date": "2026-11-30",
+          "localizedDescription": "- Player: press and hold the picture to play at 2× while your finger stays down (VODs, clips and a live you rewound), then the video goes back to its speed\n- Multi-live: the chat now shows on every iPhone (below the mosaic in portrait, next to it in landscape), with a tab per video at the top to read another video's chat without changing the sound",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-442/TwitchUnblock.ipa",
+          "size": 5028773,
+          "commit": "ddc38d832043d7c80477962df5880112c33f00da"
+        },
+        {
           "version": "1.7.71",
           "buildVersion": "441",
           "date": "2026-11-29",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-406/TwitchUnblock.ipa",
           "size": 4617443,
           "commit": "5e5a8789e1a4ff9070531cd3d14109ec21223bdb"
-        },
-        {
-          "version": "1.7.28",
-          "buildVersion": "404",
-          "date": "2026-11-12",
-          "localizedDescription": "- The Twitch source asks for its stream like Streamlink does, which Twitch serves with far fewer ads (pre-rolls and long ad pods). Contributed by ihavenoface\n- During an ad pod the countdown now runs to the end of the whole pod instead of restarting with every ad. Contributed by ihavenoface\n- Animated emotes play at their real speed: held frames keep their hold and very long emotes no longer skip frames. Contributed by ihavenoface\n- Apple TV: The Twitch source asks for its stream like Streamlink does, which Twitch serves with far fewer ads, and the ad countdown runs to the end of the whole pod. Contributed by ihavenoface\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-404/TwitchUnblock.ipa",
-          "size": 4617404,
-          "commit": "1f12837f24bc4b1f63c69414c02cb6ff5d79d213"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.71",
-      "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
-      "size": 5015741
+      "version": "1.7.72",
+      "versionDate": "2026-11-30",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-442/TwitchUnblock.ipa",
+      "size": 5028773
     }
   ],
   "news": []

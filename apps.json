@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.72",
+          "buildVersion": "442",
+          "date": "2026-11-30",
+          "localizedDescription": "- Player: press and hold the picture to play at 2× while your finger stays down (VODs, clips and a live you rewound), then the video goes back to its speed\n- Multi-live: the chat now shows on every iPhone (below the mosaic in portrait, next to it in landscape), with a tab per video at the top to read another video's chat without changing the sound",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-442/TwitchUnblock.ipa",
+          "size": 5028773,
+          "commit": "ddc38d832043d7c80477962df5880112c33f00da"
+        },
+        {
           "version": "1.7.71",
           "buildVersion": "441",
           "date": "2026-11-29",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-433/TwitchUnblock.ipa",
           "size": 4940761,
           "commit": "7c322addacfb9742c9df1da92a9523d1e479bd8a"
-        },
-        {
-          "version": "1.7.61",
-          "buildVersion": "432",
-          "date": "2026-11-28",
-          "localizedDescription": "- New setting (Settings → Player): \"Autoplay in Discover\" — turn it off and a Discover page only shows its picture, with ▶︎ to start its preview when you want; a tap still opens the live",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-432/TwitchUnblock.ipa",
-          "size": 4920434,
-          "commit": "e2aca3ee2b0e7570ceeb7a9bbb363201be5bc377"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.71",
-      "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
-      "size": 5015741
+      "version": "1.7.72",
+      "versionDate": "2026-11-30",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-442/TwitchUnblock.ipa",
+      "size": 5028773
     }
   ],
   "news": []

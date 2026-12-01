@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.76",
+          "buildVersion": "446",
+          "date": "2026-12-01T20:57:03Z",
+          "localizedDescription": "- Settings → Player: add up to five \"My source\" and five \"My proxy\" entries, each with its own place in the source order.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-446/TwitchUnblock.ipa",
+          "size": 5059617,
+          "commit": "44f20e5c60fe48e75e9258e8279d2d696e569e6f"
+        },
+        {
           "version": "1.7.75",
           "buildVersion": "445",
           "date": "2026-12-01T19:35:31Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-416/TwitchUnblock.ipa",
           "size": 4742202,
           "commit": "2526a3381794a5164a045c3dcf30be884c396a41"
-        },
-        {
-          "version": "1.7.32",
-          "buildVersion": "414",
-          "date": "2026-11-18T13:57:40Z",
-          "localizedDescription": "- Live sources: the public proxies (Luminous, PerfProd, nadeko) are gone — they let hundreds of ads a day through.\n- New test source \"Bulgaria\": a TwitchUnblock relay in Sofia fetches the stream's playlists from Bulgaria, to see whether Twitch serves fewer ads there. Official Twitch takes over when it doesn't answer.\n- Apple TV: live sources are now Bulgaria (test) and official Twitch; the public proxies were removed.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-414/TwitchUnblock.ipa",
-          "size": 4631456,
-          "commit": "1389c9091367cc6fd046c036fcb4824fda12bfd1"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.75",
-      "versionDate": "2026-12-01T19:35:31Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-445/TwitchUnblock.ipa",
-      "size": 5046081
+      "version": "1.7.76",
+      "versionDate": "2026-12-01T20:57:03Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-446/TwitchUnblock.ipa",
+      "size": 5059617
     }
   ],
   "news": []

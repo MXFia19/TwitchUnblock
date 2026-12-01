@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.65",
+          "buildVersion": "65",
+          "date": "2026-12-01T21:10:47Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-65/TwitchUnblockTV.ipa",
+          "size": 3027326,
+          "commit": "44f20e5c60fe48e75e9258e8279d2d696e569e6f"
+        },
+        {
           "version": "0.1.64",
           "buildVersion": "64",
           "date": "2026-11-30T20:12:35Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-44/TwitchUnblockTV.ipa",
           "size": 2890812,
           "commit": "f5bddf30560694a8444d75b044dbf3cb9c70fe0c"
-        },
-        {
-          "version": "0.1.43",
-          "buildVersion": "43",
-          "date": "2026-11-07T10:03:17Z",
-          "localizedDescription": "- Spatial audio is off by default, so the sound stays stereo as in the Twitch app instead of sounding like a large room in AirPods or headphones (Account → Settings turns it back on)\n- The app's version shows next to the Settings title in the Account tab\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-43/TwitchUnblockTV.ipa",
-          "size": 2774432,
-          "commit": "581034a55a31be31d80a2384c2eaceeba9460cd0"
         }
       ],
-      "version": "0.1.64",
-      "versionDate": "2026-11-30T20:12:35Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-64/TwitchUnblockTV.ipa",
-      "size": 3021379
+      "version": "0.1.65",
+      "versionDate": "2026-12-01T21:10:47Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-65/TwitchUnblockTV.ipa",
+      "size": 3027326
     }
   ]
 }

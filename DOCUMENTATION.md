@@ -270,6 +270,12 @@ iPhone apps.
   password stays in the device's keychain and never goes in the backup.
   Over AirPlay, the receiver reads the playlists itself, without the proxy.
   Its ad breaks are sent to /stats as « proxy ».
+  **Up to five of each**: *Add a source* and *Add a proxy* open “My source 2”
+  to “My source 5” and “My proxy 2” to “My proxy 5” (sources `custom2`…,
+  `proxy2`…), each with its own place in the order, its own credentials and
+  its own test result; they're counted in /stats under « custom » and
+  « proxy ». In the backup: `customSources` and `customProxies` (address and
+  username; the passwords stay in the keychain), next to the first ones.
   Channels that stream with multiple encodes (Enhanced Broadcasting) keep each
   quality's own name on every source. No source escapes the channel's own ad
   breaks: Twitch stitches them into the stream itself. When Twitch's own API

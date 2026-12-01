@@ -177,10 +177,46 @@ func customSourceBase(_ value: String) -> String? {
     return "https://\(host)\(path)"
 }
 
-/// Ma source enregistrée et valable, sans « https:// » (luminousLiveLinks).
-func customSourceHost() -> String? {
-    customSourceBase(UserDefaults.standard.string(forKey: "cfg_custom_source") ?? "")
+/// Plusieurs « Ma source » (carte du 30/11) : 1 (« custom », clé d'avant)
+/// puis 2 à 5 (« custom2 »…, clés suffixées « _2 »…), chacune une source de
+/// l'ordre.
+let kCustomSourceSlots = 1...5
+
+func customSourceKey(_ slot: Int) -> String { slot == 1 ? "cfg_custom_source" : "cfg_custom_source_\(slot)" }
+
+/// Source de Ma source n : « custom », puis « custom2 »…
+func customSourceID(_ slot: Int) -> String { slot == 1 ? "custom" : "custom\(slot)" }
+
+/// Numéro de Ma source d'une source (« custom3 » → 3), nil pour une autre.
+func customSourceSlot(of id: String) -> Int? {
+    if id == "custom" { return 1 }
+    guard id.hasPrefix("custom"), let n = Int(id.dropFirst("custom".count)), n >= 2,
+          kCustomSourceSlots.contains(n) else { return nil }
+    return n
+}
+
+/// Ma source n enregistrée et valable, sans « https:// » (luminousLiveLinks).
+func customSourceHost(_ slot: Int = 1) -> String? {
+    customSourceBase(UserDefaults.standard.string(forKey: customSourceKey(slot)) ?? "")
         .map { String($0.dropFirst("https://".count)) }
+}
+
+/// Sources « Ma source » réglées (« custom », « custom3 »…), dans l'ordre des réglages.
+var configuredCustomSourceIDs: [String] {
+    kCustomSourceSlots.filter { customSourceHost($0) != nil }.map(customSourceID)
+}
+
+/// Source à soi (Ma source n, Mon proxy n), réglée ou non.
+func isPersonalLiveSource(_ id: String) -> Bool {
+    customSourceSlot(of: id) != nil || LiveProxy.slot(of: id) != nil
+}
+
+/// Source telle que /stats la compte : les « Ma source » et « Mon proxy »
+/// suivants sous « custom » et « proxy ».
+func statsLiveSource(_ id: String) -> String {
+    if customSourceSlot(of: id) != nil { return "custom" }
+    if LiveProxy.slot(of: id) != nil { return "proxy" }
+    return id
 }
 
 /// Ordre complet des sources : celles de `saved` connues, sans doublon ;
@@ -190,21 +226,21 @@ func customSourceHost() -> String? {
 /// sont réglés ; Mon proxy réglé mais absent de `saved` (ordre venu d'une
 /// sauvegarde sans lui) va en tête, comme à son ajout. Un ordre qui contient
 /// un proxy retiré reprend l'ordre automatique (Ma source et Mon proxy
-/// gardés, en tête).
+/// gardés, en tête). Les suivants (« custom2 », « proxy2 »…) de même.
 func completeLiveSourceOrder(_ saved: [String]) -> [String] {
-    let mine: Set<String> = ["custom", "proxy"]
-    let saved = saved.contains(where: kRetiredLiveSources.contains) ? saved.filter { mine.contains($0) } : saved
+    let saved = saved.contains(where: kRetiredLiveSources.contains) ? saved.filter(isPersonalLiveSource) : saved
     var order: [String] = []
-    let custom = customSourceHost() != nil
-    let proxy = LiveProxy.isConfigured
+    let customs = configuredCustomSourceIDs
+    let proxies = LiveProxy.configuredIDs
     for id in saved where !order.contains(id)
-        && (kLiveSources.contains(id) || (custom && id == "custom") || (proxy && id == "proxy")) {
+        && (kLiveSources.contains(id) || customs.contains(id) || proxies.contains(id)) {
         order.append(id)
     }
     // Ma source réglée mais absente de `saved` (sauvegarde, synchro) : en
     // tête aussi, comme sur le site ; sinon elle n'était plus jamais essayée.
-    if custom && !order.contains("custom") { order.insert("custom", at: 0) }
-    if proxy && !order.contains("proxy") { order.insert("proxy", at: 0) }
+    // Les proxys avant (comme avant : « proxy » puis « custom »).
+    let missing = (proxies + customs).filter { !order.contains($0) }
+    order.insert(contentsOf: missing, at: 0)
     for id in kLiveSources where !order.contains(id) {
         if let parent = kLiveSourceBackupOf[id], let i = order.firstIndex(of: parent) {
             order.insert(id, at: i + 1)
@@ -836,6 +872,8 @@ private let translations: [Lang: [String: String]] = [
         "src_custom": "Ma source",
         "src_custom_sub": "Adresse de ton propre serveur luminous-ttv (https://…) : il prend place en tête de l'ordre ci-dessus. Vide : pas de source perso.",
         "src_custom_bad": "Adresse refusée : https://, un nom de domaine, sans port ni paramètres.",
+        "src_custom_add": "Ajouter une source",
+        "src_proxy_add": "Ajouter un proxy",
         "src_proxy": "Mon proxy",
         "src_proxy_sub": "Ton propre proxy HTTP (hôte:port, par exemple un proxy de TTV LOL PRO) : le jeton de lecture et les playlists du direct passent par lui, la vidéo reste lue chez Twitch. Il prend place en tête de l'ordre ci-dessus ; s'il ne répond pas, la source suivante prend le relais. Le mot de passe reste dans le trousseau de l'appareil, hors de la sauvegarde. Vide : pas de proxy.",
         "src_proxy_bad": "Adresse refusée : hôte:port (port de 1 à 65535), sans https:// ni chemin.",
@@ -1716,6 +1754,8 @@ private let translations: [Lang: [String: String]] = [
         "src_custom": "My source",
         "src_custom_sub": "Address of your own luminous-ttv server (https://…): it goes to the top of the order above. Empty: no custom source.",
         "src_custom_bad": "Address refused: https://, a domain name, no port or parameters.",
+        "src_custom_add": "Add a source",
+        "src_proxy_add": "Add a proxy",
         "src_proxy": "My proxy",
         "src_proxy_sub": "Your own HTTP proxy (host:port, e.g. a TTV LOL PRO proxy): the playback token and the stream's playlists go through it, the video itself still comes from Twitch. It goes to the top of the order above; if it doesn't answer, the next source takes over. The password stays in the device's keychain, not in the backup. Empty: no proxy.",
         "src_proxy_bad": "Address refused: host:port (port 1 to 65535), no https:// or path.",
@@ -2596,6 +2636,8 @@ private let translations: [Lang: [String: String]] = [
         "src_custom": "Mi fuente",
         "src_custom_sub": "Dirección de tu propio servidor luminous-ttv (https://…): se coloca al principio del orden de arriba. Vacío: sin fuente propia.",
         "src_custom_bad": "Dirección rechazada: https://, un nombre de dominio, sin puerto ni parámetros.",
+        "src_custom_add": "Añadir una fuente",
+        "src_proxy_add": "Añadir un proxy",
         "src_proxy": "Mi proxy",
         "src_proxy_sub": "Tu propio proxy HTTP (host:puerto, por ejemplo un proxy de TTV LOL PRO): el token de reproducción y las listas del directo pasan por él, el vídeo se sigue leyendo desde Twitch. Se coloca al principio del orden de arriba; si no responde, la siguiente fuente toma el relevo. La contraseña se queda en el llavero del dispositivo, fuera de la copia de seguridad. Vacío: sin proxy.",
         "src_proxy_bad": "Dirección rechazada: host:puerto (puerto de 1 a 65535), sin https:// ni ruta.",

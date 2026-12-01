@@ -17,10 +17,10 @@ struct SettingsView: View {
     @State private var updateCheckFailed = false
     @State private var highlightDraft  = ""
     @State private var mutedDraft      = ""
-    /// Ma source en cours de saisie, appliquée en quittant le champ.
-    @State private var customSourceDraft = ""
-    @State private var customSourceRefused = false
-    @FocusState private var customSourceFocused: Bool
+    /// Lignes de Ma source et de Mon proxy montrées (1 à 5) : jusqu'à la
+    /// dernière réglée, une de plus avec « Ajouter ».
+    @State private var customSlotsShown = 1
+    @State private var proxySlotsShown = 1
     @State private var liveNotif       = LiveNotifier.isEnabled
     @State private var notifTestResult: String? = nil
     @State private var showNotifChannels = false
@@ -1613,7 +1613,7 @@ struct SettingsView: View {
                         .frame(width: 22 * TType.ratio(11), height: 22 * TType.ratio(11))
                         .background(Color.tPrimary.opacity(0.15))
                         .clipShape(Circle())
-                    Text(store.t("src_\(id)"))
+                    Text(store.liveSourceName(id))
                         .font(.tCardTitle)
                         .foregroundColor(.tText)
                         .lineLimit(1)
@@ -1640,50 +1640,41 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
             }
             Divider().background(Color.tBorder)
-            // Ma source : un serveur luminous-ttv à soi, comme sur le site.
-            VStack(alignment: .leading, spacing: 6) {
-                Text(store.t("src_custom")).font(.tCardTitle).foregroundColor(.tText)
-                Text(store.t("src_custom_sub"))
-                    .font(.tMeta).foregroundColor(.tMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                TextField("https://…", text: $customSourceDraft)
-                    .font(.tBody).foregroundColor(.tText)
-                    .keyboardType(.URL)
-                    .textContentType(.URL)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .submitLabel(.done)
-                    .focused($customSourceFocused)
-                    .onSubmit { applyCustomSource() }
-                    .padding(.horizontal, TSpace.md)
-                    .frame(minHeight: 44)
-                    .background(Color.tSurface)
-                    .cornerRadius(TRadius.control)
-                if customSourceRefused {
-                    Text(store.t("src_custom_bad")).font(.tMeta).foregroundColor(.tDanger)
-                }
+            // Ma source : un serveur luminous-ttv à soi, comme sur le site ;
+            // jusqu'à 5 (carte du 30/11), chacune une source de l'ordre.
+            ForEach(1...customSlotsShown, id: \.self) { slot in
+                CustomSourceRow(slot: slot)
             }
-            .onAppear { customSourceDraft = store.customSource }
-            .onChange(of: customSourceFocused) { focused in
-                if !focused { applyCustomSource() }
+            if customSlotsShown < kCustomSourceSlots.upperBound, !store.customSources[customSlotsShown - 1].isEmpty {
+                addSlotButton("src_custom_add") { customSlotsShown += 1 }
             }
             Divider().background(Color.tBorder)
-            // Mon proxy : un proxy HTTP à soi (hôte:port, identifiants).
-            LiveProxyRow()
+            // Mon proxy : un proxy HTTP à soi (hôte:port, identifiants) ; jusqu'à 5.
+            ForEach(1...proxySlotsShown, id: \.self) { slot in
+                LiveProxyRow(slot: slot)
+            }
+            if proxySlotsShown < LiveProxy.slots.upperBound, !store.liveProxies[proxySlotsShown - 1].isEmpty {
+                addSlotButton("src_proxy_add") { proxySlotsShown += 1 }
+            }
+        }
+        .onAppear {
+            // Jusqu'au dernier réglé ; « Ajouter » en montre un de plus.
+            customSlotsShown = max(customSlotsShown, (store.customSources.lastIndex { !$0.isEmpty } ?? 0) + 1)
+            proxySlotsShown = max(proxySlotsShown, (store.liveProxies.lastIndex { !$0.isEmpty } ?? 0) + 1)
         }
         .onChange(of: store.liveSourceOrder) { order in
             logger.settingChanged("Ordre des sources", value: order.joined(separator: ","))
         }
     }
 
-    /// Ma source saisie : enregistrée si l'adresse est valable (sinon on le
-    /// dit, et l'ancienne reste).
-    private func applyCustomSource() {
-        customSourceRefused = !store.setCustomSource(customSourceDraft)
-        if !customSourceRefused {
-            customSourceDraft = store.customSource
-            logger.settingChanged("Ma source", value: store.customSource.isEmpty ? "aucune" : store.customSource)
+    /// « Ajouter une source » / « Ajouter un proxy » : la ligne suivante.
+    private func addSlotButton(_ key: String, action: @escaping () -> Void) -> some View {
+        Button { withAnimation { action() } } label: {
+            Label(store.t(key), systemImage: "plus.circle")
         }
+        .font(.tLabel)
+        .foregroundColor(.tPrimary)
+        .buttonStyle(.plain)
     }
 
     private func sourceArrow(_ icon: String, label: String, enabled: Bool,

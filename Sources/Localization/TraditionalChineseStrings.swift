@@ -778,6 +778,8 @@ let kTraditionalChineseStrings: [String: String] = [
     "src_custom": "我的來源",
     "src_custom_sub": "你自己的 luminous-ttv 伺服器位址（https://…）：會排在上方順序的最前面。留空：不使用自訂來源。",
     "src_custom_bad": "位址無效：須為 https://、網域名稱，不含連接埠或參數。",
+    "src_custom_add": "新增來源",
+    "src_proxy_add": "新增代理",
     "src_proxy": "我的代理",
     "src_proxy_sub": "你自己的 HTTP 代理（主機:連接埠，例如 TTV LOL PRO 的代理）：播放權杖和直播的播放清單會經由它取得，影片本身仍從 Twitch 讀取。它會排在上方順序的最前面；沒有回應時，由下一個來源接手。密碼保存在裝置的鑰匙圈中，不會放進備份。留空：不使用代理。",
     "src_proxy_bad": "位址無效：須為 主機:連接埠（連接埠 1 到 65535），不含 https:// 或路徑。",

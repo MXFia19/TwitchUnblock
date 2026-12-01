@@ -183,6 +183,13 @@ enum Backup {
             // mot de passe, qui reste dans le trousseau.
             "customProxy": store.liveProxy.isEmpty ? (NSNull() as Any) : (store.liveProxy as Any),
             "customProxyUser": store.liveProxyUser,
+            // Ma source 2 à 5 et Mon proxy 2 à 5 (carte du 30/11), null si non
+            // réglés ; même nom que sur le site pour les sources.
+            "customSources": store.customSources.dropFirst().map { $0.isEmpty ? (NSNull() as Any) : ($0 as Any) },
+            "customProxies": LiveProxy.slots.dropFirst().map { slot -> Any in
+                let address = store.liveProxies[slot - 1]
+                return address.isEmpty ? NSNull() : ["address": address, "user": store.liveProxyUsers[slot - 1]]
+            },
             "multiChat": store.multiLiveChat,
         ]
         let app: [String: Any] = [
@@ -522,6 +529,25 @@ enum Backup {
         } else if let v = s["customProxy"] as? String,
                   store.setLiveProxy(v, user: s["customProxyUser"] as? String ?? "", password: nil) {
             ok("customProxy"); ok("customProxyUser")
+        }
+        // Ma source 2 à 5, Mon proxy 2 à 5 : null efface, une adresse refusée
+        // laisse celle de l'appareil.
+        if let list = s["customSources"] as? [Any] {
+            for (i, v) in list.prefix(kCustomSourceSlots.count - 1).enumerated() {
+                if v is NSNull { store.setCustomSource("", slot: i + 2) }
+                else if let address = v as? String { store.setCustomSource(address, slot: i + 2) }
+            }
+            ok("customSources")
+        }
+        if let list = s["customProxies"] as? [Any] {
+            for (i, v) in list.prefix(LiveProxy.slots.count - 1).enumerated() {
+                if v is NSNull {
+                    store.setLiveProxy("", user: "", password: nil, slot: i + 2)
+                } else if let p = v as? [String: Any], let address = p["address"] as? String {
+                    store.setLiveProxy(address, user: p["user"] as? String ?? "", password: nil, slot: i + 2)
+                }
+            }
+            ok("customProxies")
         }
         if let v = s["liveSourceOrder"] as? [String], v.contains(where: { kLiveSources.contains($0) }) {
             store.liveSourceOrder = completeLiveSourceOrder(v)

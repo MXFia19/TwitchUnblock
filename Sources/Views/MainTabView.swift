@@ -1083,7 +1083,7 @@ struct MainTabView: View {
                             .font(.tCardTitle).foregroundColor(.tMuted)
                         if let source = loadingSource {
                             Text(store.t("loading_source")
-                                    .replacingOccurrences(of: "{s}", with: store.t("src_\(source)")))
+                                    .replacingOccurrences(of: "{s}", with: store.liveSourceName(source)))
                                 .font(.tMeta).foregroundColor(.tMuted)
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal, TSpace.lg)
@@ -2712,7 +2712,8 @@ struct MainTabView: View {
                 // Santé du direct (/stats) : la source qui a servi, ou un échec
                 // — jamais la chaîne. Hors ligne n'est pas un échec.
                 if let links = data.links, !links.isEmpty {
-                    await MainActor.run { UsageService.shared.count("live_\(data.source ?? "unknown")") }
+                    // Ma source 2, Mon proxy 3… comptés sous « custom » et « proxy ».
+                    await MainActor.run { UsageService.shared.count("live_\(data.source.map(statsLiveSource) ?? "unknown")") }
                 } else if data.error != "offline" {
                     await MainActor.run { UsageService.shared.count("live_fail") }
                 }

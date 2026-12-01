@@ -797,6 +797,8 @@ let kItalianStrings: [String: String] = [
     "src_custom": "La mia fonte",
     "src_custom_sub": "Indirizzo del tuo server luminous-ttv (https://…): va in cima all'ordine qui sopra. Vuoto: nessuna fonte personale.",
     "src_custom_bad": "Indirizzo rifiutato: https://, un nome di dominio, senza porta né parametri.",
+    "src_custom_add": "Aggiungi una fonte",
+    "src_proxy_add": "Aggiungi un proxy",
     "src_proxy": "Il mio proxy",
     "src_proxy_sub": "Il tuo proxy HTTP (host:porta, per esempio un proxy di TTV LOL PRO): il token di riproduzione e le playlist della diretta passano da lui, il video continua ad arrivare da Twitch. Va in cima all'ordine qui sopra; se non risponde, subentra la fonte successiva. La password resta nel portachiavi del dispositivo, fuori dal backup. Vuoto: nessun proxy.",
     "src_proxy_bad": "Indirizzo rifiutato: host:porta (porta da 1 a 65535), senza https:// né percorso.",

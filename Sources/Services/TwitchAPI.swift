@@ -857,12 +857,18 @@ func getLive(channelName: String, webToken: String? = nil,
         switch src {
         case "bg":     found = await bulgariaLiveLinks(login: login)
         case "twitch": if let token { found = await usherLiveLinks(login: login, token: token, lowLatency: lowLatency, geo: geo) }
-        case "custom": if let host = customSourceHost() { found = await luminousLiveLinks(hosts: [host], login: login, lowLatency: lowLatency) }
-        case "proxy":  found = await proxyLiveLinks(login: login, lowLatency: lowLatency)
         default:
-            let worker = await workerLiveLinks(login: login)
-            found = worker.master
-            workerInfo = worker.info
+            // Ma source n (« custom », « custom2 »…), Mon proxy n (« proxy »…),
+            // sinon une source du Worker.
+            if let slot = customSourceSlot(of: src) {
+                if let host = customSourceHost(slot) { found = await luminousLiveLinks(hosts: [host], login: login, lowLatency: lowLatency) }
+            } else if let slot = LiveProxy.slot(of: src) {
+                found = await proxyLiveLinks(login: login, lowLatency: lowLatency, slot: slot)
+            } else {
+                let worker = await workerLiveLinks(login: login)
+                found = worker.master
+                workerInfo = worker.info
+            }
         }
         if !found.links.isEmpty { usedSource = src }
     }
@@ -1121,31 +1127,31 @@ private func bulgariaLiveLinks(login: String) async -> MasterPlaylist {
 /// adresse et choisit ses pubs pour elle —, les segments restant en direct.
 /// Proxy injoignable, identifiants refusés (407) ou Twitch qui refuse : dit
 /// au journal et dans les réglages, et la source suivante prend le relais.
-private func proxyLiveLinks(login: String, lowLatency: Bool) async -> MasterPlaylist {
-    guard let session = LiveProxy.session,
+private func proxyLiveLinks(login: String, lowLatency: Bool, slot: Int) async -> MasterPlaylist {
+    guard let session = LiveProxy.session(slot),
           var tokenRequest = gqlPublicRequest(liveTokenQuery(login), deviceID: false) else { return ([:], [:]) }
-    logger.info("LIVE", "Tentative de mon proxy…", LiveProxy.logLabel)
+    logger.info("LIVE", "Tentative de mon proxy…", LiveProxy.logLabel(slot))
     // 8 s au plus par demande, comme les autres sources.
     tokenRequest.timeoutInterval = 8
-    guard let tokenReply = await LiveProxy.send(tokenRequest, through: session) else { return ([:], [:]) }
+    guard let tokenReply = await LiveProxy.send(tokenRequest, through: session, slot: slot) else { return ([:], [:]) }
     guard tokenReply.status == 200, let token = liveToken(from: tokenReply.data) else {
-        LiveProxy.record(.refused(tokenReply.status))
+        LiveProxy.record(.refused(tokenReply.status), slot: slot)
         logger.warn("LIVE", "⚠️ Mon proxy : jeton refusé par Twitch (\(tokenReply.status))", "source suivante…")
         return ([:], [:])
     }
     guard let url = usherLiveURL(login: login, token: token, lowLatency: lowLatency),
-          let reply = await LiveProxy.send(URLRequest(url: url, timeoutInterval: 8), through: session)
+          let reply = await LiveProxy.send(URLRequest(url: url, timeoutInterval: 8), through: session, slot: slot)
     else { return ([:], [:]) }
     var master: MasterPlaylist = ([:], [:])
     if reply.status == 200 { master = parseMaster(String(decoding: reply.data, as: UTF8.self), baseURL: url) }
     guard !master.links.isEmpty else {
-        LiveProxy.record(.refused(reply.status))
+        LiveProxy.record(.refused(reply.status), slot: slot)
         logger.warn("LIVE", "⚠️ Mon proxy : usher sans direct (\(reply.status))", "source suivante…")
         return ([:], [:])
     }
     // Les playlists de la vidéo repassent par le proxy (LivePlaylistLoader).
     LivePlaylistLoader.route(Array(master.links.values), through: session)
-    LiveProxy.record(.ok)
+    LiveProxy.record(.ok, slot: slot)
     logger.success("LIVE", "✅ Mon proxy OK", "\(master.links.count) qualités")
     return master
 }

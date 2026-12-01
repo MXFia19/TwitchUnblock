@@ -329,70 +329,102 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(liveSourceOrder, forKey: "liveSourceOrder") }
     }
 
-    /// « Ma source » : adresse d'un serveur luminous-ttv (voir customSourceBase).
-    @Published private(set) var customSource: String = "" {
-        didSet { UserDefaults.standard.set(customSource, forKey: "cfg_custom_source") }
+    /// « Ma source » 1 à 5 (index 0 : la 1re, « custom ») : adresses de
+    /// serveurs luminous-ttv (voir customSourceBase), vides si non réglées.
+    @Published private(set) var customSources: [String] = Array(repeating: "", count: kCustomSourceSlots.count) {
+        didSet {
+            for (i, v) in customSources.enumerated() where v != oldValue[i] {
+                UserDefaults.standard.set(v, forKey: customSourceKey(i + 1))
+            }
+        }
     }
+    var customSource: String { customSources[0] }
 
-    /// « Mon proxy » : « hôte:port » d'un proxy HTTP à soi et son identifiant
-    /// (voir LiveProxy) ; le mot de passe est dans le trousseau.
-    @Published private(set) var liveProxy: String = "" {
-        didSet { UserDefaults.standard.set(liveProxy, forKey: LiveProxy.addressKey) }
+    /// « Mon proxy » 1 à 5 : « hôte:port » d'un proxy HTTP à soi et son
+    /// identifiant (voir LiveProxy) ; le mot de passe est dans le trousseau.
+    @Published private(set) var liveProxies: [String] = Array(repeating: "", count: LiveProxy.slots.count) {
+        didSet {
+            for (i, v) in liveProxies.enumerated() where v != oldValue[i] {
+                UserDefaults.standard.set(v, forKey: LiveProxy.addressKey(i + 1))
+            }
+        }
     }
-    @Published private(set) var liveProxyUser: String = "" {
-        didSet { UserDefaults.standard.set(liveProxyUser, forKey: LiveProxy.userKey) }
+    @Published private(set) var liveProxyUsers: [String] = Array(repeating: "", count: LiveProxy.slots.count) {
+        didSet {
+            for (i, v) in liveProxyUsers.enumerated() where v != oldValue[i] {
+                UserDefaults.standard.set(v, forKey: LiveProxy.userKey(i + 1))
+            }
+        }
     }
+    var liveProxy: String { liveProxies[0] }
+    var liveProxyUser: String { liveProxyUsers[0] }
 
-    /// Ordre par défaut : l'automatique, Ma source puis Mon proxy en tête
-    /// s'ils sont réglés.
+    /// Ordre par défaut : l'automatique, les Ma source puis les Mon proxy
+    /// réglés en tête.
     var defaultLiveSourceOrder: [String] {
         var order: [String] = []
-        if customSourceBase(customSource) != nil { order.append("custom") }
-        if !liveProxy.isEmpty { order.append("proxy") }
+        for slot in kCustomSourceSlots where customSourceBase(customSources[slot - 1]) != nil {
+            order.append(customSourceID(slot))
+        }
+        for slot in LiveProxy.slots where !liveProxies[slot - 1].isEmpty { order.append(LiveProxy.id(slot)) }
         return order + kLiveSources
     }
 
-    /// Mon proxy changé : en tête de l'ordre à l'ajout ou au changement
+    /// Nom d'une source dans la langue de l'app ; les Ma source et Mon proxy
+    /// suivants numérotés (« Mon proxy 2 »).
+    func liveSourceName(_ id: String) -> String {
+        if let n = customSourceSlot(of: id), n > 1 { return "\(t("src_custom")) \(n)" }
+        if let n = LiveProxy.slot(of: id), n > 1 { return "\(t("src_proxy")) \(n)" }
+        return t("src_\(id)")
+    }
+
+    /// Mon proxy n changé : en tête de l'ordre à l'ajout ou au changement
     /// d'adresse (comme Ma source), retiré avec ses identifiants quand on
     /// l'efface. `password` nil : celui du trousseau ne change pas (sauvegarde
     /// reprise). Rend faux si l'adresse est refusée.
     @discardableResult
-    func setLiveProxy(_ raw: String, user: String, password: String?) -> Bool {
+    func setLiveProxy(_ raw: String, user: String, password: String?, slot: Int = 1) -> Bool {
+        guard LiveProxy.slots.contains(slot) else { return false }
+        let i = slot - 1
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let address = trimmed.isEmpty ? nil : LiveProxy.normalized(trimmed)
         if !trimmed.isEmpty && address == nil { return false }
-        let was = liveProxy
-        liveProxyUser = address == nil ? "" : String(user.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+        let was = liveProxies[i]
+        liveProxyUsers[i] = address == nil ? "" : String(user.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
         if address == nil {
-            LiveProxy.setPassword(nil)
+            LiveProxy.setPassword(nil, slot: slot)
         } else if let password {
-            LiveProxy.setPassword(password)
+            LiveProxy.setPassword(password, slot: slot)
         } else if address != was {
             // Autre hôte sans mot de passe donné (sauvegarde, synchro, lien
             // d'import) : celui du trousseau était pour l'ancien. Gardé, il
             // partait chez le nouvel hôte au premier 407 (sauvegarde piégée).
-            LiveProxy.setPassword(nil)
+            LiveProxy.setPassword(nil, slot: slot)
         }
-        liveProxy = address ?? ""
-        if was != liveProxy {
-            let rest = liveSourceOrder.filter { $0 != "proxy" }
-            liveSourceOrder = address != nil ? ["proxy"] + rest : rest
+        liveProxies[i] = address ?? ""
+        if was != liveProxies[i] {
+            let id = LiveProxy.id(slot)
+            let rest = liveSourceOrder.filter { $0 != id }
+            liveSourceOrder = address != nil ? [id] + rest : rest
         }
         return true
     }
 
-    /// Ma source changée : en tête de l'ordre à l'ajout (comme sur le site),
+    /// Ma source n changée : en tête de l'ordre à l'ajout (comme sur le site),
     /// retirée quand on l'efface. Rend faux si l'adresse est refusée.
     @discardableResult
-    func setCustomSource(_ raw: String) -> Bool {
+    func setCustomSource(_ raw: String, slot: Int = 1) -> Bool {
+        guard kCustomSourceSlots.contains(slot) else { return false }
+        let i = slot - 1
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let base = trimmed.isEmpty ? nil : customSourceBase(trimmed)
         if !trimmed.isEmpty && base == nil { return false }
-        let was = customSourceBase(customSource)
-        customSource = base ?? ""
+        let was = customSourceBase(customSources[i])
+        customSources[i] = base ?? ""
         if was != base {
-            let rest = liveSourceOrder.filter { $0 != "custom" }
-            liveSourceOrder = base != nil ? ["custom"] + rest : rest
+            let id = customSourceID(slot)
+            let rest = liveSourceOrder.filter { $0 != id }
+            liveSourceOrder = base != nil ? [id] + rest : rest
         }
         return true
     }
@@ -1153,9 +1185,10 @@ final class AppStore: ObservableObject {
         liveActivity       = PlayerActivity.enabled
         // Ordre des sources ; avant lui, une seule source préférée
         // (« liveSource »), mise en tête. Réécrit pour getLive.
-        customSource       = customSourceBase(ud.string(forKey: "cfg_custom_source") ?? "") ?? ""
-        liveProxy          = LiveProxy.normalized(ud.string(forKey: LiveProxy.addressKey) ?? "") ?? ""
-        liveProxyUser      = liveProxy.isEmpty ? "" : (ud.string(forKey: LiveProxy.userKey) ?? "")
+        customSources      = kCustomSourceSlots.map { customSourceBase(ud.string(forKey: customSourceKey($0)) ?? "") ?? "" }
+        let proxies        = LiveProxy.slots.map { LiveProxy.normalized(ud.string(forKey: LiveProxy.addressKey($0)) ?? "") ?? "" }
+        liveProxies        = proxies
+        liveProxyUsers     = LiveProxy.slots.map { proxies[$0 - 1].isEmpty ? "" : (ud.string(forKey: LiveProxy.userKey($0)) ?? "") }
         liveSourceOrder    = liveSourceSteps().filter { $0 != "worker" }
         ud.set(liveSourceOrder, forKey: "liveSourceOrder")
         subAdFree          = ud.object(forKey: "cfg_sub_adfree") as? Bool ?? true

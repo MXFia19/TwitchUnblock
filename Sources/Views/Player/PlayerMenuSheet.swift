@@ -169,7 +169,7 @@ struct PlayerMenuSheet: View {
                                 .frame(width: 24)
                             Text(store.t("live_source")).font(.tCardTitle).foregroundColor(.tText)
                             Spacer()
-                            Text(store.t("src_\(used)")).font(.tMeta).foregroundColor(.tMuted)
+                            Text(store.liveSourceName(used)).font(.tMeta).foregroundColor(.tMuted)
                                 .lineLimit(1)
                         }
                         .padding(.horizontal, TSpace.lg)
@@ -184,7 +184,7 @@ struct PlayerMenuSheet: View {
                                 // nomme ; en choisir une quitte le compte pour
                                 // cette chaîne.
                                 ForEach(store.liveSourceOrder, id: \.self) { id in
-                                    TChip(title: store.t("src_\(id)"), isOn: id == used) {
+                                    TChip(title: store.liveSourceName(id), isOn: id == used) {
                                         onSelectSource(id)
                                     }
                                 }

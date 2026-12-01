@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.75",
+          "buildVersion": "445",
+          "date": "2026-12-01T19:35:31Z",
+          "localizedDescription": "- Announcements can now show \"Report a bug\" and \"Suggest an idea\" buttons that open the report form directly.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-445/TwitchUnblock.ipa",
+          "size": 5046081,
+          "commit": "68b34ea7a927c3037c9171b68a415d4acf4e115f"
+        },
+        {
           "version": "1.7.74",
           "buildVersion": "444",
           "date": "2026-11-30T20:09:33Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-414/TwitchUnblock.ipa",
           "size": 4631456,
           "commit": "1389c9091367cc6fd046c036fcb4824fda12bfd1"
-        },
-        {
-          "version": "1.7.31",
-          "buildVersion": "413",
-          "date": "2026-11-15T14:55:30Z",
-          "localizedDescription": "- VODs with no sound on Twitch: some channels record only an empty audio track in their VODs. A few seconds in, the player now notices it and says so at the top of the video (\"This VOD has no sound on Twitch\"), instead of looking broken.\n- Apple TV: VODs with no sound on Twitch are now announced at the top of the video.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-413/TwitchUnblock.ipa",
-          "size": 4635011,
-          "commit": "4f1e8c11054d3f06874db5b1e47f6408d367dd69"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.74",
-      "versionDate": "2026-11-30T20:09:33Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-444/TwitchUnblock.ipa",
-      "size": 5037204
+      "version": "1.7.75",
+      "versionDate": "2026-12-01T19:35:31Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-445/TwitchUnblock.ipa",
+      "size": 5046081
     }
   ],
   "news": []

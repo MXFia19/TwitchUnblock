@@ -1034,6 +1034,11 @@ iPhone apps.
   to open **My reports**. A report that's done or declined, with the developer
   having the last word, is no longer checked (opening it still looks once);
   answering it brings it back.
+* 📣 **Developer announcements** — a card at the top of Home (published from
+  /stats or Discord, same as on the website and Android), with reactions.
+  It can carry **Report a bug** and **Suggest an idea** buttons, which open
+  the report form on that kind; ready-made templates ask for bug reports and
+  ideas (after an update, for instance).
 * 👥 **Switch account** — sign in with another Twitch account from Settings.
   After logging out, the next sign-in asks which account to use instead of
   quietly reusing the previous one.

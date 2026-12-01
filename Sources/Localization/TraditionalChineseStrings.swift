@@ -276,6 +276,8 @@ let kTraditionalChineseStrings: [String: String] = [
     "web_banner_msg": "若要使用忠誠點數、自動領取寶箱與預測：在 App 內登入一次 twitch.tv。",
     "web_banner_btn": "連線",
     "announcement_open": "開啟",
+    "announcement_bug": "回報問題",
+    "announcement_idea": "提出建議",
     "dont_show_again": "不再顯示",
     "notif_live_title": "{u} 開台了",
     "notif_channels": "通知頻道",

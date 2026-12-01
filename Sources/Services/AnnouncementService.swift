@@ -16,7 +16,21 @@ final class AnnouncementService: ObservableObject {
         let title: String
         let message: String
         let link: URL?
+        /// Boutons vers le formulaire de signalement, choisis dans /stats ou
+        /// /announce (Worker, cleanAnnounceAction) : « bug », « idea », ou
+        /// « feedback » pour les deux.
+        let action: String?
         let until: Date
+
+        /// Types du formulaire ouverts par ces boutons, dans l'ordre.
+        var feedbackKinds: [FeedbackSheet.Kind] {
+            switch action {
+            case "bug":      return [.bug]
+            case "idea":     return [.idea]
+            case "feedback": return [.bug, .idea]
+            default:         return []
+            }
+        }
     }
 
     @Published private(set) var current: Announcement? = nil
@@ -51,6 +65,7 @@ final class AnnouncementService: ObservableObject {
             title: a["title"] as? String ?? "",
             message: a["message"] as? String ?? "",
             link: (a["link"] as? String).flatMap(URL.init(string:)),
+            action: a["action"] as? String,
             until: Date(timeIntervalSince1970: untilMs / 1000))
         let dismissed = UserDefaults.standard.stringArray(forKey: dismissedKey) ?? []
         current = (item.until > Date() && !dismissed.contains(item.id)) ? item : nil
@@ -161,6 +176,17 @@ struct AnnouncementBanner: View {
                         .font(.tSystem(size: 13)).foregroundColor(.tMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // « Signaler un bug », « Proposer une idée » : le formulaire de
+                // signalement sur ce type (MainTabView). Côte à côte s'ils
+                // tiennent, sinon l'un sous l'autre.
+                let kinds = announcement.feedbackKinds
+                if !kinds.isEmpty {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { feedbackButtons(kinds) }
+                        VStack(alignment: .leading, spacing: 8) { feedbackButtons(kinds) }
+                    }
+                    .padding(.top, 2)
+                }
                 if let link = announcement.link {
                     Button { UIApplication.shared.open(link) } label: {
                         HStack(spacing: 4) {
@@ -213,5 +239,29 @@ struct AnnouncementBanner: View {
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
             .stroke(Color.tPrimary.opacity(0.45), lineWidth: 1))
         .transition(.opacity.combined(with: .move(edge: .top)))
+    }
+
+    /// Le premier plein, les autres en contour.
+    @ViewBuilder
+    private func feedbackButtons(_ kinds: [FeedbackSheet.Kind]) -> some View {
+        ForEach(Array(kinds.enumerated()), id: \.element) { n, kind in
+            Button {
+                NotificationCenter.default.post(name: .openFeedbackForm, object: kind.rawValue)
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: kind == .idea ? "lightbulb.fill" : "ladybug.fill")
+                    Text(store.t(kind == .idea ? "announcement_idea" : "announcement_bug"))
+                        .lineLimit(1)
+                }
+                .font(.tSystem(size: 14, weight: .bold))
+                .foregroundColor(n == 0 ? .white : .tPrimary)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(n == 0 ? Color.tPrimary : Color.clear)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(Color.tPrimary, lineWidth: n == 0 ? 0 : 1))
+                .fixedSize()
+            }
+            .buttonStyle(.plain)
+        }
     }
 }

@@ -282,6 +282,8 @@ let kItalianStrings: [String: String] = [
     "web_banner_msg": "Per punti canale, bonus automatici e pronostici: accedi una volta a twitch.tv all’interno dell’app.",
     "web_banner_btn": "Collega",
     "announcement_open": "Apri",
+    "announcement_bug": "Segnala un problema",
+    "announcement_idea": "Proponi un’idea",
     "dont_show_again": "Non mostrare più",
     "notif_live_title": "{u} è in diretta",
     "notif_channels": "Canali con notifiche",

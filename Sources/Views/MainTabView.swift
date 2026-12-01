@@ -120,6 +120,8 @@ struct MainTabView: View {
     /// « Mes signalements », ouvert par la notification d'une réponse.
     @State private var showMyFeedback  = false
     @State private var feedbackContext: String? = nil
+    /// Type où s'ouvre le formulaire : « Idée » depuis le bouton d'une annonce.
+    @State private var feedbackKind: FeedbackSheet.Kind = .bug
     /// Qualité retenue par le lecteur immersif (vide = meilleure disponible).
     @State private var immersiveQuality = ""
     /// Qualités de la VOD en cours refusées par le CDN (vodQualityFailed),
@@ -399,7 +401,7 @@ struct MainTabView: View {
                         safeTop: headerSafeTop,
                         header: AnyView(HeaderView(title: activeTab.label(store),
                                                    onOpenSettings: { showSettings = true },
-                                                   onFeedback: { feedbackContext = nil; showFeedback = true },
+                                                   onFeedback: { feedbackContext = nil; feedbackKind = .bug; showFeedback = true },
                                                    safeTop: headerSafeTop)),
                         content: AnyView(tabContent
                             // Mini-barre et barre du multi-live posées sur le
@@ -513,6 +515,7 @@ struct MainTabView: View {
                                   showSettings = true } },
                 onFeedback: { showPlayerMenu = false
                               feedbackContext = playerFeedbackContext
+                              feedbackKind = .bug
                               DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                                   showFeedback = true } },
                 liveSource: menuLiveSource,
@@ -615,7 +618,7 @@ struct MainTabView: View {
         }
         // Signaler un bug ou proposer une idée (en-tête, menu du lecteur).
         .sheet(isPresented: $showFeedback) {
-            FeedbackSheet(context: feedbackContext)
+            FeedbackSheet(initialKind: feedbackKind, context: feedbackContext)
                 .inAppNoticeHost()
                 .environmentObject(store)
                 .presentationDetents([.large])
@@ -811,6 +814,17 @@ struct MainTabView: View {
         .onReceive(NotificationCenter.default.publisher(for: .openMyFeedback)) { _ in
             guard !showMyFeedback else { return }
             afterClosingPresentations { showMyFeedback = true }
+        }
+        // Bouton d'une annonce (« Signaler un bug », « Proposer une idée ») :
+        // le formulaire, sur ce type.
+        .onReceive(NotificationCenter.default.publisher(for: .openFeedbackForm)) { note in
+            guard !showFeedback else { return }
+            let kind = (note.object as? String).flatMap(FeedbackSheet.Kind.init(rawValue:)) ?? .bug
+            afterClosingPresentations {
+                feedbackContext = nil
+                feedbackKind = kind
+                showFeedback = true
+            }
         }
         .sheet(isPresented: $showMyFeedback) {
             NavigationStack { MyFeedbackList() }

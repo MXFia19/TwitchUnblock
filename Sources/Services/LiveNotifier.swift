@@ -298,4 +298,7 @@ extension Notification.Name {
     static let openLiveChannel = Notification.Name("OpenLiveChannel")
     /// Ouvrir « Mes signalements » (notification d'une réponse).
     static let openMyFeedback = Notification.Name("OpenMyFeedback")
+    /// Formulaire de signalement, sur le type en `object` (« bug », « idea ») :
+    /// boutons d'une annonce (AnnouncementBanner).
+    static let openFeedbackForm = Notification.Name("OpenFeedbackForm")
 }

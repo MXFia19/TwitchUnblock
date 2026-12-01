@@ -248,6 +248,8 @@ let kRussianStrings: [String: String] = [
     "web_banner_msg": "Для баллов канала, автосбора сундуков и прогнозов: один раз войдите на twitch.tv в приложении.",
     "web_banner_btn": "Подключить",
     "announcement_open": "Открыть",
+    "announcement_bug": "Сообщить об ошибке",
+    "announcement_idea": "Предложить идею",
     "dont_show_again": "Больше не показывать",
     "notif_live_title": "{u} в эфире",
     "chapters": "Главы",

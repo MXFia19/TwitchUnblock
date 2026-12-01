@@ -283,6 +283,8 @@ let kJapaneseStrings: [String: String] = [
     "web_banner_msg": "チャンネルポイント、自動で受け取るチェスト、予想のために、アプリ内で twitch.tv に一度サインインしてください。",
     "web_banner_btn": "接続",
     "announcement_open": "開く",
+    "announcement_bug": "不具合を報告",
+    "announcement_idea": "アイデアを送る",
     "dont_show_again": "今後表示しない",
     "notif_live_title": "{u} が配信中",
     "notif_channels": "通知するチャンネル",

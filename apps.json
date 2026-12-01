@@ -212,6 +212,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.75",
+          "buildVersion": "445",
+          "date": "2026-12-01T19:35:31Z",
+          "localizedDescription": "- Announcements can now show \"Report a bug\" and \"Suggest an idea\" buttons that open the report form directly.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-445/TwitchUnblock.ipa",
+          "size": 5046081,
+          "commit": "68b34ea7a927c3037c9171b68a415d4acf4e115f"
+        },
+        {
           "version": "1.7.74",
           "buildVersion": "444",
           "date": "2026-11-30T20:09:33Z",
@@ -291,25 +300,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-436/TwitchUnblock.ipa",
           "size": 4945185,
           "commit": "91618b261e22056264fdb3b3892b805e1d6df163"
-        },
-        {
-          "version": "1.7.65",
-          "buildVersion": "435",
-          "date": "2026-11-29T03:05:52Z",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
-          "size": 4940763,
-          "commit": "1e45da51a00a449b2807ac480494a2c1d897c3b9"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.74",
-      "versionDate": "2026-11-30T20:09:33Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-444/TwitchUnblock.ipa",
-      "size": 5037204
+      "version": "1.7.75",
+      "versionDate": "2026-12-01T19:35:31Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-445/TwitchUnblock.ipa",
+      "size": 5046081
     }
   ],
   "news": []

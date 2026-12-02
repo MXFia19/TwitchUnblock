@@ -7,6 +7,7 @@ struct PlaylistTestLogger {
     func info(_ category: String, _ message: String, _ detail: String? = nil) {}
     func trace(_ category: String, _ message: @autoclosure () -> String, _ detail: @autoclosure () -> String? = nil) {}
     func step(_ category: String, _ message: String, _ detail: String? = nil) {}
+    func mark(_ what: StaticString) {}
 }
 let logger = PlaylistTestLogger()
 

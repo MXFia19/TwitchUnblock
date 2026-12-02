@@ -191,6 +191,14 @@ final class AppLogger: ObservableObject {
         addTrace(category, message, detail)
     }
 
+    /// Repère du fil principal sans ligne au journal, pour le travail
+    /// régulier (minuterie du lecteur, deux fois par seconde) : seulement la
+    /// dernière étape d'un « Fil principal bloqué ». Texte fixe : rien
+    /// d'alloué à chaque appel.
+    func mark(_ what: StaticString) {
+        if Thread.isMainThread { MainThreadWatch.shared.mark(what) }
+    }
+
     private func addTrace(_ category: String, _ message: String, _ detail: String?) {
         let timestamp = Self.stampFormatters[ClockFormat.uses12h()]?.string(from: Date()) ?? ""
         DispatchQueue.main.async {
@@ -470,7 +478,15 @@ enum LogScrub {
 /// les paramètres, où passent jetons et signatures), opération GQL, code,
 /// durée et taille ; ou l'erreur d'iOS.
 enum NetTrace {
+    /// Images (badges, emotes, vignettes) : des dizaines à l'ouverture d'un
+    /// chat, elles noyaient le reste du journal. Comme NetTrace d'Android.
+    private static let imageHosts: Set<String> = ["static-cdn.jtvnw.net", "cdn.7tv.app", "cdn.betterttv.net",
+                                                   "cdn.frankerfacez.com", "clips-media-assets2.twitch.tv"]
+    private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg"]
+
     static func log(_ request: URLRequest, response: URLResponse?, bytes: Int, start: Date, error: Error?) {
+        if let url = request.url, imageHosts.contains(url.host ?? "") || imageExtensions.contains(url.pathExtension.lowercased()) { return }
+        if response?.mimeType?.hasPrefix("image/") == true { return }
         let ms = Int(Date().timeIntervalSince(start) * 1000)
         let method = request.httpMethod ?? "GET"
         let url = request.url
@@ -553,10 +569,20 @@ private final class MainThreadWatch {
     /// au déblocage, avant que le fil principal n'en note d'autres.
     private var blockedStep: String?
 
+    /// Dernier repère fixe (AppLogger.mark), et quand.
+    private var lastMark: (what: StaticString, at: Date)?
+
     /// Fil principal : étape qui commence (changement d'élément du lecteur…).
     func note(_ what: String) {
         lock.lock()
         lastStep = (String(what.prefix(160)), Date())
+        lock.unlock()
+    }
+
+    /// Fil principal : repère fixe du travail régulier (AppLogger.mark).
+    func mark(_ what: StaticString) {
+        lock.lock()
+        lastMark = (what, Date())
         lock.unlock()
     }
     /// Premier plan depuis ; nil hors du premier plan (l'app suspendue en
@@ -611,7 +637,10 @@ private final class MainThreadWatch {
             // Le fil principal est bloqué : aucune étape notée depuis. Celle-ci
             // est donc la dernière avant le blocage (avec son avance sur lui).
             lock.lock()
-            let step = lastStep.map { s in
+            // La plus récente des deux : étape notée ou repère fixe.
+            var latest: (what: String, at: Date)? = lastStep
+            if let m = lastMark, m.at > (latest?.at ?? .distantPast) { latest = ("\(m.what)", m.at) }
+            let step = latest.map { s in
                 "\(s.what) (\(String(format: "%.1f", max(0, start.timeIntervalSince(s.at)))) s avant)"
             }
             blockedStep = step

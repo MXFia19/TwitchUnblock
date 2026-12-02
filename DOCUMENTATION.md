@@ -244,7 +244,15 @@ iPhone apps.
   answer, official Twitch takes over. When the network refuses it outright
   (name not found, connection refused: often a DNS filter — NextDNS,
   AdGuard, Pi-hole… — blocking `sslip.io` with the other « dynamic DNS »
-  names), a notice says so once per launch, with the address to allow. The public proxies (Luminous,
+  names), a notice says so once per launch, with the address to allow.
+  The relay gives every quality the same address (`…/api/proxy?url=…`,
+  no `.m3u8`), and switching quality on it froze the app for about 16 s
+  before iOS restarted its media services (-11819) — never with official
+  Twitch, whose addresses are all different and end in `.m3u8`. So a live
+  playlist address without `.m3u8` (relay, backup Worker, custom sources)
+  now gets a path of its own when it goes to the player
+  (`…/api/proxy/__tu<8 hex>.m3u8?url=…`), removed again before the
+  request (`LivePlaylistRewriter`). The public proxies (Luminous,
   PerfProd, nadeko/TTV.LOL) were removed: they let hundreds of ads a day
   through. An order saved with them goes back to the default one (My source
   and My proxy kept, at the top).
@@ -1104,7 +1112,11 @@ iPhone apps.
   "Main thread blocked" (and "stopped while frozen" at the next launch) now
   also gives the last step the main thread recorded before the freeze, with
   how long before it started: loading a new item, replacing it in the player,
-  `play()`, a quality picked in the menu, a seek…
+  `play()`, a quality picked in the menu, a seek… — and, without adding log
+  lines, each part of the player's half-second timer (seekable window,
+  lock screen, segment time, chat delay, live edge), the ad break watcher
+  and the item's ad metadata (`logger.mark`, a fixed text: nothing
+  allocated).
 * 🔎 **Detailed log** — a switch at the top of the log screen (Apple TV:
   Settings → Recent errors), off by default. While it's on, the app records
   much more, kept apart from the normal log (3,000 lines at most) so it never
@@ -1113,8 +1125,9 @@ iPhone apps.
   what iOS says of each quality it plays (bitrate announced and measured,
   stalls, dropped frames), seeks, PiP and AirPlay, the audio session (output
   changes, interruptions, iOS's media services lost), each live playlist read
-  (segments, ad breaks, size), every network request (method, host and path
-  without its parameters, GraphQL operation, status, time, size), the chat's
+  (segments, ad breaks, size), every network request but images — badges,
+  emotes, thumbnails — (method, host and path without its parameters,
+  GraphQL operation, status, time, size), the chat's
   message rate, memory warnings, device temperature and Low Power Mode. The
   "Detail" filter shows these lines mixed with the others, and sharing or
   exporting the log includes them. A bug report, or a reply in its

@@ -244,17 +244,48 @@ enum LivePlaylistRewriter {
         url.scheme == scheme || url.scheme == bufferedScheme
     }
 
+    /// Adresse dont le chemin ne finit pas par « .m3u8 » (relais de Sofia et
+    /// Worker de secours : `…/api/proxy?url=…` pour toutes les qualités ;
+    /// sources perso) : un morceau `/__tu<empreinte>.m3u8` est ajouté au
+    /// chemin de l'adresse emballée. Chaque qualité a alors un chemin à elle,
+    /// terminé par .m3u8, comme les adresses de Twitch. Le même chemin pour
+    /// toutes, sans extension, faisait geler iOS au changement de qualité :
+    /// services média bloqués 16 s puis redémarrés (-11819), avec le relais
+    /// seulement, jamais avec Twitch officiel (fb_mx68b5n8, essai du 02/12).
+    /// `unwrap` le retire : le relais reçoit l'adresse d'origine.
+    static let marker = "/__tu"
+
     static func wrap(_ link: String, lowLatency: Bool) -> String {
         guard let url = URL(string: link) else { return link }
         let plain = unwrap(url).absoluteString
         guard plain.hasPrefix("https://") else { return link }
-        return (lowLatency ? scheme : bufferedScheme) + "://" + plain.dropFirst(8)
+        // Chemin (avant « ? » ou « # ») sans .m3u8 : morceau propre à
+        // l'adresse entière (paramètres compris), donc à chaque qualité.
+        let end = plain.firstIndex(where: { $0 == "?" || $0 == "#" }) ?? plain.endIndex
+        var path = String(plain[..<end])
+        if !path.lowercased().hasSuffix(".m3u8") {
+            if path.hasSuffix("/") { path.removeLast() }
+            path += "\(marker)\(digest(plain)).m3u8"
+        }
+        return (lowLatency ? scheme : bufferedScheme) + "://" + path.dropFirst(8) + plain[end...]
     }
 
     static func unwrap(_ url: URL) -> URL {
-        guard isWrapped(url), var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
-        parts.scheme = "https"
-        return parts.url ?? url
+        guard isWrapped(url), let s = url.scheme else { return url }
+        var plain = "https://" + url.absoluteString.dropFirst(s.count + 3)
+        if let r = plain.range(of: #"/__tu[0-9a-f]{8}\.m3u8(?=$|[?#])"#, options: .regularExpression) {
+            plain.removeSubrange(r)
+        }
+        return URL(string: plain) ?? url
+    }
+
+    /// Empreinte courte et stable d'une adresse (FNV-1a, 8 chiffres
+    /// hexadécimaux) : la même adresse donne toujours le même chemin.
+    private static func digest(_ text: String) -> String {
+        var hash: UInt32 = 2_166_136_261
+        for byte in text.utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
+        let hex = String(hash, radix: 16)
+        return String(repeating: "0", count: 8 - hex.count) + hex
     }
 
     /// Adresses d'une liste réécrite qui repassent par le chargeur (variantes

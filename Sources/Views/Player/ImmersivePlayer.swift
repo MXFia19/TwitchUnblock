@@ -382,6 +382,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // PiP ne passe pas par setPlaying, le bouton restait sur « lecture ».
         timeControlObs = player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
             DispatchQueue.main.async {
+                logger.mark("LECTEUR · état de lecture (timeControlStatus)")
                 guard let self, self.player.currentItem != nil else { return }
                 logger.trace("LECTEUR", "Lecture : " + (p.timeControlStatus == .playing ? "en cours"
                     : p.timeControlStatus == .paused ? "en pause" : "en attente"),
@@ -649,6 +650,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     }
 
     private func applyPendingSeek(on item: AVPlayerItem) {
+        logger.mark("LECTEUR · élément prêt : départ en attente")
         guard player.currentItem === item else { return }
         if let behind = pendingBehind {
             pendingBehind = nil
@@ -810,8 +812,13 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     }
 
     private func tick(_ t: CMTime) {
+        // Repères (sans ligne au journal) : un « Fil principal bloqué » dit
+        // sur quel appel au lecteur vidéo la minuterie attendait — le gel de
+        // fb_mx68b5n8 commençait juste après « Lecture : en cours ».
+        logger.mark("LECTEUR · minuterie : élément")
         guard let item = player.currentItem else { return }
 
+        logger.mark("LECTEUR · minuterie : fenêtre (plages cherchables, durée)")
         updateWindow(item)
         // Élément remplacé sans nous (repli AirPlay) : la position en attente
         // ne s'y appliquera plus.
@@ -821,17 +828,21 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // temps du chargement, et de faire sauter la barre au début.
         if t.seconds.isFinite, pendingSeek == nil {
             position = t.seconds
+            logger.mark("LECTEUR · minuterie : progression")
             onProgress(position)
         }
+        logger.mark("LECTEUR · minuterie : écran verrouillé")
         refreshNowPlaying()
         // Durée d'une VOD connue après coup : la barre de la Live Activity en a
         // besoin. Celle d'un enregistrement en cours grandit sans cesse : on ne
         // la renvoie que par paliers d'une minute.
         if !isLive, endTime > 0, activityDuration == 0 || abs(endTime - activityDuration) > 60 {
+            logger.mark("LECTEUR · minuterie : Live Activity")
             updateActivity()
         }
 
         // Latence : écart entre l'heure réelle et l'horodatage du segment lu.
+        logger.mark("LECTEUR · minuterie : heure du segment (currentDate)")
         currentDate = item.currentDate()
         let total = isLive ? currentDate.map { Date().timeIntervalSince($0) } : nil
         onLatency(total)
@@ -846,10 +857,15 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // un nil remettait le retard du chat à 0 une ou deux secondes, et les
         // messages passaient devant l'image.
         if !(isLive && endTime == 0) {
+            logger.mark("LECTEUR · minuterie : retard du chat")
             onBehind(isLive && endTime > position
                      ? sync.offset(latency: total, behind: endTime - position) : nil)
         }
-        if isLive { diagnostics?.tick(item: item) }
+        if isLive {
+            logger.mark("LECTEUR · minuterie : diagnostics du direct")
+            diagnostics?.tick(item: item)
+        }
+        logger.mark("LECTEUR · minuterie : vitesse")
 
         // Enregistrement d'un direct en cours lu en accéléré : près de son bord,
         // retour à 1× (rien ne le garantit avant iOS 26.4). La vitesse d'avant
@@ -870,7 +886,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         liveCatchUp()
         checkEffectiveRate()
 
+        logger.mark("LECTEUR · minuterie : tenue du bord (latence)")
         catchUpIfNeeded(item)
+        logger.mark("LECTEUR · minuterie : finie")
     }
 
     /// Tient le bord du direct par des sauts seulement (LiveLatencyController).
@@ -1142,6 +1160,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// vitesse hors cran maintenue par le lecteur ne relance rien. La raison
     /// va au journal (PiP, AirPlay, refus… à départager sur appareil).
     private func rateChanged(_ note: Notification) {
+        logger.mark("LECTEUR · vitesse changée")
         let rate = Double(player.rate)
         let raw = note.userInfo?[AVPlayer.rateDidChangeReasonKey]
         let reason = (raw as? AVPlayer.RateDidChangeReason)?.rawValue ?? (raw as? String) ?? "?"

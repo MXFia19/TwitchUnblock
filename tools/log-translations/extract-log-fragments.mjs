@@ -38,9 +38,9 @@ const sources = new Map(files.map((f) => [f, fs.readFileSync(f, 'utf8')]))
 const ESC = { n: '\n', t: '\t', '"': '"', '\\': '\\', "'": "'", r: '\r', '0': '\0' }
 const LEVELS = new Set(['info', 'success', 'warn', 'error', 'debug'])
 /** Méthodes du journal sans texte à relever. */
-// trace / step : lignes du journal détaillé, écrites pour le développeur et
-// jamais traduites (elles partent telles quelles avec un signalement).
-const NOT_TEXT = new Set(['clear', 'saveNow', 'count', 'sessionStart', 'trace', 'step', 'setDetailed', 'journalForReport'])
+// trace / step / mark : lignes et repères du journal détaillé, écrits pour le
+// développeur et jamais traduits (ils partent tels quels avec un signalement).
+const NOT_TEXT = new Set(['clear', 'saveNow', 'count', 'sessionStart', 'trace', 'step', 'mark', 'setDetailed', 'journalForReport'])
 /** Jamais des variables à suivre : mots-clés, et noms de données (pseudo,
  *  adresse…) qui ne reçoivent pas de texte du journal, mais sont affectés
  *  partout (leur suivi ramenait des textes sans rapport). */

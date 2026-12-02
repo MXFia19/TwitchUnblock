@@ -1,5 +1,12 @@
 import Foundation
 
+// Logger.swift de l'app (absent ici) : appels réseau notés au journal
+// détaillé, identiques à data(for:) / data(from:) pour ces essais.
+extension URLSession {
+    func tracedData(for request: URLRequest) async throws -> (Data, URLResponse) { try await data(for: request) }
+    func tracedData(from url: URL) async throws -> (Data, URLResponse) { try await data(from: url) }
+}
+
 // Sonde « VOD sans son chez Twitch » (Sources/Services/VodSilence.swift),
 // sans réseau : segments TS et fMP4 fabriqués ici, comme dans
 // tools/silence-check.mjs du site. Lancer : sh tools/test-vod-silence.sh.

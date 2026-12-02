@@ -10,6 +10,9 @@ struct PlaylistTestLogger {
 }
 let logger = PlaylistTestLogger()
 
+// Constants.swift: live source name for /stats (used by AdBreakMonitor since 44f20e5).
+func statsLiveSource(_ id: String) -> String { id }
+
 // Logger.swift: network calls written to the detailed log.
 extension URLSession {
     func tracedData(for request: URLRequest) async throws -> (Data, URLResponse) { try await data(for: request) }

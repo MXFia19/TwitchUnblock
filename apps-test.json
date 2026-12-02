@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.81",
+          "buildVersion": "452",
+          "date": "2026-12-02T18:42:03Z",
+          "localizedDescription": "- Coming back from Picture in Picture no longer makes the screen flicker: the chat stays connected meanwhile, like in fullscreen.\n- Recent VODs with muted parts no longer freeze the app when they start or change quality.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-452/TwitchUnblock.ipa",
+          "size": 5097066,
+          "commit": "4bdb09d895846c76618db79d47810425d22eda34"
+        },
+        {
           "version": "1.7.80",
           "buildVersion": "451",
           "date": "2026-12-02T18:32:36Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-421/TwitchUnblock.ipa",
           "size": 4840121,
           "commit": "277fe0ab7586ecd102a9bdac8ed11f60fb636f48"
-        },
-        {
-          "version": "1.7.48",
-          "buildVersion": "420",
-          "date": "2026-11-21T08:39:01Z",
-          "localizedDescription": "- When the server gets close to its daily limit, the app pauses the usage count, announcements and polls until midnight UTC, so live streams and VODs keep working.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-420/TwitchUnblock.ipa",
-          "size": 4840107,
-          "commit": "0a45b0112b0d63b88b661aaa4598bcaa120cf308"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.80",
-      "versionDate": "2026-12-02T18:32:36Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
-      "size": 5096815
+      "version": "1.7.81",
+      "versionDate": "2026-12-02T18:42:03Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-452/TwitchUnblock.ipa",
+      "size": 5097066
     }
   ],
   "news": []

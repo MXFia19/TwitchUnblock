@@ -25,10 +25,12 @@ targets:
       # Type de la Live Activity, compilé aussi dans l'extension.
       - path: Shared
 
-    # Extension des Live Activities, copiée dans l'app (PlugIns).
+    # Extension des Live Activities, copiée dans l'app (PlugIns). Pas dans la
+    # version Mac (Mac Catalyst, à l'essai) : les Live Activities n'y existent pas.
     dependencies:
       - target: TwitchUnblockWidgets
         codeSign: false
+        platformFilter: iOS
 
     # Pas de bloc `info:` : xcodegen réécrirait Info.plist avec un fichier
     # minimal et ferait disparaître nos clés (tâche d'arrière-plan des
@@ -49,6 +51,9 @@ targets:
         # ActivityKit n'existe qu'à partir d'iOS 16.1 : lien faible, sinon
         # l'app ne se lancerait plus du tout sur iOS 16.0.
         OTHER_LDFLAGS: "$(inherited) -weak_framework ActivityKit"
+        # Version Mac (Mac Catalyst), à l'essai : construite à part par
+        # build-mac.yml. Sans effet sur l'app iPhone, construite pour iOS seul.
+        SUPPORTS_MACCATALYST: YES
 
   # App Apple TV (premier jet, branche de test) : même récupération des
   # lives et des VODs que l'iPhone (fichiers partagés ci-dessous, sans

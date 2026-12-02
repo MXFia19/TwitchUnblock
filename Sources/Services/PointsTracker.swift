@@ -77,16 +77,32 @@ final class PointsTracker: ObservableObject {
         sessions[k]?.minutes += 1
     }
 
-    /// Hausse du solde : comptée, moins un gain de prédiction attendu.
+    /// Dernière hausse comptée par chaîne : un gain de prédiction annoncé
+    /// juste après en est retiré (expectPayout).
+    private var lastGain: [String: (points: Int, at: Date)] = [:]
+
+    /// Hausse du solde : comptée, moins un gain de prédiction attendu. Seul
+    /// le montant couvert est retiré ; le reste attend la hausse suivante
+    /// (avant : la première hausse venue effaçait tout le gain attendu).
     func addGain(_ delta: Int, _ login: String) {
         let k = login.lowercased()
         guard delta > 0 else { return }
         var gain = delta
         if let p = payouts[k] {
-            payouts[k] = nil
-            if p.until > Date() { gain = max(0, delta - p.points) }
+            if p.until > Date() {
+                let covered = min(delta, p.points)
+                gain = delta - covered
+                if p.points > covered {
+                    payouts[k] = (p.points - covered, p.until)
+                } else {
+                    payouts[k] = nil
+                }
+            } else {
+                payouts[k] = nil
+            }
         }
         guard gain > 0 else { return }
+        lastGain[k] = (gain, Date())
         update(k) { $0.points += gain }
         sessions[k]?.points += gain
     }
@@ -100,6 +116,14 @@ final class PointsTracker: ObservableObject {
     func expectPayout(_ points: Int, _ login: String) {
         let k = login.lowercased()
         guard points > 0, !k.isEmpty else { return }
+        // Solde relu avant l'annonce du résultat : le gain est déjà dans la
+        // dernière hausse (moins de 30 s avant), il en est retiré après coup.
+        if let r = lastGain[k], Date().timeIntervalSince(r.at) < 30, r.points >= points {
+            lastGain[k] = nil
+            update(k) { $0.points = max(0, $0.points - points) }
+            if let s = sessions[k] { sessions[k]?.points = max(0, s.points - points) }
+            return
+        }
         payouts[k] = (points, Date().addingTimeInterval(180))
     }
 

@@ -114,10 +114,17 @@ final class TVChatModel: ObservableObject {
         for attempt in 0 ..< 3 {
             let found = await TVThirdPartyEmotes.shared.emotes(channelId: channelId, login: login)
             guard emotesFor == channelId else { return }
-            if !found.isEmpty || attempt == 2 { thirdParty = found; return }
+            thirdParty = found
+            // Partie de la chaîne lue (même vide) : fini. Sinon (réseau), nouvel
+            // essai — les globales seules restaient pour toute la séance.
+            if await TVThirdPartyEmotes.shared.knows(channelId: channelId) { return }
+            if attempt == 2 { break }
             try? await Task.sleep(nanoseconds: UInt64(30 * (attempt + 1)) * 1_000_000_000)
             guard emotesFor == channelId else { return }
         }
+        // Toujours rien de la chaîne : relue à la prochaine connexion du chat
+        // (emotesFor la bloquait pour toute la séance).
+        if emotesFor == channelId { emotesFor = nil }
     }
 
     // MARK: Direct
@@ -452,11 +459,19 @@ actor TVThirdPartyEmotes {
     private var global: [String: String]?
     private var channels: [String: [String: String]] = [:]
 
+    /// Liste de la chaîne lue (même vide) ; false : pas encore, ou réseau.
+    func knows(channelId: String) -> Bool { channels[channelId] != nil }
+
     /// Seules les réussites sont gardées : un premier chargement raté (vide)
     /// passait pour la liste de la chaîne jusqu'à la fermeture de l'app.
     func emotes(channelId: String, login: String) async -> [String: String] {
         if global?.isEmpty ?? true { global = await Self.globals() }
-        if channels[channelId]?.isEmpty ?? true { channels[channelId] = await Self.channel(id: channelId, login: login) }
+        // Gardée même vide (chaîne sans emotes tierces : ses trois requêtes
+        // repartaient à chaque ouverture du chat) ; sans aucune réponse
+        // (réseau), redemandée la prochaine fois.
+        if channels[channelId] == nil, let list = await Self.channel(id: channelId, login: login) {
+            channels[channelId] = list
+        }
         return (global ?? [:]).merging(channels[channelId] ?? [:]) { _, channel in channel }
     }
 
@@ -471,16 +486,20 @@ actor TVThirdPartyEmotes {
         return out
     }
 
-    private static func channel(id: String, login: String) async -> [String: String] {
+    /// nil : aucun service n'a répondu (réseau). Une réponse sans emotes
+    /// (404 en JSON) compte : la liste vide est gardée.
+    private static func channel(id: String, login: String) async -> [String: String]? {
         async let bttv = json("https://api.betterttv.net/3/cached/users/twitch/\(id)")
         async let ffz = json("https://api.frankerfacez.com/v1/room/\(login)")
         async let stv = json("https://7tv.io/v3/users/twitch/\(id)")
+        let (rb, rf, rs) = await (bttv, ffz, stv)
+        guard rb != nil || rf != nil || rs != nil else { return nil }
         var out: [String: String] = [:]
-        if let b = await bttv as? [String: Any] {
+        if let b = rb as? [String: Any] {
             for key in ["channelEmotes", "sharedEmotes"] { (b[key] as? [[String: Any]] ?? []).forEach { add(bttv: $0, to: &out) } }
         }
-        addFFZ(sets: (await ffz as? [String: Any])?["sets"] as? [String: Any], to: &out)
-        let set = (await stv as? [String: Any])?["emote_set"] as? [String: Any]
+        addFFZ(sets: (rf as? [String: Any])?["sets"] as? [String: Any], to: &out)
+        let set = (rs as? [String: Any])?["emote_set"] as? [String: Any]
         (set?["emotes"] as? [[String: Any]] ?? []).forEach { add(stv: $0, to: &out) }
         return out
     }

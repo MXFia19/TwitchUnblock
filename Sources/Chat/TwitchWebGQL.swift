@@ -39,14 +39,23 @@ final class TwitchWebGQL: NSObject, WKNavigationDelegate {
     /// Une seule génération à la fois : un second appelant (points, drops,
     /// suivre, pari) attend la même au lieu de recevoir nil — le coffre, le
     /// pari ou le suivi échouaient pendant les 5 à 20 s de la première.
-    func mintIntegrity(token: String) async -> Integrity? {
+    /// `force` : geste de l'utilisateur (pari, suivi, rachat), toujours
+    /// essayé. Sans lui (drops), pas de nouvelle génération pendant 2 min
+    /// après un échec pour la même session : Twitch qui refuse
+    /// l'environnement faisait relancer une page cachée de 15 s à chaque essai.
+    func mintIntegrity(token: String, force: Bool = false) async -> Integrity? {
         if let running = minting { return await running.value }
+        if !force, failedFor == token, let at = failedAt, Date().timeIntervalSince(at) < 120 { return nil }
         let task = Task { await self.mintNow(token: token) }
         minting = task
         let result = await task.value
         minting = nil
+        if result == nil { failedAt = Date(); failedFor = token } else { failedFor = nil }
         return result
     }
+    /// Dernier échec de génération, et pour quelle session web.
+    private var failedAt: Date?
+    private var failedFor: String?
 
     private func mintNow(token: String) async -> Integrity? {
         defer { teardown() }

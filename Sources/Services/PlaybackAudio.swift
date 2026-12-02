@@ -52,6 +52,23 @@ final class PlaybackAudio {
         } catch {
             logger.warn("LECTEUR", "Session audio : catégorie refusée", error.localizedDescription)
         }
+        // Services média d'iOS redémarrés (leur processus a planté) : la
+        // session audio repart de zéro, réglages perdus, et la lecture en
+        // cours s'arrête (« Cannot Complete Action », AVFoundation -11819).
+        // Catégorie reposée et session réactivée si un lecteur la tient :
+        // sans ça, la lecture suivante pouvait rester muette ou échouer.
+        NotificationCenter.default.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification,
+                                               object: nil, queue: nil) { _ in
+            shared.mediaServicesReset()
+        }
+    }
+
+    private func mediaServicesReset() {
+        queue.async { [self] in
+            logger.warn("LECTEUR", "Services média d'iOS redémarrés", "session audio reconfigurée")
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            if !owners.isEmpty { try? AVAudioSession.sharedInstance().setActive(true) }
+        }
     }
 
     /// Un lecteur s'ouvre : le son passe à l'app (celui des autres apps
@@ -214,6 +231,19 @@ final class PlaybackInterruptions {
     private var systemPausedAt: Date?
     /// La lecture tournait au début de l'interruption : reprise due.
     private(set) var isPending = false
+    /// Interruption commencée et pas encore finie (appel en cours).
+    private var interruptionOngoing = false
+    /// Pauses faites par le code (tuile du multi-live qui se relance), par
+    /// lecteur : pas une pause voulue, la reprise prévue pour toutes les
+    /// tuiles reste.
+    private static var codePauses: [ObjectIdentifier: Date] = [:]
+
+    /// Pause du code, à ne pas prendre pour un geste de l'utilisateur.
+    static func codePause(_ player: AVPlayer) {
+        codePauses = codePauses.filter { abs($0.value.timeIntervalSinceNow) < 10 }
+        codePauses[ObjectIdentifier(player)] = Date()
+        player.pause()
+    }
     private var activeCheck: DispatchWorkItem?
     #if os(iOS)
     /// Appels en cours : téléphone, FaceTime, apps d'appel passant par CallKit.
@@ -265,6 +295,7 @@ final class PlaybackInterruptions {
         switch type {
         case .began:
             interruptedAt = Date()
+            interruptionOngoing = true
             // Encore en lecture, ou pause d'iOS déjà vue : elle tournait.
             let playing = players.contains { $0.currentItem != nil && $0.timeControlStatus != .paused }
                 || systemPausedAt.map { abs($0.timeIntervalSinceNow) < 3 } == true
@@ -272,6 +303,7 @@ final class PlaybackInterruptions {
             logger.info("LECTEUR", "Interruption du son : début (\(name))",
                         isPending ? "lecture en cours : reprise prévue" : "lecture déjà en pause : pas de reprise")
         case .ended:
+            interruptionOngoing = false
             let options = AVAudioSession.InterruptionOptions(
                 rawValue: (info[AVAudioSessionInterruptionOptionKey] as? UInt) ?? 0)
             let shouldResume = options.contains(.shouldResume)
@@ -301,8 +333,18 @@ final class PlaybackInterruptions {
     /// l'utilisateur qui décide. Une pause arrivée avec le début de
     /// l'interruption est celle d'iOS, quelle que soit sa raison.
     private func rateChanged(_ note: Notification) {
-        guard let player = note.object as? AVPlayer, player.rate == 0,
+        guard let player = note.object as? AVPlayer,
               players.contains(where: { $0 === player }) else { return }
+        if player.rate > 0 {
+            // Relancée à la main après l'interruption : plus rien à reprendre
+            // une fois que tout rejoue (une tuile relancée seule ne compte
+            // pas). La reprise restait prévue, et repartait ensuite.
+            if isPending, !interruptionOngoing,
+               players.allSatisfy({ $0.currentItem == nil || $0.rate > 0 }) {
+                settle()
+            }
+            return
+        }
         let reason = Self.reason(note)
         let justInterrupted = interruptedAt.map { abs($0.timeIntervalSinceNow) < 3 } == true
         if reason == AVPlayer.RateDidChangeReason.audioSessionInterrupted {
@@ -312,6 +354,7 @@ final class PlaybackInterruptions {
                 logger.info("LECTEUR", "Interruption du son (\(name))", "lecture coupée par iOS : reprise prévue")
             }
         } else if reason == AVPlayer.RateDidChangeReason.setRateCalled, isPending, !justInterrupted {
+            if let at = Self.codePauses[ObjectIdentifier(player)], abs(at.timeIntervalSinceNow) < 2 { return }
             settle()
         }
     }

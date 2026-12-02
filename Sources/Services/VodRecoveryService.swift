@@ -58,13 +58,17 @@ final class VodRecoveryService: ObservableObject {
         }
 
         let iso = ISO8601DateFormatter()
+        // Avec fractions de seconde (« …:12.345Z ») : écartées en silence par
+        // le premier formateur.
+        let isoFrac = ISO8601DateFormatter()
+        isoFrac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         var out: [RecoverableStream] = []
         for item in arr {
             guard let m = item["Metadata"] as? [String: Any] else { continue }
             let sid = (m["StreamID"] as? String) ?? (m["StreamID"] as? NSNumber)?.stringValue
             guard let streamID = sid, !streamID.isEmpty,
                   let startStr = m["StartTime"] as? String,
-                  let start = iso.date(from: startStr) else { continue }
+                  let start = iso.date(from: startStr) ?? isoFrac.date(from: startStr) else { continue }
             // { "Float64": 48056.9, "Valid": true } ; Valid à false tant que
             // la diffusion est en cours.
             let hls = m["HlsDurationSeconds"] as? [String: Any]
@@ -80,6 +84,8 @@ final class VodRecoveryService: ObservableObject {
                 duration: duration))
         }
         streams = out
+        // Des diffusions, mais aucune lisible : un échec, pas « aucune ».
+        if out.isEmpty, !arr.isEmpty { failed = true }
         logger.info("RECOVER", "\(out.count) diffusions récupérables listées", login)
     }
 

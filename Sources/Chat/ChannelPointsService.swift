@@ -46,6 +46,8 @@ final class ChannelPointsService: ObservableObject {
     private var viewerId    = ""
     private var spadeURL:    String? = nil
     private var broadcastId: String? = nil
+    /// Dernière lecture du broadcast_id (sendMinuteWatched le relit).
+    private var broadcastIdAt = Date.distantPast
     private var watchTimer:  Timer? = nil
     private let watchPollInterval: TimeInterval = 60
     /// Réclame automatiquement les coffres bonus dès qu'ils apparaissent.
@@ -138,9 +140,14 @@ final class ChannelPointsService: ObservableObject {
         isLoading = false
         // Coffre déjà là à l'ouverture du direct : les sondages l'ignoraient
         // (il était déjà « en attente ») et il n'était jamais réclamé seul.
+        // À part : attendu ici, il retardait de plusieurs secondes ce que
+        // l'appelant lance après le chargement (épinglé, drops, suivi, événements).
         if autoClaim, pendingClaimId != nil {
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            await claimBonus()
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                guard let self, gen == self.presenceGeneration else { return }
+                await self.claimBonus()
+            }
         }
     }
 
@@ -160,6 +167,9 @@ final class ChannelPointsService: ObservableObject {
     /// Incrémenté à l'arrêt : une mise en route de la présence encore en
     /// cours (requêtes) n'arme pas sa minuterie pour une chaîne quittée.
     private var presenceGeneration = 0
+    /// Dernière mutation sans jeton d'intégrité (nativeMutation) : son échec
+    /// n'est pas une erreur réseau.
+    private var integrityFailed = false
 
     func stopPolling() {
         presenceGeneration &+= 1
@@ -246,6 +256,7 @@ final class ChannelPointsService: ObservableObject {
             async let spade = resolveSpadeURL()
             if viewerId.isEmpty { viewerId = (await fetchViewerId()) ?? "" }
             broadcastId = await bid
+            broadcastIdAt = Date()
             spadeURL    = await spade
 
             guard let bcast = broadcastId, let url = spadeURL, !viewerId.isEmpty, !url.isEmpty else {
@@ -276,7 +287,17 @@ final class ChannelPointsService: ObservableObject {
     /// requête n'aboutissait jamais, aucune minute n'était créditée. Elle
     /// passe alors par le Worker (/api/spade), qui la transmet à Twitch.
     private func sendMinuteWatched() async {
-        guard !sendingMinute, let spade = spadeURL, let bcast = broadcastId,
+        guard !sendingMinute else { return }
+        sendingMinute = true
+        defer { sendingMinute = false }
+        // broadcast_id relu toutes les 10 min (et après une minute refusée) :
+        // un direct coupé puis relancé, chat resté ouvert, en a un nouveau, et
+        // les minutes partaient avec l'ancien (ni points ni coffres).
+        if Date().timeIntervalSince(broadcastIdAt) > 600 {
+            broadcastIdAt = Date()
+            if let fresh = await fetchBroadcastId() { broadcastId = fresh }
+        }
+        guard let spade = spadeURL, let bcast = broadcastId,
               let uid = Int(viewerId), let url = URL(string: spade) else { return }
         let payload: [[String: Any]] = [[
             "event": "minute-watched",
@@ -291,15 +312,22 @@ final class ChannelPointsService: ObservableObject {
         ]]
         guard let data = try? JSONSerialization.data(withJSONObject: payload) else { return }
         let login = channelLogin
-        sendingMinute = true
-        defer { sendingMinute = false }
         // Rien n'est passé (ni en direct, ni par un Worker) : déjà au journal.
         guard let sent = await sendSpade(url, data.base64EncodedString()) else { return }
         logger.debug("POINTS/WATCH", "minute-watched envoyé",
                      "HTTP \(sent.status)" + (sent.relayed ? " · par le Worker" : ""))
         // Minute que Twitch compte pour les points (Réglages → Points de chaîne),
         // qu'elle soit partie en direct ou par le Worker.
-        if (200..<300).contains(sent.status) { PointsTracker.shared.addMinute(login) }
+        if (200..<300).contains(sent.status) {
+            PointsTracker.shared.addMinute(login)
+        } else {
+            // Partie, mais refusée : elle ne compte pas. Notée une fois par
+            // code ; elle ne restait qu'au niveau « debug », absent des signalements.
+            noteSpadeOnce("http \(sent.status)", "Minute refusée par Twitch",
+                          "HTTP \(sent.status)" + (sent.relayed ? " · par le Worker" : ""))
+            // Peut-être un direct relancé : broadcast_id relu à la prochaine minute.
+            broadcastIdAt = .distantPast
+        }
     }
 
     // MARK: – Envoi au spade : en direct, ou par le Worker
@@ -312,6 +340,9 @@ final class ChannelPointsService: ObservableObject {
     private static var spadeViaWorker = false
     private static var spadeNextDirectTry = Date.distantPast
     private static let spadeDirectRetry: TimeInterval = 15 * 60
+    /// Adresse refusée par l'appareil lui-même (voir sendSpade) : l'envoi
+    /// direct n'est retenté qu'au bout de 6 h.
+    private static let spadeBlockedRetry: TimeInterval = 6 * 3600
     private static var spadeWorkerNoted = false
     /// Erreurs déjà notées au journal : une fois chacune par séance, plus à
     /// chaque minute.
@@ -334,12 +365,38 @@ final class ChannelPointsService: ObservableObject {
             return (code, false)
         } catch {
             Self.spadeDirectFailures += 1
-            if Self.spadeViaWorker { Self.spadeNextDirectTry = Date().addingTimeInterval(Self.spadeDirectRetry) }
-            let urlCode = (error as? URLError).map { " (URLError \($0.code.rawValue))" } ?? ""
-            noteSpadeOnce("direct" + urlCode + error.localizedDescription, "minute-watched échoué",
-                          error.localizedDescription + urlCode + " · hôte: \(url.host ?? "?")")
-            // Le Worker vient déjà d'échouer pour cette minute.
-            guard directFirst, let code = await relaySpade(url, b64) else { return nil }
+            let urlError = error as? URLError
+            let urlCode = urlError.map { " (URLError \($0.code.rawValue))" } ?? ""
+            let detail = error.localizedDescription + urlCode + " · hôte: \(url.host ?? "?")"
+            // Adresse refusée par l'appareil lui-même : « bad URL » d'iOS 27.0
+            // pour https://spade.twitch.tv/track, pourtant valide (trois
+            // appareils sous 27.0 et 27.0.1, novembre 2026) ; hôte introuvable
+            // derrière un DNS filtrant. Rien ne changera pendant la séance.
+            let blocked = urlError.map { [URLError.Code.badURL, .cannotFindHost, .dnsLookupFailed].contains($0.code) } ?? false
+            if Self.spadeViaWorker {
+                Self.spadeNextDirectTry = Date().addingTimeInterval(blocked ? Self.spadeBlockedRetry
+                                                                            : Self.spadeDirectRetry)
+            }
+            // Le Worker vient déjà d'échouer pour cette minute : elle est perdue.
+            guard directFirst, let code = await relaySpade(url, b64) else {
+                noteSpadeOnce("direct" + urlCode + error.localizedDescription, "minute-watched échoué", detail)
+                return nil
+            }
+            // Partie par le Worker : rien de perdu, une simple information.
+            // Avant, l'échec direct était noté comme une erreur même quand le
+            // Worker transmettait la minute, et paraissait dans les signalements.
+            if blocked {
+                Self.spadeViaWorker = true
+                Self.spadeNextDirectTry = Date().addingTimeInterval(Self.spadeBlockedRetry)
+                if !Self.spadeWorkerNoted {
+                    Self.spadeWorkerNoted = true
+                    logger.info("POINTS/WATCH", "Minutes envoyées par le Worker",
+                                "adresse refusée sur l'appareil — " + detail + " · nouvel essai direct dans 6 h")
+                }
+                return (code, true)
+            }
+            noteSpadeOnce("relayed" + urlCode + error.localizedDescription,
+                          "Envoi direct échoué : minute passée par le Worker", detail, warn: false)
             if Self.spadeDirectFailures >= 2, !Self.spadeViaWorker {
                 Self.spadeViaWorker = true
                 Self.spadeNextDirectTry = Date().addingTimeInterval(Self.spadeDirectRetry)
@@ -415,10 +472,11 @@ final class ChannelPointsService: ObservableObject {
         return nil
     }
 
-    /// Note au journal une fois par erreur distincte et par séance.
-    private func noteSpadeOnce(_ key: String, _ message: String, _ detail: String) {
+    /// Note au journal une fois par erreur distincte et par séance ; `warn`
+    /// faux : une information (rien de perdu), absente des signalements.
+    private func noteSpadeOnce(_ key: String, _ message: String, _ detail: String, warn: Bool = true) {
         guard Self.spadeLogged.insert(key).inserted else { return }
-        logger.warn("POINTS/WATCH", message, detail)
+        if warn { logger.warn("POINTS/WATCH", message, detail) } else { logger.info("POINTS/WATCH", message, detail) }
     }
 
     /// Récupère l'ID du viewer connecté via le token web.
@@ -565,7 +623,12 @@ final class ChannelPointsService: ObservableObject {
         guard let json   = await nativeMutation(body: ["query": mutation], tag: "redeem"),
               let data   = json["data"]                              as? [String: Any],
               let result = data["redeemCommunityPointsCustomReward"] as? [String: Any]
-        else { logger.error("POINTS", "Rachat réseau échoué", nil); errorMsg = t("points_network_error"); return false }
+        else {
+            logger.error("POINTS", "Rachat réseau échoué", nil)
+            // Jeton d'intégrité pas fabriqué : on le dit, plutôt qu'« Erreur réseau ».
+            errorMsg = t(integrityFailed ? "points_integrity_error" : "points_network_error")
+            return false
+        }
 
         if let err = result["error"] as? [String: Any], let code = err["code"] as? String {
             logger.warn("POINTS", "Rachat refusé", "\(code)")
@@ -648,9 +711,12 @@ final class ChannelPointsService: ObservableObject {
             return nil
         }
         guard let pts = selfObj["communityPoints"] as? [String: Any] else {
+            // Solde inconnu, pas 0 : pris pour 0, les récompenses passaient
+            // pour « Insuff. », puis tout le solde comptait comme un gain au
+            // relevé suivant.
             logger.info("POINTS", "communityPoints null — premier visionnage ou token incompatible",
-                        "balance = 0")
-            return (0, nil)
+                        "solde inconnu")
+            return nil
         }
         let bal     = pts["balance"] as? Int ?? 0
         let claimId = (pts["availableClaim"] as? [String: Any])?["id"] as? String
@@ -727,7 +793,7 @@ final class ChannelPointsService: ObservableObject {
             return true
         }
         logger.info("POINTS", "Renouvellement du token integrity…", "WebView éphémère ~quelques s")
-        guard let mint = await TwitchWebGQL.shared.mintIntegrity(token: token) else {
+        guard let mint = await TwitchWebGQL.shared.mintIntegrity(token: token, force: true) else {
             logger.warn("POINTS", "Token integrity indisponible", "claim/redeem impossible pour l'instant")
             return false
         }
@@ -742,7 +808,8 @@ final class ChannelPointsService: ObservableObject {
     /// `body` = l'objet JSON GQL (persisted query en tableau, ou {query: ...}).
     /// Jeton refusé : régénéré et requête renvoyée une fois (même transaction).
     private func nativeMutation(body: Any, tag: String, retried: Bool = false) async -> [String: Any]? {
-        guard await validIntegrity(), let it = integrityTok else { return nil }
+        guard await validIntegrity(), let it = integrityTok else { integrityFailed = true; return nil }
+        integrityFailed = false
         guard let url = URL(string: "https://gql.twitch.tv/gql") else { return nil }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"

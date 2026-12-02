@@ -81,12 +81,16 @@ struct TVMultiLiveMenuItems: View {
             }
         }
         // Déjà au moins une autre chaîne : l'ouvrir d'ici, avec celle-ci.
+        // Liste pleine sans elle : elle n'y entre pas, le bouton ouvre
+        // seulement le multi-live (il promettait de la regarder).
         if !multi.entries.isEmpty, !(multi.entries.count == 1 && multi.contains(login)) {
+            let joins = multi.contains(login) || !multi.isFull
             Button {
-                if !multi.contains(login) { multi.add(login, name: name) }
+                if !multi.contains(login), !multi.isFull { multi.add(login, name: name) }
                 TVMultiRoute.shared.openSoon()
             } label: {
-                Label(session.t("multi_watch") + " · " + session.t("multi_title"), systemImage: "play.rectangle")
+                Label(joins ? session.t("multi_watch") + " · " + session.t("multi_title") : session.t("multi_title"),
+                      systemImage: "play.rectangle")
             }
         }
     }

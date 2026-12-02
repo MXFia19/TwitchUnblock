@@ -20,12 +20,23 @@ struct BotCommandSet: Identifiable {
 }
 
 enum BotCommandsAPI {
-    private static func json(_ url: String, headers: [String: String] = [:]) async -> Any? {
+    /// Un service n'a pas répondu (réseau, 429, 5xx) pendant la lecture : à
+    /// ne pas prendre pour « aucune commande ». Partagé par les quatre.
+    final class Failures: @unchecked Sendable {
+        private let lock = NSLock()
+        private var failed = false
+        var any: Bool { lock.lock(); defer { lock.unlock() }; return failed }
+        func mark() { lock.lock(); failed = true; lock.unlock() }
+    }
+
+    private static func json(_ f: Failures, _ url: String, headers: [String: String] = [:]) async -> Any? {
         guard let u = URL(string: url) else { return nil }
         var req = URLRequest(url: u, timeoutInterval: 10)
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { f.mark(); return nil }
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        // 404 et autres refus : la chaîne n'utilise pas ce bot.
+        guard code == 200 else { if code == 429 || code >= 500 { f.mark() }; return nil }
         return try? JSONSerialization.jsonObject(with: data)
     }
 
@@ -34,10 +45,10 @@ enum BotCommandsAPI {
         return n.hasPrefix("!") ? n : "!" + n
     }
 
-    static func nightbot(_ ch: String) async -> BotCommandSet? {
-        guard let c = await json("https://api.nightbot.tv/1/channels/t/\(ch)") as? [String: Any],
+    static func nightbot(_ ch: String, _ f: Failures) async -> BotCommandSet? {
+        guard let c = await json(f, "https://api.nightbot.tv/1/channels/t/\(ch)") as? [String: Any],
               let id = (c["channel"] as? [String: Any])?["_id"] as? String,
-              let r = await json("https://api.nightbot.tv/1/commands", headers: ["Nightbot-Channel": id]) as? [String: Any],
+              let r = await json(f, "https://api.nightbot.tv/1/commands", headers: ["Nightbot-Channel": id]) as? [String: Any],
               let list = r["commands"] as? [[String: Any]] else { return nil }
         let cmds = list.compactMap { d -> BotCommand? in
             guard let n = d["name"] as? String else { return nil }
@@ -46,10 +57,10 @@ enum BotCommandsAPI {
         return cmds.isEmpty ? nil : BotCommandSet(bot: "Nightbot", icon: "https://static-cdn.jtvnw.net/jtv_user_pictures/nightbot-profile_image-2345338c09b4d468-50x50.png", commands: cmds)
     }
 
-    static func streamElements(_ ch: String) async -> BotCommandSet? {
-        guard let c = await json("https://api.streamelements.com/kappa/v2/channels/\(ch)") as? [String: Any],
+    static func streamElements(_ ch: String, _ f: Failures) async -> BotCommandSet? {
+        guard let c = await json(f, "https://api.streamelements.com/kappa/v2/channels/\(ch)") as? [String: Any],
               let id = c["_id"] as? String,
-              let list = await json("https://api.streamelements.com/kappa/v2/bot/commands/\(id)/public") as? [[String: Any]] else { return nil }
+              let list = await json(f, "https://api.streamelements.com/kappa/v2/bot/commands/\(id)/public") as? [[String: Any]] else { return nil }
         let cmds = list.compactMap { d -> BotCommand? in
             guard let n = d["command"] as? String,
                   d["enabled"] as? Bool != false, d["hidden"] as? Bool != true else { return nil }
@@ -58,10 +69,10 @@ enum BotCommandsAPI {
         return cmds.isEmpty ? nil : BotCommandSet(bot: "StreamElements", icon: "https://static-cdn.jtvnw.net/jtv_user_pictures/streamelements-profile_image-a89b9d61499d365f-50x50.png", commands: cmds)
     }
 
-    static func fossabot(_ ch: String) async -> BotCommandSet? {
-        guard let c = await json("https://api.fossabot.com/v2/cached/channels/by-slug/\(ch)") as? [String: Any],
+    static func fossabot(_ ch: String, _ f: Failures) async -> BotCommandSet? {
+        guard let c = await json(f, "https://api.fossabot.com/v2/cached/channels/by-slug/\(ch)") as? [String: Any],
               let id = (c["channel"] as? [String: Any])?["id"] as? String,
-              let r = await json("https://api.fossabot.com/v2/cached/channels/\(id)/commands") as? [String: Any],
+              let r = await json(f, "https://api.fossabot.com/v2/cached/channels/\(id)/commands") as? [String: Any],
               let list = r["commands"] as? [[String: Any]] else { return nil }
         let cmds = list.compactMap { d -> BotCommand? in
             guard let n = d["name"] as? String, d["enabled_online"] as? Bool != false else { return nil }
@@ -70,10 +81,10 @@ enum BotCommandsAPI {
         return cmds.isEmpty ? nil : BotCommandSet(bot: "Fossabot", icon: "https://static-cdn.jtvnw.net/jtv_user_pictures/719a0ffa-6c86-4321-83f1-44990fd644bc-profile_image-50x50.png", commands: cmds)
     }
 
-    static func moobot(_ ch: String) async -> BotCommandSet? {
-        guard let c = await json("https://api.moo.bot/1/channel/meta?name=\(ch)") as? [String: Any],
+    static func moobot(_ ch: String, _ f: Failures) async -> BotCommandSet? {
+        guard let c = await json(f, "https://api.moo.bot/1/channel/meta?name=\(ch)") as? [String: Any],
               let id = (c["channel"] as? [String: Any])?["userid"] as? String,
-              let r = await json("https://api.moo.bot/1/channel/public/commands/list?channel=\(id)") as? [String: Any],
+              let r = await json(f, "https://api.moo.bot/1/channel/public/commands/list?channel=\(id)") as? [String: Any],
               let list = r["list"] as? [[String: Any]] else { return nil }
         let cmds = list.compactMap { d -> BotCommand? in
             guard let n = d["identifier"] as? String else { return nil }
@@ -83,17 +94,19 @@ enum BotCommandsAPI {
     }
 
     /// Les quatre en parallèle ; seuls les bots qui ont des commandes restent.
-    static func all(channel: String) async -> [BotCommandSet] {
+    /// `failed` : un service n'a pas répondu (réseau, 5xx).
+    static func all(channel: String) async -> (sets: [BotCommandSet], failed: Bool) {
         let ch = channel.lowercased().addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? channel
-        async let n = nightbot(ch)
-        async let s = streamElements(ch)
-        async let f = fossabot(ch)
-        async let m = moobot(ch)
-        let sets = await [n, s, f, m].compactMap { $0 }
-        return sets.map { set in
+        let failures = Failures()
+        async let n = nightbot(ch, failures)
+        async let s = streamElements(ch, failures)
+        async let fo = fossabot(ch, failures)
+        async let m = moobot(ch, failures)
+        let sets = await [n, s, fo, m].compactMap { $0 }
+        return (sets.map { set in
             BotCommandSet(bot: set.bot, icon: set.icon,
                           commands: set.commands.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending })
-        }
+        }, failures.any)
     }
 }
 
@@ -138,8 +151,12 @@ struct BotCommandsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var sets: [BotCommandSet] = []
     @State private var loading = true
+    /// Un service n'a pas répondu (BotCommandsAPI.all).
+    @State private var loadFailed = false
     @State private var filter = ""
     @State private var copied: String? = nil
+    /// Bulles « copié » : seule la tâche de la dernière l'efface.
+    @State private var copiedGen = 0
 
     private var filtered: [BotCommandSet] {
         let q = filter.trimmingCharacters(in: .whitespaces).lowercased()
@@ -177,10 +194,22 @@ struct BotCommandsSheet: View {
 
             if loading {
                 Spacer(); TLoader(); Spacer()
+            } else if sets.isEmpty && loadFailed {
+                // Un service sans réponse (réseau, panne) : pas « aucune
+                // commande », et on peut réessayer.
+                Spacer()
+                TEmptyState(icon: "wifi.exclamationmark", title: store.t("err_loading"),
+                            actionTitle: store.t("retry")) { Task { await load() } }
+                Spacer()
             } else if sets.isEmpty {
                 Spacer()
                 TEmptyState(icon: "terminal", title: store.t("bot_commands_none"),
                             message: store.t("bot_commands_none_msg"))
+                Spacer()
+            } else if filtered.isEmpty {
+                // Filtre sans résultat : on le dit, au lieu d'une zone vide.
+                Spacer()
+                TEmptyState(icon: "magnifyingglass", title: store.t("logs_no_match"))
                 Spacer()
             } else {
                 ScrollView {
@@ -217,10 +246,15 @@ struct BotCommandsSheet: View {
                     .transition(.opacity)
             }
         }
-        .task {
-            sets = await BotCommandsAPI.all(channel: channelName)
-            loading = false
-        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        loading = true
+        let result = await BotCommandsAPI.all(channel: channelName)
+        sets = result.sets
+        loadFailed = result.failed
+        loading = false
     }
 
     /// Une commande : la toucher l'utilise (ou la copie). Les liens de sa
@@ -270,9 +304,13 @@ struct BotCommandsSheet: View {
         } else {
             UIPasteboard.general.string = cmd.name
             withAnimation { copied = store.t("copied_cmd").replacingOccurrences(of: "{c}", with: cmd.name) }
+            // Deux copies rapprochées : la tâche de la première effaçait la
+            // bulle de la seconde trop tôt.
+            copiedGen += 1
+            let gen = copiedGen
             Task {
                 try? await Task.sleep(nanoseconds: 1_200_000_000)
-                await MainActor.run { withAnimation { copied = nil } }
+                await MainActor.run { if copiedGen == gen { withAnimation { copied = nil } } }
             }
         }
     }

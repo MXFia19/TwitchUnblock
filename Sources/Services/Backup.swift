@@ -183,6 +183,13 @@ enum Backup {
             // mot de passe, qui reste dans le trousseau.
             "customProxy": store.liveProxy.isEmpty ? (NSNull() as Any) : (store.liveProxy as Any),
             "customProxyUser": store.liveProxyUser,
+            // Ma source 2 à 5 et Mon proxy 2 à 5 (carte du 30/11), null si non
+            // réglés ; même nom que sur le site pour les sources.
+            "customSources": store.customSources.dropFirst().map { $0.isEmpty ? (NSNull() as Any) : ($0 as Any) },
+            "customProxies": LiveProxy.slots.dropFirst().map { slot -> Any in
+                let address = store.liveProxies[slot - 1]
+                return address.isEmpty ? NSNull() : ["address": address, "user": store.liveProxyUsers[slot - 1]]
+            },
             "multiChat": store.multiLiveChat,
         ]
         let app: [String: Any] = [
@@ -216,6 +223,8 @@ enum Backup {
             "ios_edgeSwipeClose": store.edgeSwipeClose,
             "ios_liveDoubleTapSeek": store.liveDoubleTapSeek,
             "ios_playerSwipes": store.playerSwipes,
+            "ios_showLiveMiniPlayer": store.showLiveMiniPlayer,
+            "ios_discoverAutoplay": store.discoverAutoplay,
             "ios_spatialAudio": store.spatialAudio,
             "ios_restoreMuted": store.restoreMutedAudio,
             "ios_chatFontSize": store.chatFontSize,
@@ -439,7 +448,12 @@ enum Backup {
             if let v = s[k] as? Double, v.isFinite { apply(AppStore.clamped(v, to: range)); ok(k) }
         }
         func words(_ k: String, _ max: Int, _ apply: ([String]) -> Void) {
-            if let v = s[k] as? [String] { apply(Array(v.map { $0.lowercased() }.prefix(max))); ok(k) }
+            // Rognés, sans les vides : un mot vide (ou fait d'espaces) masquait
+            // tous les messages des autres.
+            if let v = s[k] as? [String] {
+                let clean = v.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty }
+                apply(Array(clean.prefix(max))); ok(k)
+            }
         }
 
         if let l = s["lang"] as? String, let lang = Lang(rawValue: l) { store.lang = lang; ok("lang") }
@@ -516,6 +530,25 @@ enum Backup {
                   store.setLiveProxy(v, user: s["customProxyUser"] as? String ?? "", password: nil) {
             ok("customProxy"); ok("customProxyUser")
         }
+        // Ma source 2 à 5, Mon proxy 2 à 5 : null efface, une adresse refusée
+        // laisse celle de l'appareil.
+        if let list = s["customSources"] as? [Any] {
+            for (i, v) in list.prefix(kCustomSourceSlots.count - 1).enumerated() {
+                if v is NSNull { store.setCustomSource("", slot: i + 2) }
+                else if let address = v as? String { store.setCustomSource(address, slot: i + 2) }
+            }
+            ok("customSources")
+        }
+        if let list = s["customProxies"] as? [Any] {
+            for (i, v) in list.prefix(LiveProxy.slots.count - 1).enumerated() {
+                if v is NSNull {
+                    store.setLiveProxy("", user: "", password: nil, slot: i + 2)
+                } else if let p = v as? [String: Any], let address = p["address"] as? String {
+                    store.setLiveProxy(address, user: p["user"] as? String ?? "", password: nil, slot: i + 2)
+                }
+            }
+            ok("customProxies")
+        }
         if let v = s["liveSourceOrder"] as? [String], v.contains(where: { kLiveSources.contains($0) }) {
             store.liveSourceOrder = completeLiveSourceOrder(v)
             ok("liveSourceOrder")
@@ -560,6 +593,8 @@ enum Backup {
         bool("ios_edgeSwipeClose") { store.edgeSwipeClose = $0 }
         bool("ios_liveDoubleTapSeek") { store.liveDoubleTapSeek = $0 }
         bool("ios_playerSwipes") { store.playerSwipes = $0 }
+        bool("ios_showLiveMiniPlayer") { store.showLiveMiniPlayer = $0 }
+        bool("ios_discoverAutoplay") { store.discoverAutoplay = $0 }
         if let v = s["ios_spatialAudio"] as? String, ["auto", "off"].contains(v) {
             store.spatialAudio = v
             ok("ios_spatialAudio")

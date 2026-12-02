@@ -43,7 +43,8 @@ struct HiddenContentSheet: View {
         NavigationStack {
             List {
                 Section {
-                    Text(store.t(hidden.isEmpty ? "hidden_empty" : "hidden_sub"))
+                    // Des tags seuls ne font pas « rien de masqué ».
+                    Text(store.t(hidden.isEmpty && store.hiddenTags.isEmpty ? "hidden_empty" : "hidden_sub"))
                         .font(.tMeta).foregroundColor(.tMuted)
                         .fixedSize(horizontal: false, vertical: true)
                         .listRowBackground(Color.tCard)

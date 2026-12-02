@@ -297,11 +297,11 @@ struct VodDownloadSheet: View {
             HStack(spacing: TSpace.md) {
                 Text(title).font(.tMeta).foregroundColor(.tMuted)
                 Spacer()
-                Button("−1 min") { value.wrappedValue = max(range.lowerBound, value.wrappedValue - 60) }
+                Button(store.t("dl_minus_min")) { value.wrappedValue = max(range.lowerBound, value.wrappedValue - 60) }
                     .font(.tMeta).foregroundColor(.tPrimary)
                 Text(dlClock(value.wrappedValue))
                     .font(.tCardTitle.monospacedDigit()).foregroundColor(.tText)
-                Button("+1 min") { value.wrappedValue = min(range.upperBound, value.wrappedValue + 60) }
+                Button(store.t("dl_plus_min")) { value.wrappedValue = min(range.upperBound, value.wrappedValue + 60) }
                     .font(.tMeta).foregroundColor(.tPrimary)
             }
             .buttonStyle(.plain)
@@ -349,6 +349,10 @@ struct VodDownloadSheet: View {
             start = context.position >= 10 ? min(context.position, max(0, vodDuration - 10)) : 0
             end = vodDuration
         } else {
+            // Playlist de l'autre qualité un peu plus courte : le début est
+            // d'abord ramené dans la nouvelle durée, sinon le passage
+            // pouvait faire moins de 10 s, voire commencer après la fin.
+            start = min(start, max(0, vodDuration - 10))
             end = min(max(end, start + 10), vodDuration)
         }
         bytesPerSecond = nil

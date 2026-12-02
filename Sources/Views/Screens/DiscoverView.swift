@@ -79,6 +79,10 @@ final class DiscoverFeed: ObservableObject {
     private var resolved: [String: (url: URL, at: Date)] = [:]
     private var resolveTask: Task<Void, Never>?
     private var endObserver: NSObjectProtocol?
+    /// Statut de la vidéo de l'aperçu : un échec (adresse expirée, flux
+    /// refusé) le dit, au lieu de laisser la miniature figée sous un calque
+    /// vide.
+    private var statusWatch: AnyCancellable?
     /// Son des aperçus coupé (par défaut). Rallumé, il le reste d'une page à
     /// l'autre, et au retour sur l'onglet.
     @Published private(set) var muted = true
@@ -90,13 +94,16 @@ final class DiscoverFeed: ObservableObject {
     // MARK: Lives du top
     /// Top dans la langue du top, sans les chaînes et catégories masquées.
     func loadLives(lang: String?, keep: (TwitchStream) -> Bool) async {
-        self.lang = lang
         livesFailed = false
         guard let page = await getTopStreamsPageGQL(lang: lang, after: nil) else {
             livesFailed = lives.isEmpty
             livesLoaded = true
             return
         }
+        // Langue retenue une fois son top reçu : posée avant, un échec (hors
+        // ligne) faisait passer l'ancien top pour celui de la nouvelle langue,
+        // gardé 10 min.
+        self.lang = lang
         lives = unique(page.streams.filter(keep))
         next = page.refused ? nil : page.next
         livesLoaded = true
@@ -185,6 +192,14 @@ final class DiscoverFeed: ObservableObject {
         }
     }
 
+    /// Aperçu de la page affichée, à la demande (▶︎, lecture automatique coupée).
+    func showCurrent() {
+        switch mode {
+        case .live:  if lives.indices.contains(liveIndex) { show(live: lives[liveIndex]) }
+        case .clips: if clips.indices.contains(clipIndex) { show(clip: clips[clipIndex]) }
+        }
+    }
+
     /// Aperçu d'un clip, en boucle.
     func show(clip c: FeedClip) {
         start("clip:" + c.id, loop: true, avatarFor: nil) {
@@ -230,6 +245,8 @@ final class DiscoverFeed: ObservableObject {
         guard !DiscoverGate.shared.blocked else { return }
         let item = AVPlayerItem(url: url)
         item.preferredForwardBufferDuration = 2
+        // Aperçu : ses erreurs restent hors du diagnostic du lecteur.
+        PlaybackDiagnostics.ignore(item)
         if let o = endObserver {
             NotificationCenter.default.removeObserver(o)
             endObserver = nil
@@ -243,6 +260,18 @@ final class DiscoverFeed: ObservableObject {
                 }
             }
         }
+        statusWatch = item.publisher(for: \.status)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak item] status in
+                guard status == .failed, let self, let item,
+                      self.player.currentItem === item else { return }
+                self.statusWatch = nil
+                self.preview[key] = .failed
+                // Adresse oubliée : revenir sur la page la cherche à nouveau.
+                self.resolved[key] = nil
+                self.player.replaceCurrentItem(with: nil)
+                if self.playing == key { self.playing = nil }
+            }
         player.replaceCurrentItem(with: item)
         player.play()
         preview[key] = .ready
@@ -252,6 +281,11 @@ final class DiscoverFeed: ObservableObject {
     func stop() {
         resolveTask?.cancel()
         resolveTask = nil
+        statusWatch = nil
+        if let o = endObserver {
+            NotificationCenter.default.removeObserver(o)
+            endObserver = nil
+        }
         player.pause()
         player.replaceCurrentItem(with: nil)
         playing = nil
@@ -380,7 +414,9 @@ struct DiscoverView: View {
     /// L'aperçu de la page affichée, ou rien si le fil n'est pas à l'écran
     /// (onglet quitté pendant un chargement compris : le fil lui survit).
     private func refresh() {
-        guard canPlay, feed.screens > 0 else { feed.stop(); return }
+        // Lecture automatique coupée (Réglages) : rien ne part seul, et un
+        // aperçu lancé à la main s'arrête en changeant de page.
+        guard canPlay, feed.screens > 0, store.discoverAutoplay else { feed.stop(); return }
         switch feed.mode {
         case .live:
             if feed.lives.indices.contains(feed.liveIndex) { feed.show(live: feed.lives[feed.liveIndex]) } else { feed.stop() }
@@ -724,20 +760,39 @@ private struct DiscoverScreen: View {
                         .background(Color.black.opacity(0.6)).clipShape(Capsule())
                 }
             }
-            // Son de l'aperçu (coupé au départ), d'un toucher.
-            .overlay(alignment: .bottomTrailing) {
-                Button {
-                    feed.toggleSound()
-                } label: {
-                    Image(systemName: feed.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                        .font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                        .frame(width: 34, height: 34)
-                        .background(Color.black.opacity(0.55)).clipShape(Circle())
-                        .padding(8)
-                        .contentShape(Rectangle())
+            // Lecture automatique coupée : l'aperçu à la demande.
+            .overlay {
+                if isCurrent, !store.discoverAutoplay, feed.playing != key {
+                    Button {
+                        feed.showCurrent()
+                    } label: {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 22, weight: .bold)).foregroundColor(.white)
+                            .frame(width: 56, height: 56)
+                            .background(Color.black.opacity(0.55)).clipShape(Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(store.t("discover_preview_play"))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(store.t(feed.muted ? "discover_unmute" : "discover_mute"))
+            }
+            // Son de l'aperçu (coupé au départ), d'un toucher ; seulement
+            // quand un aperçu peut jouer.
+            .overlay(alignment: .bottomTrailing) {
+                if store.discoverAutoplay || feed.playing == key {
+                    Button {
+                        feed.toggleSound()
+                    } label: {
+                        Image(systemName: feed.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                            .font(.system(size: 14, weight: .bold)).foregroundColor(.white)
+                            .frame(width: 34, height: 34)
+                            .background(Color.black.opacity(0.55)).clipShape(Circle())
+                            .padding(8)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(store.t(feed.muted ? "discover_unmute" : "discover_mute"))
+                }
             }
             .clipped()
         .contentShape(Rectangle())

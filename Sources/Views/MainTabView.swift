@@ -120,8 +120,17 @@ struct MainTabView: View {
     /// « Mes signalements », ouvert par la notification d'une réponse.
     @State private var showMyFeedback  = false
     @State private var feedbackContext: String? = nil
+    /// Type où s'ouvre le formulaire : « Idée » depuis le bouton d'une annonce.
+    @State private var feedbackKind: FeedbackSheet.Kind = .bug
     /// Qualité retenue par le lecteur immersif (vide = meilleure disponible).
     @State private var immersiveQuality = ""
+    /// Qualités de la VOD en cours refusées par le CDN (vodQualityFailed),
+    /// pour `badVodFor` (linksContentID) seulement.
+    @State private var badVodQualities: Set<String> = []
+    @State private var badVodFor: String? = nil
+    /// Qualité d'avant la dernière baisse automatique (lowerQualityAfterStalls) :
+    /// celle où revenir si la qualité baissée est refusée.
+    @State private var qualityBeforeLowering: String? = nil
     /// « Connexion lente » annoncé dans le lecteur après une baisse de qualité.
     @State private var slowNetworkNotice: String? = nil
     /// Effacement de cet avis, 4 s après le dernier.
@@ -197,6 +206,9 @@ struct MainTabView: View {
     /// seulement. Écrite dans la préférence, elle remettait toutes les VODs
     /// suivantes à 1×. Un choix dans le menu l'efface.
     @State private var forcedVodSpeed: Double? = nil
+    /// Vitesse de rattrapage choisie pendant un direct : pour la session (nil :
+    /// celle des VODs, au moins 1×), voir playbackSpeed.
+    @State private var liveSpeed: Double? = nil
     /// Chapitres de la VOD en cours (changements de jeu).
     @State private var vodChapters: [VodChapter] = []
     /// Passages de la VOD dont Twitch a coupé le son (et que l'app n'a pas pu
@@ -389,7 +401,7 @@ struct MainTabView: View {
                         safeTop: headerSafeTop,
                         header: AnyView(HeaderView(title: activeTab.label(store),
                                                    onOpenSettings: { showSettings = true },
-                                                   onFeedback: { feedbackContext = nil; showFeedback = true },
+                                                   onFeedback: { feedbackContext = nil; feedbackKind = .bug; showFeedback = true },
                                                    safeTop: headerSafeTop)),
                         content: AnyView(tabContent
                             // Mini-barre et barre du multi-live posées sur le
@@ -503,6 +515,7 @@ struct MainTabView: View {
                                   showSettings = true } },
                 onFeedback: { showPlayerMenu = false
                               feedbackContext = playerFeedbackContext
+                              feedbackKind = .bug
                               DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                                   showFeedback = true } },
                 liveSource: menuLiveSource,
@@ -605,7 +618,7 @@ struct MainTabView: View {
         }
         // Signaler un bug ou proposer une idée (en-tête, menu du lecteur).
         .sheet(isPresented: $showFeedback) {
-            FeedbackSheet(context: feedbackContext)
+            FeedbackSheet(initialKind: feedbackKind, context: feedbackContext)
                 .inAppNoticeHost()
                 .environmentObject(store)
                 .presentationDetents([.large])
@@ -761,6 +774,14 @@ struct MainTabView: View {
         // ouvert ici se ferme d'abord (voir afterClosingPresentations).
         .onReceive(NotificationCenter.default.publisher(for: .openLiveChannel)) { note in
             guard let login = note.userInfo?["login"] as? String, !login.isEmpty else { return }
+            LiveNotifier.pendingLiveLogin = nil
+            afterClosingPresentations { playLive(login) }
+        }
+        // Direct demandé avant ce premier rendu (app ouverte par la
+        // notification) : l'avis était parti sans personne pour l'entendre.
+        .onAppear {
+            guard let login = LiveNotifier.pendingLiveLogin, !login.isEmpty else { return }
+            LiveNotifier.pendingLiveLogin = nil
             afterClosingPresentations { playLive(login) }
         }
         // Téléchargement supprimé pendant qu'on le regarde (mini-lecteur) :
@@ -793,6 +814,17 @@ struct MainTabView: View {
         .onReceive(NotificationCenter.default.publisher(for: .openMyFeedback)) { _ in
             guard !showMyFeedback else { return }
             afterClosingPresentations { showMyFeedback = true }
+        }
+        // Bouton d'une annonce (« Signaler un bug », « Proposer une idée ») :
+        // le formulaire, sur ce type.
+        .onReceive(NotificationCenter.default.publisher(for: .openFeedbackForm)) { note in
+            guard !showFeedback else { return }
+            let kind = (note.object as? String).flatMap(FeedbackSheet.Kind.init(rawValue:)) ?? .bug
+            afterClosingPresentations {
+                feedbackContext = nil
+                feedbackKind = kind
+                showFeedback = true
+            }
         }
         .sheet(isPresented: $showMyFeedback) {
             NavigationStack { MyFeedbackList() }
@@ -838,8 +870,11 @@ struct MainTabView: View {
             chatOnly = onlyChat
         }
         // Progression des drops activée pendant un direct : elle démarre.
+        // Coupée hors de la page Drops (sauvegarde restaurée, synchro) : elle
+        // s'arrête aussi, sinon les minutes continuaient de partir.
         .onChange(of: store.dropsProgress) { on in
-            guard on, case .live(let channel)? = playerMode, dvrSourceChannel == nil,
+            guard on else { DropsHeartbeat.shared.stop(); return }
+            guard case .live(let channel)? = playerMode, dvrSourceChannel == nil,
                   !closingPlayer else { return }
             startDropsHeartbeat(channel: channel)
         }
@@ -940,7 +975,8 @@ struct MainTabView: View {
     /// problème » ou le minuteur, avec le son s'il avait été rallumé.
     private var presentationOpen: Bool {
         showSettings || showFeedback || showMyFeedback || showPlayerMenu || showClipSheet
-            || showDownloadSheet || showSleepSheet || channelSheet != nil || showMultiLive
+            || showDownloadSheet || showSleepSheet || showGotoTime || channelSheet != nil
+            || showMultiLive
     }
 
     /// Hauteur que la mini-barre et la barre du multi-live, posées par-dessus
@@ -969,6 +1005,7 @@ struct MainTabView: View {
     /// du PiP si le lecteur reste réduit.
     private var miniBarShown: Bool {
         playerMode != nil && !playerVisible && !closingPlayer && !pipState.active
+            && (!isLivePlaying || store.showLiveMiniPlayer)
     }
 
     /// Feuilles et mosaïque attachées à cet écran : une notification touchée
@@ -985,6 +1022,7 @@ struct MainTabView: View {
         showClipSheet = false
         showDownloadSheet = false
         showSleepSheet = false
+        showGotoTime = false
         closeChannelSheet()
         showMultiLive = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { action() }
@@ -1045,7 +1083,7 @@ struct MainTabView: View {
                             .font(.tCardTitle).foregroundColor(.tMuted)
                         if let source = loadingSource {
                             Text(store.t("loading_source")
-                                    .replacingOccurrences(of: "{s}", with: store.t("src_\(source)")))
+                                    .replacingOccurrences(of: "{s}", with: store.liveSourceName(source)))
                                 .font(.tMeta).foregroundColor(.tMuted)
                                 .multilineTextAlignment(.center)
                                 .padding(.horizontal, TSpace.lg)
@@ -1139,8 +1177,14 @@ struct MainTabView: View {
         // chat posé dessus : lui reste en 9:16 sur 62 % de l'écran au plus,
         // le chat dessous.
         let verticalOverlay = verticalOn && !split && !chatOnly && store.immersivePlayer
-        let layout = split ? AnyLayout(HStackLayout(spacing: 0))
-                           : AnyLayout(VStackLayout(spacing: 0))
+        // Colonne à gauche (côté choisi dans les réglages, comme « à côté de
+        // l'image » sur le site) : même rangée, vues dans le même ordre, mais
+        // le chat placé avant l'image (ChatLeadingRowLayout). Le chat n'est
+        // donc pas recréé : sa connexion reste ouverte.
+        let columnLeft = split && mode == .column && store.chatOverlayLayout.side == .left
+        let layout = !split ? AnyLayout(VStackLayout(spacing: 0))
+                   : columnLeft ? AnyLayout(ChatLeadingRowLayout())
+                   : AnyLayout(HStackLayout(spacing: 0))
         // Portrait : hauteur 16:9 imposée, le chat prend le reste ; image
         // verticale avec le lecteur d'Apple : 9:16, 62 % de l'écran au plus.
         // Paysage, et image verticale avec le lecteur maison : libre, l'image
@@ -1152,8 +1196,9 @@ struct MainTabView: View {
         // où l'app de Twitch met le sien (le streamer laisse ce bas libre).
         let verticalChatHeight: CGFloat? = verticalOverlay ? max(size.height * 0.4, 220) : nil
         // Chat posé sur l'image : côté et hauteur choisis dans les réglages.
-        // La colonne, elle, reste à droite sur toute la hauteur.
-        let overlayLayout = split && mode == .overlay ? store.chatOverlayLayout : ChatOverlayLayout()
+        // La colonne suit le même côté, toujours sur toute la hauteur.
+        let overlayLayout = split && mode == .overlay ? store.chatOverlayLayout
+                          : ChatOverlayLayout(side: columnLeft ? .left : .right)
         // Posé sur l'image, le chat se déplace aussi au doigt, par sa poignée
         // du haut (ChatMove.swift), qui a sa place au-dessus des messages.
         let chatMovable = split && mode == .overlay
@@ -1202,9 +1247,13 @@ struct MainTabView: View {
             guard split else { return false }
             guard insets.leading >= 30 && insets.trailing >= 30 else { return true }
             let column = chatColumn ?? 0
-            let touchesTrailing = column < 1
+            // Colonne à gauche : l'image touche le bord droit, plus le gauche.
+            let touchesTrailing = column < 1 || columnLeft
+            let touchesLeading = column < 1 || !columnLeft
             if notchOnTrailing && !touchesTrailing { return true }
-            let width = size.width - column + insets.leading + (touchesTrailing ? insets.trailing : 0)
+            if !notchOnTrailing && !touchesLeading { return true }
+            let width = size.width - column + (touchesLeading ? insets.leading : 0)
+                + (touchesTrailing ? insets.trailing : 0)
             let height = size.height + insets.top + insets.bottom
             let gap = (width - min(width, height * 16 / 9)) / 2
             return gap >= (notchOnTrailing ? insets.trailing : insets.leading)
@@ -1296,7 +1345,9 @@ struct MainTabView: View {
                 }
                 .frame(maxHeight: verticalOverlay ? nil : CGFloat.infinity, alignment: chatAlign)
                 .frame(width: chatColumn, alignment: .trailing)
-                .offset(x: chatOnLeft ? -(size.width - (chatWidth ?? 0)) : 0)
+                // Posé à gauche : décalé jusqu'au bord gauche. En colonne à
+                // gauche, la rangée (ChatLeadingRowLayout) le place déjà.
+                .offset(x: chatOnLeft && !columnLeft ? -(size.width - (chatWidth ?? 0)) : 0)
                 // Glissé par sa poignée : le chat suit le doigt.
                 .modifier(ChatMoveEffect(move: chatMove, enabled: chatMovable))
                 .frame(height: verticalOverlay ? 0 : nil, alignment: .bottom)
@@ -1513,7 +1564,7 @@ struct MainTabView: View {
                 // Qualités supérieures sans abonnement : pauses pub et échec
                 // du flux du compte (voir adBreakChanged).
                 onAdBreak: { adBreakChanged($0) },
-                onFailed: { hqStreamFailed() },
+                onFailed: { refused in if !(refused && vodQualityFailed()) { hqStreamFailed() } },
                 onPiPStart: { pipStarted() },
                 onPiPRestore: { pipRestore() },
                 // Réduction sous iOS 16 : le lecteur retire d'abord ses
@@ -1702,15 +1753,18 @@ struct MainTabView: View {
         guard let links = qualityLinks, !links.isEmpty else { return }
         let current = currentQuality(links)
         guard !isAutoQuality(current), !isAudioQuality(current) else { return }
-        var next = links.keys.first(where: isAutoQuality)
+        // Jamais vers une qualité que le CDN a déjà refusée pour cette VOD.
+        let bad = badVodFor == linksContentID ? badVodQualities : []
+        var next = links.keys.first(where: { isAutoQuality($0) && !bad.contains($0) })
         if next == nil {
             let keys = Array(links.keys)
             let height = { (k: String) in qualityHeight(k, among: keys, variants: qualityVariants) }
-            let video = keys.filter { !isAudioQuality($0) && !isAutoQuality($0) }.sorted { height($0) > height($1) }
+            let video = keys.filter { !isAudioQuality($0) && !isAutoQuality($0) && !bad.contains($0) }.sorted { height($0) > height($1) }
             if let i = video.firstIndex(of: current), i + 1 < video.count { next = video[i + 1] }
         }
         guard let next, next != current else { return }
         logger.warn("LECTEUR", "Calages répétés : qualité baissée", "\(current) → \(next)")
+        qualityBeforeLowering = current
         immersiveQuality = next
         slowNetworkNotice = store.t("slow_network_quality")
         slowNoticeShown = true
@@ -1722,6 +1776,35 @@ struct MainTabView: View {
             guard !Task.isCancelled else { return }
             slowNetworkNotice = nil
         }
+    }
+
+    /// VOD refusée par le CDN dans la qualité jouée (HTTP 403/404 :
+    /// fb_mws3q3qr, « Calages répétés : qualité baissée » vers une qualité
+    /// que le CDN refusait, puis « Réessayer » sans fin) : la qualité est
+    /// écartée pour cette VOD et la lecture repart dans une autre — celle
+    /// d'avant la baisse automatique, sinon la plus proche en dessous, puis
+    /// au-dessus, puis « Auto ». `false` : rien d'autre à essayer, la carte
+    /// « Réessayer » reste.
+    private func vodQualityFailed() -> Bool {
+        guard !linksAreLive, let links = qualityLinks, links.count > 1 else { return false }
+        if badVodFor != linksContentID { badVodFor = linksContentID; badVodQualities = [] }
+        let current = currentQuality(links)
+        badVodQualities.insert(current)
+        let keys = Array(links.keys)
+        let usable = keys.filter { !badVodQualities.contains($0) && !isAudioQuality($0) }
+        let height = { (k: String) in qualityHeight(k, among: keys, variants: qualityVariants) }
+        var next = qualityBeforeLowering.flatMap { usable.contains($0) ? $0 : nil }
+        if next == nil {
+            let h = height(current)
+            let video = usable.filter { !isAutoQuality($0) }.sorted { height($0) > height($1) }
+            next = video.first(where: { height($0) < h }) ?? video.last(where: { height($0) >= h })
+                ?? usable.first(where: isAutoQuality)
+        }
+        qualityBeforeLowering = nil
+        guard let next else { return false }
+        logger.warn("LECTEUR", "Qualité refusée par le CDN : autre qualité", "\(current) → \(next)")
+        immersiveQuality = next
+        return true
     }
 
     /// Qualité en cours pour le lecteur immersif : celle choisie, sinon la
@@ -2154,12 +2237,23 @@ struct MainTabView: View {
     /// Vitesse de ce qui se lit hors direct : celle des VODs (retenue d'une
     /// VOD à l'autre, sauf vitesse imposée pour la lecture en cours), ou
     /// celle du clip en cours.
-    private var playbackSpeed: Double { isClipPlaying ? clipSpeed : (forcedVodSpeed ?? store.vodSpeed) }
+    private var playbackSpeed: Double {
+        if isClipPlaying { return clipSpeed }
+        // Direct : la vitesse de rattrapage, au moins 1× (un direct ne ralentit
+        // pas ; à 0,5× pour les VODs, aucune puce n'était cochée).
+        if isLivePlaying { return forcedVodSpeed ?? liveSpeed ?? max(1, store.vodSpeed) }
+        return forcedVodSpeed ?? store.vodSpeed
+    }
 
     private func setPlaybackSpeed(_ v: Double) {
         let speed = VodSpeed.nearest(v)
         if isClipPlaying {
             clipSpeed = speed
+        } else if isLivePlaying {
+            // Choisie en direct : pour la session, sans changer la vitesse
+            // préférée des VODs, qu'elle écrasait.
+            forcedVodSpeed = nil
+            liveSpeed = max(1, speed)
         } else {
             forcedVodSpeed = nil
             if speed != store.vodSpeed {
@@ -2423,7 +2517,14 @@ struct MainTabView: View {
             liveViewerCount = 0
             liveStartedAt   = nil
             liveUptimeText  = ""
+            // Source de la lecture précédente : elle partait dans un
+            // signalement (et adSource) pendant le chargement du nouveau direct.
+            liveSourceUsed  = nil
         }
+        // Avis « Connexion lente » d'avant : il restait sur la nouvelle chaîne
+        // s'il lui restait du temps.
+        slowNoticeTask?.cancel()
+        slowNetworkNotice = nil
         playerMode    = mode
         if !keepVisibility { playerVisible = true }
         noticesSeenAtStart = store.seenNotices
@@ -2611,7 +2712,8 @@ struct MainTabView: View {
                 // Santé du direct (/stats) : la source qui a servi, ou un échec
                 // — jamais la chaîne. Hors ligne n'est pas un échec.
                 if let links = data.links, !links.isEmpty {
-                    await MainActor.run { UsageService.shared.count("live_\(data.source ?? "unknown")") }
+                    // Ma source 2, Mon proxy 3… comptés sous « custom » et « proxy ».
+                    await MainActor.run { UsageService.shared.count("live_\(data.source.map(statsLiveSource) ?? "unknown")") }
                 } else if data.error != "offline" {
                     await MainActor.run { UsageService.shared.count("live_fail") }
                 }
@@ -3433,5 +3535,32 @@ private struct MiniPlayerPlayButton: View {
             model.setPlaying(!model.isPlaying)
         }
         .accessibilityLabel(store.t(model.isPlaying ? "multi_pause" : "multi_play"))
+    }
+}
+
+// MARK: – Colonne du chat à gauche
+/// Rangée du lecteur en paysage quand la colonne du chat est à gauche : les
+/// deux vues gardent leur ordre (l'image, puis le chat), seul l'endroit où
+/// elles se posent change. Changer leur ordre dans la hiérarchie recréerait
+/// le chat, donc couperait sa connexion. Le chat a une largeur fixe (sa
+/// colonne) ; l'image prend le reste, à sa droite.
+struct ChatLeadingRowLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else {
+            for view in subviews {
+                view.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
+            }
+            return
+        }
+        let video = subviews[0], chat = subviews[1]
+        let chatWidth = min(chat.sizeThatFits(ProposedViewSize(bounds.size)).width, bounds.width)
+        chat.place(at: bounds.origin, anchor: .topLeading,
+                   proposal: ProposedViewSize(width: chatWidth, height: bounds.height))
+        video.place(at: CGPoint(x: bounds.minX + chatWidth, y: bounds.minY), anchor: .topLeading,
+                    proposal: ProposedViewSize(width: bounds.width - chatWidth, height: bounds.height))
     }
 }

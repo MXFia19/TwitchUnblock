@@ -118,17 +118,27 @@ final class LivePlaylistLoader: NSObject, AVAssetResourceLoaderDelegate {
 }
 
 /// Variante → liste maîtresse dont elle vient (adresses https, en texte).
-/// Appelé depuis plusieurs tâches à la fois : protégé par un verrou ; vidé
-/// au-delà de 300 entrées (adresses de séance renouvelées au fil des heures).
+/// Appelé depuis plusieurs tâches à la fois : protégé par un verrou ; les
+/// plus anciennes oubliées au-delà de 400 entrées (adresses de séance
+/// renouvelées au fil des heures), jamais les dernières. Vidée en entier,
+/// elle faisait perdre aux autres directs du multi-live leur compte à
+/// rebours des pubs et « Mon proxy ».
 final class PlaylistOwners {
     private let lock = NSLock()
     private var map: [String: URL] = [:]
+    private var order: [String] = []
 
     func remember(_ children: [URL], of owner: URL) {
         guard !children.isEmpty else { return }
         lock.lock(); defer { lock.unlock() }
-        if map.count > 300 { map.removeAll() }
-        for child in children where child != owner { map[child.absoluteString] = owner }
+        for child in children where child != owner {
+            let key = child.absoluteString
+            if map.updateValue(owner, forKey: key) == nil { order.append(key) }
+        }
+        guard order.count > 400 else { return }
+        let drop = order.count - 300
+        for key in order.prefix(drop) { map.removeValue(forKey: key) }
+        order.removeFirst(drop)
     }
 
     func owner(of url: URL) -> URL? {

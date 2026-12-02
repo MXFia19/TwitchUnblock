@@ -30,7 +30,7 @@ final class LiveEventsService: ObservableObject {
     struct LivePrediction {
         var id: String = ""
         let title: String
-        let locked: Bool
+        var locked: Bool
         let outcomes: [(id: String, title: String, color: String, points: Int, users: Int)]
         /// Fin de la période de pari (prédiction encore ouverte).
         var closesAt: Date? = nil
@@ -134,6 +134,15 @@ final class LiveEventsService: ObservableObject {
     /// la relecture à l'échéance peuvent se croiser, une réponse partie avant
     /// celle déjà appliquée est ignorée (sinon l'écran de fin clignote).
     private var hypeSeq = 0
+    /// Relevé en cours : le minuteur (15 s) n'en lance pas un 2e par-dessus,
+    /// dont la réponse, plus ancienne, pouvait écraser une récente.
+    private var fetching = false
+    /// Change à chaque arrêt (et donc à chaque démarrage) : un relevé
+    /// d'avant n'écrit plus rien.
+    private var runGen = 0
+    /// Relevés où la prédiction disparue n'avait pas encore de gagnant connu
+    /// chez Twitch : elle reste affichée (verrouillée) 3 relevés au plus.
+    private var winnerMisses = 0
     private var hypeApplied = 0
 
     private enum H {
@@ -165,6 +174,9 @@ final class LiveEventsService: ObservableObject {
 
     func stop() {
         timer?.invalidate(); timer = nil
+        runGen &+= 1
+        fetching = false
+        winnerMisses = 0
         running = false; hypeEnabled = false
         stopHype()
         watchStreak = 0; poll = nil; prediction = nil
@@ -223,8 +235,8 @@ final class LiveEventsService: ObservableObject {
         updated.myOutcomeId = outcomeId
         updated.myPoints = total
         prediction = updated
-        logger.success("EVENTS", "🔮 Pari enregistré", "\(points) pts · \(p.title)")
-        await fetchPrediction()           // pourcentages à jour
+        logger.success("EVENTS", "🔮 Pari enregistré", "\(points) pts · « \(p.title) »")
+        await fetchPrediction(runGen)     // pourcentages à jour
         return true
     }
 
@@ -257,8 +269,8 @@ final class LiveEventsService: ObservableObject {
         if let d = res?["data"] as? [String: Any], d["voteInPoll"] != nil,
            res?["errors"] == nil {
             votedChoiceIds.insert(choiceId)
-            logger.success("EVENTS", "🗳️ Vote enregistré", p.title)
-            await fetchPoll()             // rafraîchit les pourcentages
+            logger.success("EVENTS", "🗳️ Vote enregistré", "« \(p.title) »")
+            await fetchPoll(runGen)       // rafraîchit les pourcentages
         } else {
             let msgs = (res?["errors"] as? [[String: Any]] ?? []).compactMap { $0["message"] as? String }
             voteError = msgs.contains { $0.lowercased().contains("unauthenticated") } ? "NO_SESSION" : "REFUSED"
@@ -271,24 +283,37 @@ final class LiveEventsService: ObservableObject {
     /// échouer toute la requête, et les bandeaux disparaissaient.
     private func publicQuery(_ op: String, variables: [String: Any], sha256: String) async -> [String: Any]? {
         if !tokenRefused, let tok = token, !tok.isEmpty {
-            if let res = await TwitchGQL.shared.query(op, variables: variables, sha256: sha256, token: tok),
-               res["data"] is [String: Any] { return res }
-            tokenRefused = true
-            logger.warn("EVENTS", "Session web refusée pour les événements : lecture sans elle", op)
+            let res = await TwitchGQL.shared.query(op, variables: variables, sha256: sha256, token: tok)
+            if let res, res["data"] is [String: Any] { return res }
+            // Mise de côté seulement sur un refus d'authentification : une
+            // coupure réseau l'écartait jusqu'au prochain direct. Sinon, cette
+            // lecture se refait sans elle.
+            let msgs = (res?["errors"] as? [[String: Any]] ?? []).compactMap { ($0["message"] as? String)?.lowercased() }
+            if msgs.contains(where: { $0.contains("unauthenticated") || $0.contains("unauthorized") }) {
+                tokenRefused = true
+                logger.warn("EVENTS", "Session web refusée pour les événements : lecture sans elle", op)
+            }
         }
         return await TwitchGQL.shared.query(op, variables: variables, sha256: sha256, token: nil)
     }
 
     private func fetchAll() async {
-        await fetchStreak()
-        await fetchPoll()
-        await fetchPrediction()
+        guard !fetching else { return }
+        fetching = true
+        let gen = runGen
+        defer { if gen == runGen { fetching = false } }
+        await fetchStreak(gen)
+        guard gen == runGen else { return }
+        await fetchPoll(gen)
+        guard gen == runGen else { return }
+        await fetchPrediction(gen)
     }
 
     // MARK: Série de visionnage
-    private func fetchStreak() async {
+    private func fetchStreak(_ gen: Int) async {
         guard let res  = await TwitchGQL.shared.query("BatchGetWatchStreaks", variables: [:],
                                                       sha256: H.streak, token: token),
+              gen == runGen,
               let data = res["data"] as? [String: Any],
               let arr  = data["batchGetWatchStreaks"] as? [[String: Any]] else { return }
         var v = 0
@@ -303,14 +328,15 @@ final class LiveEventsService: ObservableObject {
     }
 
     // MARK: Sondage
-    private func fetchPoll() async {
+    private func fetchPoll(_ gen: Int) async {
         guard let res   = await publicQuery("ChannelPollContext_GetViewablePoll",
                                             variables: ["login": login], sha256: H.poll),
+              gen == runGen,
               let data  = res["data"]    as? [String: Any],
               let chan  = data["channel"] as? [String: Any] else { return }
         guard let p = chan["viewablePoll"] as? [String: Any] else {
             if poll != nil { logger.debug("EVENTS", "Sondage terminé", nil) }
-            poll = nil; votedChoiceIds = []; return
+            poll = nil; votedChoiceIds = []; voteError = nil; return
         }
         logger.debug("EVENTS", "Sondage brut", "\(p.keys.sorted())")
         let title = p["title"] as? String ?? ""   // vide : « Sondage » traduit par la vue
@@ -333,6 +359,7 @@ final class LiveEventsService: ObservableObject {
                                isActive: status == "ACTIVE", multichoice: multi)
         if newPoll?.id != poll?.id {
             votedChoiceIds = []        // nouveau sondage → on peut revoter
+            voteError = nil            // le refus était pour l'ancien
             if let np = newPoll {
                 logger.success("EVENTS", "📊 Sondage actif",
                                "\(np.title) · fin \(np.endsAt.map { "\($0)" } ?? "?")")
@@ -366,10 +393,11 @@ final class LiveEventsService: ObservableObject {
     }
 
     // MARK: Prédiction
-    private func fetchPrediction() async {
+    private func fetchPrediction(_ gen: Int) async {
         guard let res   = await publicQuery("ChannelPointsPredictionContext",
                                             variables: ["count": 1, "channelLogin": login],
                                             sha256: H.prediction),
+              gen == runGen,
               let data  = res["data"]        as? [String: Any],
               let comm  = data["community"]  as? [String: Any],
               let chan  = comm["channel"]    as? [String: Any] else { return }
@@ -379,7 +407,13 @@ final class LiveEventsService: ObservableObject {
             // Disparue : terminée. On cherche l'issue gagnante pour l'afficher
             // une minute, au lieu de tout faire disparaître d'un coup.
             if let prev = prediction {
-                if prev.winnerId == nil, !prev.id.isEmpty, let winner = await resolvedWinner(eventId: prev.id) {
+                var winner: String? = nil
+                if prev.winnerId == nil, !prev.id.isEmpty {
+                    winner = await resolvedWinner(eventId: prev.id)
+                }
+                guard gen == runGen else { return }
+                if let winner {
+                    winnerMisses = 0
                     // Ton pari gagnant : ce gain n'est pas compté dans les
                     // points gagnés en regardant (Réglages → Points de chaîne).
                     if prev.myOutcomeId == winner, prev.myPoints > 0,
@@ -391,15 +425,25 @@ final class LiveEventsService: ObservableObject {
                     done.closesAt = nil
                     prediction = done
                     resultUntil = Date().addingTimeInterval(60)
-                    logger.success("EVENTS", "🏆 Prédiction résolue", prev.title)
+                    logger.success("EVENTS", "🏆 Prédiction résolue", "« \(prev.title) »")
+                } else if prev.winnerId == nil, !prev.id.isEmpty, winnerMisses < 3 {
+                    // Pas encore listée comme résolue chez Twitch : gardée
+                    // (verrouillée) et redemandée au relevé suivant, au lieu
+                    // de disparaître sans gagnant.
+                    winnerMisses += 1
+                    var waiting = prev
+                    waiting.locked = true
+                    waiting.closesAt = nil
+                    prediction = waiting
                 } else if prev.winnerId == nil || (resultUntil ?? .distantPast) < Date() {
                     logger.debug("EVENTS", "Prédiction terminée", nil)
-                    prediction = nil; resultUntil = nil
+                    prediction = nil; resultUntil = nil; winnerMisses = 0
                 }
             }
             return
         }
         resultUntil = nil
+        winnerMisses = 0
         let title = ev["title"] as? String ?? ""   // vide : « Prédiction » traduit par la vue
         let isLocked = active.isEmpty || (ev["status"] as? String) == "LOCKED"
         let outcomes = (ev["outcomes"] as? [[String: Any]] ?? []).map { o -> (id: String, title: String, color: String, points: Int, users: Int) in
@@ -429,7 +473,9 @@ final class LiveEventsService: ObservableObject {
         // l'instant (Twitch peut mettre quelques secondes à le renvoyer).
         if var np = newPred {
             let local = localBets[np.id]
-            if let mine = await myPrediction(eventId: np.id) {
+            let mine = await myPrediction(eventId: np.id)
+            guard gen == runGen else { return }
+            if let mine {
                 np.myOutcomeId = mine.outcomeId
                 np.myPoints = local?.outcomeId == mine.outcomeId ? max(mine.points, local?.points ?? 0) : mine.points
             } else if let local {
@@ -439,7 +485,7 @@ final class LiveEventsService: ObservableObject {
             newPred = np
         }
         if newPred?.title != prediction?.title, let np = newPred {
-            logger.success("EVENTS", "🔮 Prédiction active\(np.locked ? " (verrouillée)" : "")", np.title)
+            logger.success("EVENTS", "🔮 Prédiction active\(np.locked ? " (verrouillée)" : "")", "« \(np.title) »")
         }
         prediction = newPred
     }

@@ -230,7 +230,7 @@ struct AdminFeedbackThread: View {
                 if let item, item.status == "new" || item.awaiting {
                     Button {
                         guard admin.supportsSeen else { seenUnsupported = true; return }
-                        Task { if !(await admin.markSeen(key)) { failed = true } }
+                        Task { failed = false; if !(await admin.markSeen(key)) { failed = true } }
                     } label: {
                         Image(systemName: "eye")
                     }
@@ -246,7 +246,7 @@ struct AdminFeedbackThread: View {
         }
         .confirmationDialog(store.t("adm_delete_confirm"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(store.t("adm_delete"), role: .destructive) {
-                Task { if await admin.delete(key) { dismiss() } else { failed = true } }
+                Task { failed = false; if await admin.delete(key) { dismiss() } else { failed = true } }
             }
             Button(store.t("cancel"), role: .cancel) {}
         }
@@ -337,7 +337,8 @@ struct AdminFeedbackThread: View {
                     TChip(title: store.t("fb_status_\(s)"), isOn: f.status == s) {
                         guard f.status != s else { return }
                         if s == "seen", !admin.supportsSeen { seenUnsupported = true; return }
-                        Task { if !(await admin.setStatus(key, s)) { failed = true } }
+                        // Message d'un échec précédent retiré à chaque essai.
+                        Task { failed = false; if !(await admin.setStatus(key, s)) { failed = true } }
                     }
                 }
             }
@@ -444,6 +445,8 @@ extension AdminFeedbackItem {
     func platformLabel(long: Bool) -> String {
         switch platform {
         case "ios":     return long ? "App iOS" : "iOS"
+        case "android": return long ? "App Android" : "Android"
+        case "tvos":    return long ? "App Apple TV" : "Apple TV"
         case "discord": return "Discord"
         default:        return long ? "Site" : "Web"
         }

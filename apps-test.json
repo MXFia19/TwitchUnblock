@@ -1,7 +1,7 @@
 {
   "name": "TwitchUnblock Test",
-  "subtitle": "Builds de test de TwitchUnblock (peuvent être instables)",
-  "description": "Source de test : les builds de la branche test-17d298, installés à côté de l’app normale sous le nom « TU Test ».",
+  "subtitle": "TwitchUnblock test builds (may be unstable)",
+  "description": "Test source: builds of the test-17d298 branch, installed next to the regular app as “TU Test”. New features land here first.",
   "iconURL": "https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/assets/icon.png",
   "website": "https://github.com/MXFia19/TwitchUnblock",
   "tintColor": "#9146ff",
@@ -13,17 +13,179 @@
       "name": "TU Test",
       "bundleIdentifier": "com.mxfia19.TwitchUnblock.test",
       "developerName": "MXFia19",
-      "subtitle": "Builds de test (branche test-17d298)",
-      "localizedDescription": "Version de test de TwitchUnblock : nouveautés en cours, peut être instable. Installée à côté de l’app normale.",
+      "subtitle": "Test builds (test-17d298 branch)",
+      "localizedDescription": "Test version of TwitchUnblock: new features in progress, may be unstable. Installs next to the regular app. Something wrong? Send it from the app with Report a problem: the log goes with it.",
       "iconURL": "https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/assets/icon.png",
       "tintColor": "#9146ff",
       "category": "entertainment",
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.76",
+          "buildVersion": "446",
+          "date": "2026-12-01T20:57:03Z",
+          "localizedDescription": "- Settings → Player: add up to five \"My source\" and five \"My proxy\" entries, each with its own place in the source order.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-446/TwitchUnblock.ipa",
+          "size": 5059617,
+          "commit": "44f20e5c60fe48e75e9258e8279d2d696e569e6f"
+        },
+        {
+          "version": "1.7.75",
+          "buildVersion": "445",
+          "date": "2026-12-01T19:35:31Z",
+          "localizedDescription": "- Announcements can now show \"Report a bug\" and \"Suggest an idea\" buttons that open the report form directly.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-445/TwitchUnblock.ipa",
+          "size": 5046081,
+          "commit": "68b34ea7a927c3037c9171b68a415d4acf4e115f"
+        },
+        {
+          "version": "1.7.74",
+          "buildVersion": "444",
+          "date": "2026-11-30T20:09:33Z",
+          "localizedDescription": "- Player: in portrait, a VOD's bottom bar stays on one line again, so the progress bar no longer sits on the play button.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-444/TwitchUnblock.ipa",
+          "size": 5037204,
+          "commit": "843026d1318ac19ea91741cf05449f7bd0bd69bc"
+        },
+        {
+          "version": "1.7.73",
+          "buildVersion": "443",
+          "date": "2026-11-30T19:44:18Z",
+          "localizedDescription": "- VODs from channels streaming in 1440p now offer their original quality as \"1440p (Source)\", no account needed (Twitch stopped at 1080p, sometimes 720p).\n- An HEVC or AV1 original that your device can't decode in hardware is left out.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-443/TwitchUnblock.ipa",
+          "size": 5035857,
+          "commit": "08556c3003f9bf7c64f95ef5efa690c573c1e25f"
+        },
+        {
+          "version": "1.7.72",
+          "buildVersion": "442",
+          "date": "2026-11-30T12:35:06Z",
+          "localizedDescription": "- Player: press and hold the picture to play at 2× while your finger stays down (VODs, clips and a live you rewound), then the video goes back to its speed\n- Multi-live: the chat now shows on every iPhone (below the mosaic in portrait, next to it in landscape), with a tab per video at the top to read another video's chat without changing the sound",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-442/TwitchUnblock.ipa",
+          "size": 5028773,
+          "commit": "ddc38d832043d7c80477962df5880112c33f00da"
+        },
+        {
+          "version": "1.7.71",
+          "buildVersion": "441",
+          "date": "2026-11-29T22:02:10Z",
+          "localizedDescription": "- Chat: the chat now starts points, pinned messages, drops, follow, events and raids even when it opens without the channel id, and a reply is sent only once.\n- Channel points: an unknown balance is no longer shown as 0, and a resolved prediction waits for its winner.\n- Multi-live: a tile that plays briefly then fails no longer restarts forever, and audio resumes for every tile after a call.\n- Accounts: tokens are read again after the first unlock of the device, and the clip sheet says why a web sign-in was refused.\n- Various fixes: VOD lengths kept between launches, invalid channel names reported in multi-live, Discover previews that fail say so.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
+          "size": 5015741,
+          "commit": "08df7eb06ee16b07c1ca43da848ea6099b59e5b0"
+        },
+        {
+          "version": "1.7.70",
+          "buildVersion": "440",
+          "date": "2026-11-29T20:45:17Z",
+          "localizedDescription": "- Usage sharing: the description now says the ad breaks you see are sent too.\n- Ad breaks: with the web session connected but “Watch ad-free with my sub” off, the tip now tells you to turn that setting on.\n- Downloads: the −1 min and +1 min buttons are translated.\n- Logs: the multi-live resume line only appears when tiles were really restarted and is translated; stream and video titles in the log are no longer partly translated.\n- Apple TV: the usage sharing description also mentions the ad breaks.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
+          "size": 4979815,
+          "commit": "9631fcd0aebc816764429881fc1df9140cbb53da"
+        },
+        {
+          "version": "1.7.69",
+          "buildVersion": "439",
+          "date": "2026-11-29T19:27:58Z",
+          "localizedDescription": "- Continue watching: Remove from the list now also forgets the position on your account, so your other devices and the website no longer bring the old position back.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
+          "size": 4976501,
+          "commit": "d51dffa64ce0000139e1b50f85a215a8e2045792"
+        },
+        {
+          "version": "1.7.68",
+          "buildVersion": "438",
+          "date": "2026-11-29T18:50:26Z",
+          "localizedDescription": "- Live: changing the speed during a live no longer changes the VOD speed setting.\n- Chat: links followed by a period or a parenthesis open correctly, deleted or banned messages stay hidden in the loaded history, the chat rules are asked before a reply, and a refused account now says so in the message field.\n- Chat: the bot commands list shows an error with Retry when it can't load, and the username color sheet shows your current color.\n- Channel points: the bonus chest is claimed without holding up the rest, and a refused integrity check is explained when redeeming a reward.\n- Downloads: a VOD whose playlist can't be reached shows a network error, asking for the chat of an already downloaded VOD now fetches it, and background retries are spaced out.\n- Notifications: the channel list keeps your local follows when the account can't be read.\n- Hidden content: the list no longer says nothing is hidden when only tags are, and a hidden category keeps its picture.\n- Search: a network error is shown instead of an empty result.\n- Settings sync: after switching to another account, its own saved settings are loaded instead of being replaced by this device's.\n- Apple TV: a channel page no longer opens twice, categories refresh after 5 minutes, watch progress keeps the most recent videos, and a channel's delay is only reset once the new video loads.\n- Mac: counted as a Mac in the usage statistics.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-438/TwitchUnblock.ipa",
+          "size": 4972606,
+          "commit": "ef5204c11434f271803a3df598b51e81ea9b1faf"
+        },
+        {
+          "version": "1.7.67",
+          "buildVersion": "437",
+          "date": "2026-11-29T17:23:17Z",
+          "localizedDescription": "- Downloads: a network cut while saving a VOD's chat no longer throws it away. It resumes where it stopped, and what was read is kept if the rest never comes.\n- Player: a paused live or VOD no longer starts playing by itself, with sound, when the network comes back.\n- Categories: without the web session, the heart of a category followed on your Twitch account now says how to remove it there, instead of failing silently.\n- My proxy: settings imported with another proxy address no longer keep your saved password (it could be sent to the new address).\n- Apple TV: a live or VOD stopped by an error now starts again on its own, and when the network comes back. The multi-live uses your preferred quality, and Top and categories say when they couldn't load.\n- Fixes: notifications close the \"Go to a time\" sheet, drops progress stops when turned off by a restored backup, pasting \"id@host:port\" keeps the proxy password, a failed refresh keeps the categories grid, chat rules past 300 channels forget only the oldest, \"No results\" in the bot commands filter, and a new poll no longer shows the previous vote error.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-437/TwitchUnblock.ipa",
+          "size": 4954387,
+          "commit": "e70cef0a814ec0cf33464ca02c2a1dc5481566f4"
+        },
+        {
+          "version": "1.7.66",
+          "buildVersion": "436",
+          "date": "2026-11-29T12:28:41Z",
+          "localizedDescription": "- A VOD quality that Twitch's CDN refuses is now skipped automatically instead of stopping on \"Retry\".\n- Bug reports now include the ad breaks seen, so Twitch's ad slate can be told apart from a frozen player.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-436/TwitchUnblock.ipa",
+          "size": 4945185,
+          "commit": "91618b261e22056264fdb3b3892b805e1d6df163"
+        },
+        {
+          "version": "1.7.65",
+          "buildVersion": "435",
+          "date": "2026-11-29T03:05:52Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
+          "size": 4940763,
+          "commit": "1e45da51a00a449b2807ac480494a2c1d897c3b9"
+        },
+        {
+          "version": "1.7.64",
+          "buildVersion": "434",
+          "date": "2026-11-29T02:57:38Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
+          "size": 4940761,
+          "commit": "6ec5f77a5481bef4e774a71d61979b78e6faa4a7"
+        },
+        {
+          "version": "1.7.63",
+          "buildVersion": "433",
+          "date": "2026-11-29T02:45:24Z",
+          "localizedDescription": "- Chat: tapping \"Replying to @someone\" above a reply now opens the whole conversation (the original message and every reply still in the chat)\n- Landscape: the chat column can now sit on the left too (Settings → Chat → Chat position in landscape)\n- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-433/TwitchUnblock.ipa",
+          "size": 4940761,
+          "commit": "7c322addacfb9742c9df1da92a9523d1e479bd8a"
+        },
+        {
+          "version": "1.7.61",
+          "buildVersion": "432",
+          "date": "2026-11-28T16:53:42Z",
+          "localizedDescription": "- New setting (Settings → Player): \"Autoplay in Discover\" — turn it off and a Discover page only shows its picture, with ▶︎ to start its preview when you want; a tap still opens the live",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-432/TwitchUnblock.ipa",
+          "size": 4920434,
+          "commit": "e2aca3ee2b0e7570ceeb7a9bbb363201be5bc377"
+        },
+        {
+          "version": "1.7.60",
+          "buildVersion": "431",
+          "date": "2026-11-28T16:24:52Z",
+          "localizedDescription": "- New setting (Settings → Features in testing): \"Show live player bar\" — turn it off to hide the bottom bar while a minimized live plays; the sound goes on, and tapping the same channel (or the PiP window) brings the player back. Contributed by dwojc6\n- Live notifications: the background check now uses the identifier the installed app allows, so install tools that rewrite it no longer get it refused; when iOS still refuses it (some install tools, like SideStore), Settings says plainly that live notifications can't arrive while the app is closed\n- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-431/TwitchUnblock.ipa",
+          "size": 4914786,
+          "commit": "1b3ba286c46651ee97ee0b7a9efda69018c1751e"
+        },
+        {
+          "version": "1.7.57",
+          "buildVersion": "430",
+          "date": "2026-11-27T17:53:52Z",
+          "localizedDescription": "- Chat: in landscape, the chat no longer rebuilds itself every few seconds when it can't find its last message — it made the chat jump and could end up freezing the app\n- Channel points: iOS 27.0 refuses Twitch's statistics address, so the watched minutes now go through the TwitchUnblock server right away, and the log no longer shows an error when they did\n- Logs: a frozen app is now told apart from a crash, and playback errors show iOS's error code, to find what freezes the app when switching quality\n- After iOS restarts its media services, the audio session is set up again, so the next playback isn't silent",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-430/TwitchUnblock.ipa",
+          "size": 4906498,
+          "commit": "f4be64a47b1c3e4f062f3e1f80fdf2e49312c80e"
+        },
+        {
+          "version": "1.7.56",
+          "buildVersion": "429",
+          "date": "2026-11-26T11:33:09Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-429/TwitchUnblock.ipa",
+          "size": 4899301,
+          "commit": "eb6f7b5c96bcc9047649e0516afdf072bcf4a56f"
+        },
+        {
           "version": "1.7.55",
           "buildVersion": "427",
-          "date": "2026-11-25",
+          "date": "2026-11-25T14:49:19Z",
           "localizedDescription": "- VODs by game: the filter now finds VODs where the game was played mid-stream, not only the one they started with",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-427/TwitchUnblock.ipa",
           "size": 4898625,
@@ -32,7 +194,7 @@
         {
           "version": "1.7.54",
           "buildVersion": "426",
-          "date": "2026-11-24",
+          "date": "2026-11-24T03:39:36Z",
           "localizedDescription": "- Fix: picking a chat badge failed (\"operation not found\")",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-426/TwitchUnblock.ipa",
           "size": 4892988,
@@ -41,7 +203,7 @@
         {
           "version": "1.7.53",
           "buildVersion": "425",
-          "date": "2026-11-24",
+          "date": "2026-11-24T03:19:36Z",
           "localizedDescription": "- Chat identity: also pick the badge shown on the channel you're watching (subscription, bits…), next to the global one",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-425/TwitchUnblock.ipa",
           "size": 4892105,
@@ -50,7 +212,7 @@
         {
           "version": "1.7.52",
           "buildVersion": "424",
-          "date": "2026-11-24",
+          "date": "2026-11-24T02:17:31Z",
           "localizedDescription": "- Settings → Chat → Chat identity: pick the global badge shown next to your name in every chat (web session)",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-424/TwitchUnblock.ipa",
           "size": 4880505,
@@ -59,7 +221,7 @@
         {
           "version": "1.7.51",
           "buildVersion": "423",
-          "date": "2026-11-24",
+          "date": "2026-11-24T01:41:54Z",
           "localizedDescription": "- Minimized player: the mini player at the bottom now shows the video, with play/pause\n- New setting (Settings → Player): double-tap ±10 s on lives, instead of showing or hiding the chat\n- @names in a stream's title (tap the title in the player) open their channel\n- Followed categories: your Twitch account's categories also show without the web session",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-423/TwitchUnblock.ipa",
           "size": 4855747,
@@ -68,7 +230,7 @@
         {
           "version": "1.7.50",
           "buildVersion": "422",
-          "date": "2026-11-24",
+          "date": "2026-11-24T00:27:00Z",
           "localizedDescription": "- VODs no longer stop with an error when Twitch has deleted the original sound of a muted part: the VOD starts again at the same place, with that part kept silent\n- iOS 16: the app responds to touches again after minimizing the player",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-422/TwitchUnblock.ipa",
           "size": 4844579,
@@ -77,7 +239,7 @@
         {
           "version": "1.7.49",
           "buildVersion": "421",
-          "date": "2026-11-21",
+          "date": "2026-11-21T21:27:05Z",
           "localizedDescription": "- The website moved to twitchunblock-web.pages.dev: the app's links to it now open the new address",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-421/TwitchUnblock.ipa",
           "size": 4840121,
@@ -86,7 +248,7 @@
         {
           "version": "1.7.48",
           "buildVersion": "420",
-          "date": "2026-11-21",
+          "date": "2026-11-21T08:39:01Z",
           "localizedDescription": "- When the server gets close to its daily limit, the app pauses the usage count, announcements and polls until midnight UTC, so live streams and VODs keep working.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-420/TwitchUnblock.ipa",
           "size": 4840107,
@@ -95,7 +257,7 @@
         {
           "version": "1.7.47",
           "buildVersion": "419",
-          "date": "2026-11-21",
+          "date": "2026-11-21T05:11:22Z",
           "localizedDescription": "- Hidden tags: type the tags whose streams you don't want to see (“vtuber”, for example) in the hidden list in Settings, or long-press a stream → Hide the tag. Those streams leave Top, categories and search; synced with your account and the website.\n- Picture in Picture is turned off in LiveContainer's multitasking mode, where it doesn't work (it stays in single-app mode).\n- When a streamer delays their own stream (against stream sniping), the app says so once and shows the delay under the qualities, so it isn't mistaken for lag from the app.\n- Channels that Twitch doesn't transcode only have the Source quality: the quality picker now explains it instead of looking broken.\n- If your network blocks the Bulgaria source (often a DNS filter such as NextDNS or AdGuard), the app tells you which address to allow.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-419/TwitchUnblock.ipa",
           "size": 4839696,
@@ -104,7 +266,7 @@
         {
           "version": "1.7.46",
           "buildVersion": "418",
-          "date": "2026-11-19",
+          "date": "2026-11-19T08:50:31Z",
           "localizedDescription": "- Landscape chat: when the chat kept following the live but showed an empty area (it only came back after rotating the phone), the list now rebuilds itself.\n- BetterTTV, FFZ and 7TV emotes that load after the chat has connected now also show in the messages already on screen; a service that didn't answer is tried again when you reopen the chat instead of never until the app restarts, and its failure is written to the log.\n- Live rewind at 2×: with Low latency on, the catch-up speed was undone every second and the player got stuck; it now plays at the chosen speed up to the live edge.\n- Channel ad break while subscribed: if an ad break comes although your account watches that channel ad-free, the app checks your account again and reloads the live through it; logged in without the web session, it tells you once how to watch ad-free with your sub.\n- Viewer counts past a million now read 1.2M instead of 1234.6k.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-418/TwitchUnblock.ipa",
           "size": 4817415,
@@ -113,7 +275,7 @@
         {
           "version": "1.7.45",
           "buildVersion": "417",
-          "date": "2026-11-18",
+          "date": "2026-11-18T19:50:54Z",
           "localizedDescription": "- Connect an LG TV: Settings → Twitch Account → Connect an LG TV scans the QR code shown by the TwitchUnblock app on an LG TV and, after you confirm, sends it your Twitch web session, encrypted end to end, so the TV watches with your account (ad-free subs, followed channels). Only TwitchUnblock's Workers (or your own Worker) can receive it.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-417/TwitchUnblock.ipa",
           "size": 4800349,
@@ -122,183 +284,21 @@
         {
           "version": "1.7.44",
           "buildVersion": "416",
-          "date": "2026-11-18",
+          "date": "2026-11-18T17:08:29Z",
           "localizedDescription": "- New live source \"My proxy\" (Settings → Player): your own HTTP proxy (host:port, optional username and password, e.g. a TTV LOL PRO proxy). The playback token and the stream's playlists go through it while the video still comes straight from Twitch; if it can't be reached or refuses the credentials, the next source takes over and Settings says why.\n- Following a category while your Twitch web session is connected now also follows it on your Twitch account; if Twitch refuses, it stays followed in the app.\n- Player: new setting \"Volume and brightness by swiping\" (Settings → Player, off by default) — in landscape, swipe up or down on the right third of the picture for the volume, on the left third for the brightness, with a small indicator; the middle keeps the swipe down that minimizes the player.\n- Settings → Backup: \"Send my settings to TU Test\" (or \"to TwitchUnblock\" from TU Test), shown when the other app is installed, opens it with your channels, settings and Continue watching; it asks Everything / Channels only before importing. Large backups go through the clipboard (Import from clipboard).\n- Channel VODs: a game filter (All games by default) next to the keyword filter shows only the VODs of the game you pick, with the number of VODs per game, and loads older VODs when few are found.\n- Player: in landscape, drag the chat over the picture by the small handle at its top — when you let go, it snaps to the nearest corner or edge (the six places of Settings → Chat → Chat on the video), to keep it clear of the facecam.\n- Chat: new \"Hide gifted subs\" setting (Settings → Chat, off by default) hides the \"X gifted a sub to Y\" lines that flood the chat when someone gifts a batch, including the ones already shown; the batch message stays. Synced with the website and kept in the backup.\n- Multi-live: the tile you hear can switch to audio only (🎧 on the tile) — a plain background replaces the picture, for less data and battery; the same button brings the picture back.",
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-416/TwitchUnblock.ipa",
           "size": 4742202,
           "commit": "2526a3381794a5164a045c3dcf30be884c396a41"
-        },
-        {
-          "version": "1.7.32",
-          "buildVersion": "414",
-          "date": "2026-11-18",
-          "localizedDescription": "- Live sources: the public proxies (Luminous, PerfProd, nadeko) are gone — they let hundreds of ads a day through.\n- New test source \"Bulgaria\": a TwitchUnblock relay in Sofia fetches the stream's playlists from Bulgaria, to see whether Twitch serves fewer ads there. Official Twitch takes over when it doesn't answer.\n- Apple TV: live sources are now Bulgaria (test) and official Twitch; the public proxies were removed.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-414/TwitchUnblock.ipa",
-          "size": 4631456,
-          "commit": "1389c9091367cc6fd046c036fcb4824fda12bfd1"
-        },
-        {
-          "version": "1.7.31",
-          "buildVersion": "413",
-          "date": "2026-11-15",
-          "localizedDescription": "- VODs with no sound on Twitch: some channels record only an empty audio track in their VODs. A few seconds in, the player now notices it and says so at the top of the video (\"This VOD has no sound on Twitch\"), instead of looking broken.\n- Apple TV: VODs with no sound on Twitch are now announced at the top of the video.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-413/TwitchUnblock.ipa",
-          "size": 4635011,
-          "commit": "4f1e8c11054d3f06874db5b1e47f6408d367dd69"
-        },
-        {
-          "version": "1.7.30",
-          "buildVersion": "407",
-          "date": "2026-11-12",
-          "localizedDescription": "- Bug reports and shared or exported logs now attach the log in English, whatever the app's language (the logs screen still follows your language)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-407/TwitchUnblock.ipa",
-          "size": 4617772,
-          "commit": "4792b49ed188d0a6ed2ed47cbd4f132bc3ae2b88"
-        },
-        {
-          "version": "1.7.29",
-          "buildVersion": "406",
-          "date": "2026-11-12",
-          "localizedDescription": "- Shared or exported logs now stay in French, the language they're written in, so I can read your reports as they are (the logs screen is still in your language)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-406/TwitchUnblock.ipa",
-          "size": 4617443,
-          "commit": "5e5a8789e1a4ff9070531cd3d14109ec21223bdb"
-        },
-        {
-          "version": "1.7.28",
-          "buildVersion": "404",
-          "date": "2026-11-12",
-          "localizedDescription": "- The Twitch source asks for its stream like Streamlink does, which Twitch serves with far fewer ads (pre-rolls and long ad pods). Contributed by ihavenoface\n- During an ad pod the countdown now runs to the end of the whole pod instead of restarting with every ad. Contributed by ihavenoface\n- Animated emotes play at their real speed: held frames keep their hold and very long emotes no longer skip frames. Contributed by ihavenoface\n- Apple TV: The Twitch source asks for its stream like Streamlink does, which Twitch serves with far fewer ads, and the ad countdown runs to the end of the whole pod. Contributed by ihavenoface\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-404/TwitchUnblock.ipa",
-          "size": 4617404,
-          "commit": "1f12837f24bc4b1f63c69414c02cb6ff5d79d213"
-        },
-        {
-          "version": "1.7.25",
-          "buildVersion": "402",
-          "date": "2026-11-12",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-402/TwitchUnblock.ipa",
-          "size": 4616809,
-          "commit": "a6b5521b0a7246c8b841b24aa50970587cd1bd3f"
-        },
-        {
-          "version": "1.7.24",
-          "buildVersion": "401",
-          "date": "2026-11-10",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-401/TwitchUnblock.ipa",
-          "size": 4614743,
-          "commit": "8fc5a7df957cd448cb7ebe61a7d80ff12750eff5"
-        },
-        {
-          "version": "1.7.23",
-          "buildVersion": "400",
-          "date": "2026-11-10",
-          "localizedDescription": "- Ad breaks counted for the website's /stats now include the live source and whether it was a Twitch pre-roll or the channel's own break\n- Apple TV: Ad breaks counted for the website's /stats now include the live source and whether it was a Twitch pre-roll or the channel's own break",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-400/TwitchUnblock.ipa",
-          "size": 4615039,
-          "commit": "788f75b5812b372489de7dcf06c8d2b9e7ab6b96"
-        },
-        {
-          "version": "1.7.22",
-          "buildVersion": "399",
-          "date": "2026-11-10",
-          "localizedDescription": "- Swipe from the edge to close the player now works even when the swipe starts over the video or the chat\n- The mini player bar hides while the Picture-in-Picture window is open, and comes back when it closes\n- The chapters list opens on the current chapter",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-399/TwitchUnblock.ipa",
-          "size": 4611568,
-          "commit": "b9e5d2a7913ce1ee35d89d61e314d1f9d257b5e6"
-        },
-        {
-          "version": "1.7.21",
-          "buildVersion": "398",
-          "date": "2026-11-09",
-          "localizedDescription": "- Importing a backup now works in LiveContainer without turning on its Fix File Picker option",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-398/TwitchUnblock.ipa",
-          "size": 4611092,
-          "commit": "788da169718aba0ff956697e6d38acf382e774c4"
-        },
-        {
-          "version": "1.7.20",
-          "buildVersion": "397",
-          "date": "2026-11-09",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-397/TwitchUnblock.ipa",
-          "size": 4610277,
-          "commit": "6f3667c73e13511a15031bc05876e09d13557a53"
-        },
-        {
-          "version": "1.7.19",
-          "buildVersion": "396",
-          "date": "2026-11-09",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-396/TwitchUnblock.ipa",
-          "size": 4610371,
-          "commit": "7613bf3d829d0ce23ea17418aaeaccff3df33c85"
-        },
-        {
-          "version": "1.7.18",
-          "buildVersion": "395",
-          "date": "2026-11-07",
-          "localizedDescription": "- In landscape, the video takes the whole width of the iPhone Duo's outer screen, centered (it stopped at the status column), and the empty margin on the side away from the Dynamic Island when the chat is in a column",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-395/TwitchUnblock.ipa",
-          "size": 4607991,
-          "commit": "2c0bf7a1c27db615e608a51171d300b1ad2588b2"
-        },
-        {
-          "version": "1.7.17",
-          "buildVersion": "394",
-          "date": "2026-11-07",
-          "localizedDescription": "- Improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-394/TwitchUnblock.ipa",
-          "size": 4607954,
-          "commit": "f5bddf30560694a8444d75b044dbf3cb9c70fe0c"
-        },
-        {
-          "version": "1.7.16",
-          "buildVersion": "393",
-          "date": "2026-11-07",
-          "localizedDescription": "- Lives that come straight from Twitch (Twitch source, vertical picture) now filter Twitch's ad segments: the picture holds on the last frame instead of the purple ad screen, with the countdown, and the ads aren't downloaded. Higher qualities through your account still switch to the ad-free source (1080p) during an ad break, as before. Contributed by ihavenoface",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-393/TwitchUnblock.ipa",
-          "size": 4607985,
-          "commit": "9791887621399e39fb9a5c021af1063d92499ae4"
-        },
-        {
-          "version": "1.7.15",
-          "buildVersion": "392",
-          "date": "2026-11-07",
-          "localizedDescription": "- Lives that come straight from Twitch (Twitch source, vertical picture, Higher qualities through your account) now filter Twitch's ad segments: the picture holds on the last frame instead of the purple ad screen, and the ads aren't downloaded. Contributed by ihavenoface\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-392/TwitchUnblock.ipa",
-          "size": 4605890,
-          "commit": "581034a55a31be31d80a2384c2eaceeba9460cd0"
-        },
-        {
-          "version": "1.7.13",
-          "buildVersion": "391",
-          "date": "2026-11-06",
-          "localizedDescription": "- iOS 16: the player's seek bar no longer stays on screen after minimizing the player\n- AirPlay: low latency no longer jumps to the live edge while the stream plays on the TV, which kept freezing the picture\n- An offline channel's page has a Chat button: Twitch keeps its chat open between streams, to read and write there",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-391/TwitchUnblock.ipa",
-          "size": 4582203,
-          "commit": "aceb92805268a7297555d7dd3d1755fa2edc3139"
-        },
-        {
-          "version": "1.7.12",
-          "buildVersion": "390",
-          "date": "2026-11-05",
-          "localizedDescription": "- The player's seek bar no longer stays on screen after minimizing the player (iOS 16)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-390/TwitchUnblock.ipa",
-          "size": 4569268,
-          "commit": "eea4414913442e5bbf00c2426e5024149d3baf9e"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.55",
-      "versionDate": "2026-11-25",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-427/TwitchUnblock.ipa",
-      "size": 4898625
+      "version": "1.7.76",
+      "versionDate": "2026-12-01T20:57:03Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-446/TwitchUnblock.ipa",
+      "size": 5059617
     }
   ],
   "news": []

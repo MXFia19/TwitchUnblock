@@ -89,7 +89,8 @@ jobs:
           else
             CHANNEL=test;   TAG_NAME="test-${{ github.run_number }}";    SOURCE=apps-test.json
           fi
-          BUILD_DATE=$(date -u +%Y-%m-%d)
+          # Date et heure UTC : sans l'heure, SideStore comptait depuis minuit (« il y a 20 heures » le soir).
+          BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           DOWNLOAD_URL="https://github.com/MXFia19/TwitchUnblock/releases/download/$TAG_NAME/TwitchUnblock.ipa"
 
           echo "channel=$CHANNEL" >> $GITHUB_OUTPUT
@@ -98,6 +99,7 @@ jobs:
           echo "version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "tag=$TAG_NAME" >> $GITHUB_OUTPUT
           echo "date=$BUILD_DATE" >> $GITHUB_OUTPUT
+          echo "day=${BUILD_DATE%%T*}" >> $GITHUB_OUTPUT
           echo "download_url=$DOWNLOAD_URL" >> $GITHUB_OUTPUT
 
       - name: Create App Icon Folder
@@ -293,7 +295,7 @@ jobs:
         run: |
           FLAGS=""
           [ "${{ steps.vars.outputs.channel }}" = "test" ] && FLAGS="--prerelease"
-          { echo "Automatic build of the \`${{ github.ref_name }}\` branch on ${{ steps.vars.outputs.date }}."; echo; cat changelog.md; } > release-notes.md
+          { echo "Automatic build of the \`${{ github.ref_name }}\` branch on ${{ steps.vars.outputs.day }}."; echo; cat changelog.md; } > release-notes.md
           gh release create "${{ steps.vars.outputs.tag }}" build/TwitchUnblock.ipa $FLAGS \
             --title "TwitchUnblock ${{ steps.vars.outputs.version }}$([ "${{ steps.vars.outputs.channel }}" = "test" ] && echo " (test)")" \
             --notes-file release-notes.md

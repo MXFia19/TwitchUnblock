@@ -205,8 +205,10 @@ enum AdHours {
     /// Source pour /stats : les deux formes du compte (sans pub, qualités
     /// supérieures) sous « account ».
     static func source(_ id: String?) -> String {
-        guard let id = id?.lowercased(), !id.isEmpty else { return "other" }
-        if id.hasPrefix("account") { return "account" }
+        guard let raw = id?.lowercased(), !raw.isEmpty else { return "other" }
+        if raw.hasPrefix("account") { return "account" }
+        // Ma source 2, Mon proxy 3… : sous « custom » et « proxy ».
+        let id = statsLiveSource(raw)
         return sources.contains(id) ? id : "other"
     }
 

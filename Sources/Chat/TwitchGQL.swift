@@ -57,7 +57,7 @@ final class TwitchGQL {
            !integrityDevice.isEmpty {
             return true
         }
-        guard let mint = await TwitchWebGQL.shared.mintIntegrity(token: token) else { return false }
+        guard let mint = await TwitchWebGQL.shared.mintIntegrity(token: token, force: true) else { return false }
         integrityTok    = mint.token
         integrityDevice = mint.deviceId.isEmpty ? deviceId : mint.deviceId
         integrityExpiry = mint.expiry
@@ -140,6 +140,8 @@ final class FollowService: ObservableObject {
     /// Pas de compte (ou pas de session web) : on suit la chaîne localement.
     func loadLocal(login: String, store: AppStore) {
         self.login = login.lowercased()
+        // L'id de la chaîne d'avant ne doit plus pouvoir être visé.
+        channelId = ""
         localStore = store
         lastError = nil
         isFollowing = store.isLocallyFollowed(login)
@@ -235,7 +237,9 @@ final class FollowService: ObservableObject {
     }
 
     func toggle(token: String?) async {
-        if let localStore, token == nil {
+        // Mode chargé : celui de l'appareil, même si un jeton arrive entre-
+        // temps (cœur sans effet, ou ancienne chaîne visée).
+        if let localStore {
             localStore.toggleLocalFollow(login)
             isFollowing = localStore.isLocallyFollowed(login)
             logger.info("FOLLOW", isFollowing == true ? "Suivi local @\(login)" : "Suivi local retiré @\(login)", nil)

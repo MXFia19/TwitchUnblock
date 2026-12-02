@@ -17,13 +17,19 @@ enum Keychain {
          kSecAttrAccount as String: key]
     }
 
+    /// Lecture refusée parce que l'appareil n'a pas encore été déverrouillé
+    /// depuis son démarrage (app réveillée en arrière-plan) : ce n'est pas
+    /// une absence de jeton. AppStore relit les jetons au déverrouillage.
+    static var readBlocked = false
+
     static func get(_ key: String) -> String? {
         var q = query(key)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: AnyObject?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess,
-              let data = out as? Data else { return nil }
+        let status = SecItemCopyMatching(q as CFDictionary, &out)
+        if status == errSecInteractionNotAllowed { readBlocked = true }
+        guard status == errSecSuccess, let data = out as? Data else { return nil }
         return String(data: data, encoding: .utf8)
     }
 

@@ -279,10 +279,12 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
         return probed[url.absoluteString]
     }
 
-    private func rememberProbes(_ results: [(URL, Bool)]) {
+    /// Sondes sans réponse (nil) : pas retenues, redemandées à la relecture
+    /// (elles passaient pour des originaux effacés jusqu'au prochain lancement).
+    private func rememberProbes(_ results: [(URL, Bool?)]) {
         lock.lock(); defer { lock.unlock() }
         if probed.count > 10_000 { probed.removeAll() }
-        for (url, ok) in results { probed[url.absoluteString] = ok }
+        for (url, ok) in results { if let ok { probed[url.absoluteString] = ok } }
     }
 
     /// Bilan pas encore écrit au journal pour cette playlist.
@@ -389,7 +391,8 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
         // Quatre premiers d'abord (si aucun original connu n'est servi) : tous
         // refusés, les originaux sont effacés (VOD trop ancienne) — inutile
         // d'interroger les centaines suivants, comptés refusés eux aussi.
-        var results: [(URL, Bool)] = []
+        // nil : pas de réponse (réseau, 5xx), ni retenu ni compté refusé.
+        var results: [(URL, Bool?)] = []
         let batch = available.isEmpty ? Array(unknown.prefix(4)) : unknown
         let first = await exist(batch.map(\.original))
         for (k, ok) in first.enumerated() { results.append((batch[k].original, ok)) }
@@ -399,11 +402,13 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
                 let others = await exist(rest.map(\.original))
                 for (k, ok) in others.enumerated() { results.append((rest[k].original, ok)) }
             } else {
-                for m in rest { results.append((m.original, false)) }
+                // Premiers sans réponse : rien n'est conclu pour les suivants.
+                let verdict: Bool? = first.contains(nil) ? nil : false
+                for m in rest { results.append((m.original, verdict)) }
             }
         }
         // `results` suit l'ordre de `unknown`.
-        for (k, m) in unknown.enumerated() where results[k].1 { available.insert(m.index) }
+        for (k, m) in unknown.enumerated() where results[k].1 == true { available.insert(m.index) }
         rememberProbes(results)
         for m in muted where available.contains(m.index) { lines[m.index] = m.original.absoluteString }
 
@@ -438,9 +443,9 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
     }
 
     /// Le CDN sert-il ces fichiers ? HEAD en parallèle, huit à la fois.
-    private func exist(_ urls: [URL]) async -> [Bool] {
-        var result = [Bool](repeating: false, count: urls.count)
-        await withTaskGroup(of: (Int, Bool).self) { group in
+    private func exist(_ urls: [URL]) async -> [Bool?] {
+        var result = [Bool?](repeating: nil, count: urls.count)
+        await withTaskGroup(of: (Int, Bool?).self) { group in
             var next = 0
             while next < min(8, urls.count) {
                 let i = next; next += 1
@@ -457,11 +462,13 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
         return result
     }
 
-    private static func head(_ url: URL) async -> Bool {
+    /// true : servi ; false : refusé ; nil : pas de réponse (réseau, 429, 5xx).
+    private static func head(_ url: URL) async -> Bool? {
         var req = URLRequest(url: url, timeoutInterval: 6)
         req.httpMethod = "HEAD"
-        let code = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode
-        return code == 200
+        guard let code = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode else { return nil }
+        if code == 200 { return true }
+        return code == 429 || code >= 500 ? nil : false
     }
 }
 

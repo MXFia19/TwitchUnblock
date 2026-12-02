@@ -10,13 +10,18 @@ import AVFoundation
 // ═══════════════════════════════════════════════════════════════════════════
 enum PlaybackDiagnostics {
     private static var started = false
+    /// Éléments des aperçus de Découvrir : leurs erreurs ne sont pas celles
+    /// du lecteur (elles partaient dans les retours). Fil principal.
+    private static let ignored = NSHashTable<AVPlayerItem>.weakObjects()
+
+    static func ignore(_ item: AVPlayerItem) { ignored.add(item) }
 
     static func start() {
         guard !started else { return }
         started = true
         let nc = NotificationCenter.default
         nc.addObserver(forName: .AVPlayerItemNewErrorLogEntry, object: nil, queue: .main) { note in
-            guard let item = note.object as? AVPlayerItem,
+            guard let item = note.object as? AVPlayerItem, !PlaybackDiagnostics.ignored.contains(item),
                   let event = item.errorLog()?.events.last else { return }
             let host = event.uri.flatMap { URL(string: $0)?.host } ?? "?"
             let code = event.errorStatusCode
@@ -26,6 +31,7 @@ enum PlaybackDiagnostics {
                         "\(event.errorDomain) \(code) · \(host)\(event.errorComment.map { " · \($0)" } ?? "")")
         }
         nc.addObserver(forName: .AVPlayerItemPlaybackStalled, object: nil, queue: .main) { note in
+            if let item = note.object as? AVPlayerItem, PlaybackDiagnostics.ignored.contains(item) { return }
             let host = ((note.object as? AVPlayerItem)?.asset as? AVURLAsset)?.url.host ?? "?"
             logger.warn("LECTEUR", "Lecture bloquée : plus de données (réseau trop lent ?)", host)
         }

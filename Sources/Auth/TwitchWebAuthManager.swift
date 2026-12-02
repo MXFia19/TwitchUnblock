@@ -163,10 +163,14 @@ private struct TwitchWebLogin: UIViewRepresentable {
         }
 
         if clearSession {
+            // Pas de capture pendant l'effacement : le minuteur (1,2 s) pouvait
+            // reprendre l'ancien auth-token avant qu'il parte (puis refusé).
+            let coordinator = context.coordinator
+            coordinator.resetting = true
             let store = webView.configuration.websiteDataStore.httpCookieStore
             store.getAllCookies { cookies in
                 let twitchCookies = cookies.filter { $0.domain.contains("twitch") }
-                guard !twitchCookies.isEmpty else { load(); return }
+                guard !twitchCookies.isEmpty else { coordinator.resetting = false; load(); return }
                 let group = DispatchGroup()
                 for c in twitchCookies {
                     group.enter()
@@ -174,6 +178,7 @@ private struct TwitchWebLogin: UIViewRepresentable {
                 }
                 group.notify(queue: .main) {
                     logger.debug("AUTH/WEB", "Cookies twitch effacés", "\(twitchCookies.count) supprimés")
+                    coordinator.resetting = false
                     load()
                 }
             }
@@ -202,8 +207,9 @@ private struct TwitchWebLogin: UIViewRepresentable {
         private weak var webView: WKWebView?
         private var timer: Timer?
         private var done = false
-        /// Mauvais compte en cours d'effacement : pas de capture entre-temps.
-        private var resetting = false
+        /// Cookies en cours d'effacement (mauvais compte, ou session neuve
+        /// demandée à l'ouverture) : pas de capture entre-temps.
+        var resetting = false
         /// Dernier « Réessayer » traité (updateUIView).
         var reloadCount = 0
 

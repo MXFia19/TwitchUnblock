@@ -156,7 +156,7 @@ struct ChatMenuSheet: View {
             .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showColors) {
-            UsernameColorSheet { color in
+            UsernameColorSheet(current: chat.localColorHex) { color in
                 // Depuis 2023 la commande IRC `/color` renvoie « Unrecognized
                 // command » : Twitch impose l'API Helix (scope
                 // user:manage:chat_color).
@@ -232,6 +232,9 @@ struct ChatMenuSheet: View {
 /// Les couleurs nommées sont acceptées pour tous les comptes ; les teintes
 /// libres (hex) restent réservées aux abonnés Turbo/Prime.
 struct UsernameColorSheet: View {
+    /// Couleur actuelle du pseudo (USERSTATE, « FF0000 »), cochée à
+    /// l'ouverture ; nil inconnue.
+    var current: String? = nil
     /// Applique la couleur et renvoie une clé d'erreur traduisible, ou nil.
     let apply: (String) async -> String?
 
@@ -310,6 +313,11 @@ struct UsernameColorSheet: View {
             }
         }
         .background(Color.tDark)
+        // Couleur actuelle cochée (avant : aucune, jusqu'à un choix).
+        .onAppear {
+            guard applied == nil, let current else { return }
+            applied = colors.first { $0.hex.caseInsensitiveCompare(current) == .orderedSame }?.name
+        }
     }
 
     private func pick(_ name: String) {

@@ -19,17 +19,21 @@ enum LogTranslator {
         ": requête échouée": [": request failed", ": solicitud fallida", ": запрос не удался"],
         "… · canal:": ["… · channel:", "… · canal:", "… · канал:"],
         "· 🎁 coffre dispo": ["· 🎁 chest available", "· 🎁 cofre disponible", "· 🎁 сундук доступен"],
+        "· autorisées :": ["· allowed:", "· permitidas:", "· разрешённые:"],
         "· balance:": ["· balance:", "· saldo:", "· баланс:"],
         "· dans le lien": ["· in the link", "· en el enlace", "· в ссылке"],
         "· décalage": ["· offset", "· desfase", "· смещение"],
+        "· déjà relancée il y a moins d'une minute": ["· already restarted less than a minute ago", "· ya reiniciada hace menos de un minuto", "· уже перезапущено меньше минуты назад"],
         "· en pause, pas de relance": ["· paused, no restart", "· en pausa, sin reinicio", "· на паузе, без перезапуска"],
         "· fin": ["· end", "· fin", "· конец"],
         "· hôte:": ["· host:", "· servidor:", "· хост:"],
         "· jusqu'à:": ["· until:", "· hasta:", "· до:"],
         "· lecture refusée": ["· playback refused", "· reproducción rechazada", "· воспроизведение запрещено"],
+        "· nouvel essai direct dans 6 h": ["· new direct attempt in 6 h", "· nuevo intento directo en 6 h", "· новая прямая попытка через 6 ч"],
         "· par le presse-papiers": ["· through the clipboard", "· por el portapapeles", "· через буфер обмена"],
         "· par le Worker": ["· via the Worker", "· a través del Worker", "· через Worker"],
         "· relance": ["· restart", "· reinicio", "· перезапуск"],
+        "· relance dans 2 s": ["· restarting in 2 s", "· reinicio en 2 s", "· перезапуск через 2 с"],
         "· relance, passages coupés réécrits": ["· restarting, muted parts rewritten", "· reinicio, partes silenciadas reescritas", "· перезапуск, заглушённые фрагменты переписаны"],
         "· rien à reprendre": ["· nothing to resume", "· nada que reanudar", "· нечего возобновлять"],
         "· suite:": ["· next:", "· siguiente:", "· далее:"],
@@ -125,6 +129,7 @@ enum LogTranslator {
         "activées": ["on", "activadas", "вкл."],
         "actives ·": ["active ·", "activas ·", "активны ·"],
         "Activité en direct": ["Live Activity", "Actividad en directo", "Live Activity"],
+        "adresse refusée sur l'appareil —": ["address refused on the device —", "dirección rechazada en el dispositivo —", "адрес отклонён на устройстве —"],
         "affiché": ["shown", "visible", "показано"],
         "Afficher la latence": ["Show latency", "Mostrar la latencia", "Показывать задержку"],
         "AirPlay : filtrage local des pubs indisponible": ["AirPlay: local ad filtering unavailable", "AirPlay: filtrado local de anuncios no disponible", "AirPlay: локальная фильтрация рекламы недоступна"],
@@ -133,7 +138,9 @@ enum LogTranslator {
         "alphabétique": ["alphabetical", "alfabético", "по алфавиту"],
         "Ancien build installé sous le numéro de la dernière version": ["Old build installed under the latest version's number", "Compilación antigua instalada con el número de la última versión", "Старая сборка установлена под номером последней версии"],
         "appel en cours : reprise à la fin de l'interruption": ["call in progress: resuming when the interruption ends", "llamada en curso: se reanudará al terminar la interrupción", "идёт звонок: продолжение после окончания прерывания"],
+        "Appui long : lecture en 2×": ["Press and hold: playing at 2×", "Pulsación larga: reproducción a 2×", "Долгое нажатие: воспроизведение в 2×"],
         "Arrêt brutal de l'app pendant la session précédente (plantage probable)": ["The app stopped abruptly during the previous session (probably a crash)", "La app se detuvo de golpe durante la sesión anterior (probablemente un fallo)", "Приложение внезапно остановилось во время прошлого сеанса (вероятно, сбой)"],
+        "Arrêt de l'app figée pendant la session précédente": ["The app was stopped while frozen during the previous session", "La app se detuvo congelada durante la sesión anterior", "Приложение остановлено в зависшем состоянии в предыдущем сеансе"],
         "Arrêt du lecteur par le minuteur de veille": ["Player stopped by the sleep timer", "Reproductor detenido por el temporizador", "Плеер остановлен таймером сна"],
         "Arrêt du multi-live par le minuteur de veille": ["Multi-live stopped by the sleep timer", "Multi-directo detenido por el temporizador", "Мульти-просмотр остановлен таймером сна"],
         "Arrière-plan": ["Background", "Segundo plano", "Фоновый режим"],
@@ -213,6 +220,7 @@ enum LogTranslator {
         "chargés": ["loaded", "cargados", "загружено"],
         "Chat dans le multi-live": ["Chat in multi-live", "Chat en el multi-live", "Чат в мульти-просмотре"],
         "Chat déplacé au doigt": ["Chat moved by dragging", "Chat movido arrastrando", "Чат перемещён перетаскиванием"],
+        "Chat du téléchargement gardé en partie": ["Download chat partly kept", "Chat de la descarga conservado en parte", "Чат загрузки сохранён частично"],
         "Chat du téléchargement indisponible": ["Download chat unavailable", "Chat de la descarga no disponible", "Чат загрузки недоступен"],
         "Chat effacé par un modérateur": ["Chat cleared by a moderator", "Chat borrado por un moderador", "Чат очищен модератором"],
         "Chat gardé": ["Chat kept", "Chat conservado", "Чат сохранён"],
@@ -334,6 +342,7 @@ enum LogTranslator {
         "Envoi à la TV impossible": ["Sending to the TV failed", "Envío a la TV imposible", "Отправка на телевизор не удалась"],
         "Envoi à la TV refusé": ["Sending to the TV refused", "Envío a la TV rechazado", "Отправка на телевизор отклонена"],
         "Envoi des réglages impossible": ["Settings can't be sent", "No se pueden enviar los ajustes", "Не удалось отправить настройки"],
+        "Envoi direct échoué : minute passée par le Worker": ["Direct send failed: minute sent via the Worker", "Envío directo fallido: minuto enviado a través del Worker", "Прямая отправка не удалась: минута отправлена через Worker"],
         "envoi direct impossible · nouvel essai direct toutes les 15 min": ["direct sending impossible · new direct attempt every 15 min", "envío directo imposible · nuevo intento directo cada 15 min", "прямая отправка невозможна · новая прямая попытка каждые 15 мин"],
         "Envoi direct rétabli": ["Direct sending restored", "Envío directo restablecido", "Прямая отправка восстановлена"],
         "Envoi impossible": ["Can't send", "No se puede enviar", "Отправка невозможна"],
@@ -356,6 +365,8 @@ enum LogTranslator {
         "Fiche d'emote Twitch indisponible": ["Twitch emote card unavailable", "Ficha de emote de Twitch no disponible", "Карточка эмоута Twitch недоступна"],
         "Fichier refusé": ["File refused", "Archivo rechazado", "Файл отклонён"],
         "fichiers ·": ["files ·", "archivos ·", "файлов ·"],
+        "Fil principal bloqué": ["Main thread blocked", "Hilo principal bloqueado", "Основной поток заблокирован"],
+        "Fil principal bloqué depuis au moins": ["Main thread blocked for at least", "Hilo principal bloqueado durante al menos", "Основной поток заблокирован не менее"],
         "Filtre des VODs par jeu": ["VOD filter by game", "Filtro de VODs por juego", "Фильтр VOD по игре"],
         "Fin de la pause pub": ["Ad break over", "Fin de la pausa publicitaria", "Рекламная пауза закончилась"],
         "Fin de la pause pub : retour au flux du compte": ["Ad break over: back to the account stream", "Fin de la pausa publicitaria: vuelta al flujo de la cuenta", "Рекламная пауза закончилась: возврат к потоку аккаунта"],
@@ -396,10 +407,12 @@ enum LogTranslator {
         "Jeton du compte indisponible": ["Account token unavailable", "Token de la cuenta no disponible", "Токен аккаунта недоступен"],
         "Jeton du compte pour \"": ["Account token for \"", "Token de la cuenta para \"", "Токен аккаунта для \""],
         "Jeton du compte trop lent (6 s)": ["Account token too slow (6 s)", "Token de la cuenta demasiado lento (6 s)", "Токен аккаунта слишком медленный (6 с)"],
+        "Jeton relu après le déverrouillage de l'appareil": ["Token read again after the device was unlocked", "Token leído de nuevo tras desbloquear el dispositivo", "Токен перечитан после разблокировки устройства"],
         "Jeux d'emotes du compte chargés": ["Account emote sets loaded", "Conjuntos de emotes de la cuenta cargados", "Наборы эмоутов аккаунта загружены"],
         "Jeux d'emotes du compte indisponibles": ["Account emote sets unavailable", "Conjuntos de emotes de la cuenta no disponibles", "Наборы эмоутов аккаунта недоступны"],
         "JoinRaid inconnu de Twitch": ["JoinRaid unknown to Twitch", "JoinRaid desconocido para Twitch", "JoinRaid неизвестен Twitch"],
         "JS échoué": ["JS failed", "JS falló", "Ошибка JS"],
+        "jusqu'au prochain geste ou changement de taille": ["until the next gesture or size change", "hasta el próximo gesto o cambio de tamaño", "до следующего жеста или изменения размера"],
         "Kasada n'a pas validé l'environnement": ["Kasada didn't validate the environment", "Kasada no validó el entorno", "Kasada не подтвердил окружение"],
         "L'autre app ne s'ouvre pas": ["The other app doesn't open", "La otra app no se abre", "Другое приложение не открывается"],
         "Lancement stream \"": ["Starting stream \"", "Iniciando stream \"", "Запуск трансляции \""],
@@ -409,6 +422,8 @@ enum LogTranslator {
         "Lecteur immersif": ["Immersive player", "Reproductor inmersivo", "Иммерсивный плеер"],
         "lecteur natif": ["native player", "reproductor nativo", "нативный плеер"],
         "lecteur natif ·": ["native player ·", "reproductor nativo ·", "нативный плеер ·"],
+        "Lecture arrêtée": ["Playback stopped", "Reproducción detenida", "Воспроизведение остановлено"],
+        "Lecture automatique dans Découvrir": ["Autoplay in Discover", "Reproducción automática en Descubrir", "Автовоспроизведение в «Обзоре»"],
         "Lecture bloquée : plus de données (réseau trop lent ?)": ["Playback stalled: no more data (network too slow?)", "Reproducción detenida: sin datos (¿red demasiado lenta?)", "Воспроизведение остановилось: нет данных (слишком медленная сеть?)"],
         "lecture coupée par iOS : reprise prévue": ["playback stopped by iOS: will resume", "reproducción cortada por iOS: se reanudará", "воспроизведение прервано iOS: продолжится"],
         "lecture déjà en pause : pas de reprise": ["playback already paused: no resume", "reproducción ya en pausa: sin reanudar", "воспроизведение уже на паузе: без продолжения"],
@@ -451,6 +466,8 @@ enum LogTranslator {
         "messages relus": ["messages updated", "mensajes actualizados", "сообщений обновлено"],
         "mesuré": ["measured", "medido", "измерено"],
         "mesuré pour": ["measured for", "medido para", "измерено при"],
+        "Mini-barre des directs": ["Live player bar", "Barra del reproductor en directo", "Мини-панель трансляций"],
+        "Minute refusée par Twitch": ["Minute refused by Twitch", "Minuto rechazado por Twitch", "Минута отклонена Twitch"],
         "minute-watched échoué": ["minute-watched failed", "minute-watched falló", "minute-watched не отправлен"],
         "minute-watched envoyé": ["minute-watched sent", "minute-watched enviado", "minute-watched отправлен"],
         "Minutes envoyées par le Worker": ["Minutes sent via the Worker", "Minutos enviados a través del Worker", "Минуты отправляются через Worker"],
@@ -465,6 +482,7 @@ enum LogTranslator {
         "Mode faible latence actif": ["Low latency mode on", "Modo de baja latencia activo", "Режим низкой задержки включён"],
         "Mode faible latence demandé à Twitch": ["Low latency mode asked from Twitch", "Modo de baja latencia pedido a Twitch", "Режим низкой задержки запрошен у Twitch"],
         "Mon proxy": ["My proxy", "Mi proxy", "Мой прокси"],
+        "Multi-live : tuiles relancées après l'interruption": ["Multi-live: tiles restarted after the interruption", "Multi-live: vídeos reiniciados tras la interrupción", "Мульти-просмотр: видео перезапущены после прерывания"],
         "Ne suit plus @": ["No longer follows @", "Ya no sigue a @", "Больше не подписан на @"],
         "niveau": ["level", "nivel", "уровень"],
         "non": ["no", "no", "нет"],
@@ -477,6 +495,7 @@ enum LogTranslator {
         "nouvel essai dans": ["retrying in", "nuevo intento en", "повтор через"],
         "nouvel essai dans 45 s": ["retrying in 45 s", "nuevo intento en 45 s", "повтор через 45 с"],
         "nouvel essai en requête écrite": ["retrying with the written query", "nuevo intento con la consulta escrita", "повтор с обычным запросом"],
+        "OAuth : la page de connexion n'a pas pu s'ouvrir": ["OAuth: the sign-in page could not open", "OAuth: no se pudo abrir la página de inicio de sesión", "OAuth: не удалось открыть страницу входа"],
         "OAuth annulé ou erreur": ["OAuth cancelled or error", "OAuth cancelado o error", "OAuth отменён или ошибка"],
         "officiels": ["official", "oficiales", "официальные"],
         "OK (natif)": ["OK (native)", "OK (nativo)", "OK (нативно)"],
@@ -486,6 +505,8 @@ enum LogTranslator {
         "Onglets en colonne à gauche": ["Tabs in a column on the left", "Pestañas en una columna a la izquierda", "Вкладки в колонке слева"],
         "Ordre des sources": ["Source order", "Orden de las fuentes", "Порядок источников"],
         "Ordre des sources :": ["Source order:", "Orden de las fuentes:", "Порядок источников:"],
+        "Original de la VOD écarté : codec non décodé par l'appareil": ["VOD original skipped: codec not decoded by this device", "Original del VOD descartado: códec no decodificado por el dispositivo", "Оригинал VOD пропущен: кодек не декодируется устройством"],
+        "Original repris sur le CDN": ["Original taken from the CDN", "Original recuperado del CDN", "Оригинал взят с CDN"],
         "oui": ["yes", "sí", "да"],
         "Page chargée": ["Page loaded", "Página cargada", "Страница загружена"],
         "Page de \"": ["Page of \"", "Página de \"", "Страница \""],
@@ -560,6 +581,7 @@ enum LogTranslator {
         "Qualité de départ en 1080p ou moins": ["Starting quality 1080p or lower", "Calidad inicial de 1080p o menos", "Начальное качество 1080p или ниже"],
         "Qualité en données mobiles": ["Quality on mobile data", "Calidad con datos móviles", "Качество в мобильной сети"],
         "Qualité préférée": ["Preferred quality", "Calidad preferida", "Предпочтительное качество"],
+        "Qualité refusée par le CDN : autre qualité": ["Quality refused by the CDN: another quality", "Calidad rechazada por la CDN: otra calidad", "Качество отклонено CDN: другое качество"],
         "qualités": ["qualities", "calidades", "качеств"],
         "Qualités supérieures": ["Higher qualities", "Calidades superiores", "Повышенное качество"],
         "Qualités supérieures demandées à Twitch": ["Higher qualities asked from Twitch", "Calidades superiores pedidas a Twitch", "Повышенное качество запрошено у Twitch"],
@@ -588,6 +610,7 @@ enum LogTranslator {
         "Reconnexion Hermes": ["Hermes reconnection", "Reconexión Hermes", "Переподключение Hermes"],
         "reconnexion nécessaire": ["reconnection needed", "reconexión necesaria", "нужно переподключение"],
         "reconnexion récente, reportée de": ["recent reconnection, postponed by", "reconexión reciente, aplazada", "недавнее переподключение, отложено на"],
+        "Reconstruction du chat sans effet : garde-fou en pause": ["Rebuilding the chat didn't help: safeguard paused", "Reconstruir el chat no sirvió: protección en pausa", "Перестроение чата не помогло: защита приостановлена"],
         "Récupération token": ["Getting token", "Obteniendo token", "Получение токена"],
         "réglage": ["setting", "ajuste", "настройка"],
         "réglage(s) repris,": ["setting(s) restored,", "ajuste(s) restaurado(s),", "настроек восстановлено,"],
@@ -644,6 +667,7 @@ enum LogTranslator {
         "s depuis le début": ["s from the start", "s desde el inicio", "с от начала"],
         "s du bord": ["s from the edge", "s del borde", "с от края"],
         "s restantes": ["s left", "s restantes", "с осталось"],
+        "s, puis app fermée : les lignes juste en dessous montrent ce qui se passait.": ["s, then the app was closed: the lines just below show what was happening.", "s, luego la app se cerró: las líneas justo debajo muestran lo que pasaba.", "с, затем приложение закрыто: строки ниже показывают, что происходило."],
         "Sans compte Twitch": ["No Twitch account", "Sin cuenta de Twitch", "Без аккаунта Twitch"],
         "Sans pub avec mon abonnement": ["Ad-free with my sub", "Sin anuncios con mi suscripción", "Без рекламы по подписке"],
         "sans réveiller les autres apps (minuteur de veille)": ["without waking other apps (sleep timer)", "sin despertar a las demás apps (temporizador)", "не будя другие приложения (таймер сна)"],
@@ -656,8 +680,10 @@ enum LogTranslator {
         "serveur suivant…": ["next server…", "siguiente servidor…", "следующий сервер…"],
         "Service d'emotes indisponible": ["Emote service unavailable", "Servicio de emotes no disponible", "Сервис эмоутов недоступен"],
         "Service d'emotes sans réponse": ["Emote service not responding", "El servicio de emotes no responde", "Сервис эмоутов не отвечает"],
+        "Services média d'iOS redémarrés": ["iOS media services restarted", "Servicios multimedia de iOS reiniciados", "Медиаслужбы iOS перезапущены"],
         "Session audio : catégorie refusée": ["Audio session: category refused", "Sesión de audio: categoría rechazada", "Аудиосессия: категория отклонена"],
         "Session audio : relâche refusée": ["Audio session: release refused", "Sesión de audio: liberación rechazada", "Аудиосессия: освобождение отклонено"],
+        "session audio reconfigurée": ["audio session set up again", "sesión de audio reconfigurada", "аудиосессия перенастроена"],
         "Session audio refusée": ["Audio session refused", "Sesión de audio rechazada", "Аудиосессия отклонена"],
         "Session audio relâchée": ["Audio session released", "Sesión de audio liberada", "Аудиосессия освобождена"],
         "Session audio relâchée alors qu'un son jouait encore (arrêté par iOS)": ["Audio session released while a sound was still playing (stopped by iOS)", "Sesión de audio liberada mientras aún sonaba algo (detenido por iOS)", "Аудиосессия освобождена, пока ещё играл звук (остановлен iOS)"],
@@ -679,6 +705,7 @@ enum LogTranslator {
         "shouldResume non · reprise au retour dans l'app, si aucun autre son ne joue": ["shouldResume no · resumes when back in the app, if no other sound is playing", "shouldResume no · se reanuda al volver a la app, si no suena otro sonido", "shouldResume нет · продолжение при возврате в приложение, если не играет другой звук"],
         "shouldResume oui ·": ["shouldResume yes ·", "shouldResume sí ·", "shouldResume да ·"],
         "site(s)": ["site(s)", "sitio(s)", "сайт(ов)"],
+        "solde inconnu": ["balance unknown", "saldo desconocido", "баланс неизвестен"],
         "Solde insuffisant": ["Not enough balance", "Saldo insuficiente", "Недостаточно баллов"],
         "son encore pris (appel ?) : reprise à la fin de l'interruption": ["sound still taken (call?): resumes when the interruption ends", "sonido aún ocupado (¿llamada?): se reanudará al terminar la interrupción", "звук ещё занят (звонок?): продолжение после окончания прерывания"],
         "son toujours pris par une autre app": ["sound still taken by another app", "sonido aún tomado por otra app", "звук всё ещё занят другим приложением"],
@@ -721,6 +748,7 @@ enum LogTranslator {
         "Synchro du chat": ["Chat sync", "Sincronía del chat", "Синхронизация чата"],
         "Synchronisation des réglages": ["Settings sync", "Sincronización de los ajustes", "Синхронизация настроек"],
         "Système de raid": ["Raid system", "Sistema de raid", "Рейды"],
+        "Tâche de fond refusée au lancement": ["Background task refused at launch", "Tarea en segundo plano rechazada al iniciar", "Фоновая задача отклонена при запуске"],
         "Tags masqués": ["Hidden tags", "Etiquetas ocultas", "Скрытые теги"],
         "Téléchargement du clip impossible": ["Couldn't download the clip", "No se pudo descargar el clip", "Не удалось скачать клип"],
         "Téléchargement du clip…": ["Downloading the clip…", "Descargando el clip…", "Загрузка клипа…"],
@@ -843,6 +871,11 @@ enum LogTranslator {
         }
     }
 
+    /// Passages entre guillemets (« … », "…", “…”) : un titre ou une
+    /// recherche insérés tels quels. Les mots seuls n'y sont pas traduits
+    /// (un « Direct » dans le titre d'une VOD devenait « Live »).
+    private static let quoted = try? NSRegularExpression(pattern: "«[^»]*»|\"[^\"]*\"|“[^”]*”")
+
     /// Texte du journal dans la langue de l'app (le français tel quel).
     static func translate(_ text: String, _ lang: Lang) -> String {
         guard let col = column(lang), !text.isEmpty else { return text }
@@ -852,8 +885,7 @@ enum LogTranslator {
         for e in entries where out.contains(e.fr) {
             let t = e.tr[col]
             if let re = e.word {
-                out = re.stringByReplacingMatches(in: out, range: NSRange(out.startIndex..., in: out),
-                                                  withTemplate: NSRegularExpression.escapedTemplate(for: t))
+                out = replacingWords(re, in: out, with: t)
             } else {
                 out = out.replacingOccurrences(of: e.fr, with: t)
             }
@@ -861,6 +893,20 @@ enum LogTranslator {
         if cache.count > 4000 { cache.removeAll() }
         cache[key] = out
         return out
+    }
+
+    /// Mot seul remplacé partout, sauf entre guillemets (voir `quoted`).
+    private static func replacingWords(_ re: NSRegularExpression, in text: String, with t: String) -> String {
+        let ns = text as NSString
+        let all = NSRange(location: 0, length: ns.length)
+        let spans = quoted?.matches(in: text, range: all).map(\.range) ?? []
+        var out = ""
+        var last = 0
+        for m in re.matches(in: text, range: all) where !spans.contains(where: { NSLocationInRange(m.range.location, $0) }) {
+            out += ns.substring(with: NSRange(location: last, length: m.range.location - last)) + t
+            last = m.range.location + m.range.length
+        }
+        return out + ns.substring(from: last)
     }
 
     /// Catégorie d'une ligne dans la langue de l'app (« LECTEUR » → « PLAYER »),

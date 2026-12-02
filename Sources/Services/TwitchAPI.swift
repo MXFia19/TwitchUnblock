@@ -48,7 +48,11 @@ typealias MasterPlaylist = (links: QualityLinks, variants: [String: VariantInfo]
 func parseMaster(_ content: String, baseURL: URL? = nil) -> MasterPlaylist {
     var links: QualityLinks = [:]
     var variants: [String: VariantInfo] = [:]
-    let lines = content.components(separatedBy: "\n")
+    // Fins de ligne CRLF (« Ma source » perso) : sans ça, chaque adresse de
+    // qualité gardait un retour chariot à la fin.
+    let lines = content.replacingOccurrences(of: "\r\n", with: "\n")
+        .replacingOccurrences(of: "\r", with: "\n")
+        .components(separatedBy: "\n")
     // Groupes vidéo nommés « … (source) » (EXT-X-MEDIA) : certains proxys
     // appellent la version d'origine « 1080p60 » plutôt que « chunked ».
     let sourceGroups = Set(lines.compactMap { l -> String? in
@@ -64,7 +68,7 @@ func parseMaster(_ content: String, baseURL: URL? = nil) -> MasterPlaylist {
     let isIVSSource = { (l: String) in m3u8Attr(l, "IVS-VARIANT-SOURCE") == "source" && l.contains("RESOLUTION=") }
     let singleIVSSource = lines.filter { $0.hasPrefix("#EXT-X-STREAM-INF") && isIVSSource($0) }.count == 1
     for i in 0..<lines.count {
-        let line = lines[i].trimmingCharacters(in: .whitespaces)
+        let line = lines[i].trimmingCharacters(in: .whitespacesAndNewlines)
         guard line.hasPrefix("#EXT-X-STREAM-INF") else { continue }
         // Image verticale (Dual Format : IVS-GROUPS="portrait", liste v2
         // d'usher avec multigroup_video) : jamais parmi les qualités
@@ -83,7 +87,7 @@ func parseMaster(_ content: String, baseURL: URL? = nil) -> MasterPlaylist {
         } else if let r = line.range(of: #"RESOLUTION=(\d+x\d+)"#, options: .regularExpression) {
             quality = String(line[r]).replacingOccurrences(of: "RESOLUTION=", with: "")
         }
-        let nextLine = i + 1 < lines.count ? lines[i + 1].trimmingCharacters(in: .whitespaces) : ""
+        let nextLine = i + 1 < lines.count ? lines[i + 1].trimmingCharacters(in: .whitespacesAndNewlines) : ""
         if !nextLine.isEmpty && !nextLine.hasPrefix("#") {
             if nextLine.hasPrefix("http") {
                 links[quality] = nextLine
@@ -345,17 +349,25 @@ private func storyboardHack(vodId: String) async -> QualityLinks {
     guard let host = parsedURL.host else { return [:] }
     let root = "https://\(host)/\(hash)"
 
+    // Archive : « index-dvr.m3u8 » ; temps fort (et ceux réservés aux
+    // abonnés) : « highlight-<id>.m3u8 », comme le storyboardHack du Worker.
+    // Seul le premier était essayé : Worker en panne, un temps fort restait
+    // « indisponible ».
+    let names = ["index-dvr.m3u8"] + (vodId.allSatisfy(\.isNumber) ? ["highlight-\(vodId).m3u8"] : [])
     var found: QualityLinks = [:]
     await withTaskGroup(of: (String, String)?.self) { group in
         for q in qualityOrder {
             group.addTask {
-                let url = "\(root)/\(q)/index-dvr.m3u8"
-                // 8 s au plus (au lieu de 60) : le CDN répond aussitôt.
-                guard var req = URL(string: url).map({ URLRequest(url: $0, timeoutInterval: 8) }) else { return nil }
-                req.httpMethod = "HEAD"
-                requestHeaders.forEach { req.setValue($1, forHTTPHeaderField: $0) }
-                let status = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode
-                return status == 200 ? (q == "chunked" ? "Source" : q, url) : nil
+                for name in names {
+                    let url = "\(root)/\(q)/\(name)"
+                    // 8 s au plus (au lieu de 60) : le CDN répond aussitôt.
+                    guard var req = URL(string: url).map({ URLRequest(url: $0, timeoutInterval: 8) }) else { continue }
+                    req.httpMethod = "HEAD"
+                    requestHeaders.forEach { req.setValue($1, forHTTPHeaderField: $0) }
+                    let status = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode
+                    if status == 200 { return (q == "chunked" ? "Source" : q, url) }
+                }
+                return nil
             }
         }
         for await result in group {
@@ -364,6 +376,108 @@ private func storyboardHack(vodId: String) async -> QualityLinks {
     }
     logger.success("STORYBOARD", "\(found.count) qualités trouvées", found.keys.joined(separator: ", "))
     return found
+}
+
+// MARK: – Original d'une VOD (dossier « chunked » du CDN)
+// Twitch garde l'original en 1440p et plus (Enhanced Broadcasting, souvent en
+// HEVC), mais le jeton sans compte s'arrête à 1080p (`maximum_resolution`
+// FULL_HD ; QUAD_HD : AUTHZ_NOT_LOGGED_IN) : la liste d'usher n'a alors pas de
+// « Source », et une chaîne en 1440p sans 1080p n'y a que du 720p (mesuré le
+// 30/11 sur 65 chaînes). Le dossier reste lisible sur le CDN, sous le même nom
+// de playlist que les autres qualités (index-dvr ou index-muted-… : mêmes
+// passages coupés). Comme cdnOriginal et mp4VideoInfo du Worker.
+
+/// Hauteur (0 : inconnue) et famille de codec (« h264 », « h265 », « av1 »,
+/// nil : inconnue) d'un original.
+private struct VodOriginal { let height: Int; let family: String? }
+
+/// L'appareil décode-t-il cette famille ? H.264 toujours ; HEVC et AV1 en
+/// matériel seulement (HigherQualities.codecs). Inconnue : on tente.
+private func canDecodeFamily(_ family: String?) -> Bool {
+    guard let family, family != "h264" else { return true }
+    return HigherQualities.codecs.contains(family)
+}
+
+/// Famille d'un attribut CODECS (« hev1.1.6.L150.90 » → h265).
+private func codecFamily(_ codecs: String) -> String? {
+    let c = codecs.lowercased()
+    if c.hasPrefix("hvc1") || c.hasPrefix("hev1") { return "h265" }
+    if c.hasPrefix("av01") { return "av1" }
+    if c.hasPrefix("avc1") || c.hasPrefix("avc3") { return "h264" }
+    return nil
+}
+
+/// Hauteur et codec d'un original, lus dans son segment d'initialisation
+/// (fMP4). En TS (H.264), hauteur inconnue. nil si la playlist ne répond pas.
+private func vodOriginalInfo(_ url: String) async -> VodOriginal? {
+    guard let u = URL(string: url) else { return nil }
+    var req = URLRequest(url: u, timeoutInterval: 8)
+    requestHeaders.forEach { req.setValue($1, forHTTPHeaderField: $0) }
+    guard let (bytes, resp) = try? await URLSession.shared.bytes(for: req),
+          (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+    // L'en-tête suffit : EXT-X-MAP vient avant le premier morceau, et la
+    // playlist d'une VOD de 48 h pèse près d'un mégaoctet.
+    defer { bytes.task.cancel() }
+    var map: String? = nil
+    var started = false
+    do {
+        for try await line in bytes.lines {
+            if !started {
+                guard line.hasPrefix("#EXTM3U") else { return nil }
+                started = true
+                continue
+            }
+            if line.hasPrefix("#EXT-X-MAP"), let r = line.range(of: #"URI="[^"]+""#, options: .regularExpression) {
+                map = String(line[r].dropFirst(5).dropLast())
+                break
+            }
+            if !line.isEmpty, !line.hasPrefix("#") { break }   // premier morceau, sans init : TS
+        }
+    } catch { return nil }
+    bytes.task.cancel()   // pas le reste de la playlist pendant la lecture de l'init
+    guard started else { return nil }
+    guard let map, let initURL = URL(string: map, relativeTo: u) else { return VodOriginal(height: 0, family: "h264") }
+    var initReq = URLRequest(url: initURL, timeoutInterval: 8)
+    requestHeaders.forEach { initReq.setValue($1, forHTTPHeaderField: $0) }
+    guard let (data, initResp) = try? await URLSession.shared.data(for: initReq),
+          (initResp as? HTTPURLResponse)?.statusCode == 200 else { return VodOriginal(height: 0, family: nil) }
+    return mp4VideoEntry([UInt8](data))
+}
+
+/// Piste vidéo d'un segment d'initialisation MP4 : l'entrée de chaque stsd
+/// est lue, car Twitch met l'audio en premier, et « avc1 » parmi les marques
+/// de ftyp même en HEVC.
+private func mp4VideoEntry(_ b: [UInt8]) -> VodOriginal {
+    let families = ["hvc1": "h265", "hev1": "h265", "av01": "av1", "avc1": "h264", "avc3": "h264"]
+    func tag(_ i: Int) -> String { String(decoding: b[i..<i + 4], as: UTF8.self) }
+    var i = 4
+    // stsd : version et drapeaux (4), nombre d'entrées (4), puis la première
+    // entrée : taille (4) et type (4) ; largeur et hauteur 24 octets après.
+    while i + 48 <= b.count {
+        if b[i] == 0x73, tag(i) == "stsd", let family = families[tag(i + 16)] {
+            let height = Int(b[i + 46]) << 8 | Int(b[i + 47])
+            return VodOriginal(height: (1...4320).contains(height) ? height : 0, family: family)
+        }
+        i += 1
+    }
+    return VodOriginal(height: 0, family: nil)
+}
+
+/// Original repris sur le CDN quand la liste d'usher n'a pas de « Source » :
+/// le dossier de ses variantes, avec « chunked ». nil s'il ne répond pas ou
+/// que l'appareil ne décode pas son codec.
+private func cdnOriginal(links: QualityLinks) async -> (url: String, height: Int)? {
+    guard let variant = links.values.sorted().first(where: {
+              $0.range(of: #"^https://[^/?#]+/[^?#]+\.m3u8$"#, options: .regularExpression) != nil }),
+          let r = variant.range(of: #"/[^/]+/[^/]+\.m3u8$"#, options: .regularExpression),
+          let file = variant[r].split(separator: "/").last else { return nil }
+    let url = "\(variant[..<r.lowerBound])/chunked/\(file)"
+    guard let info = await vodOriginalInfo(url) else { return nil }
+    guard canDecodeFamily(info.family) else {
+        logger.info("M3U8", "Original de la VOD écarté : codec non décodé par l'appareil", info.family ?? "")
+        return nil
+    }
+    return (url, info.height)
 }
 
 // MARK: – Worker (principal, puis secours)
@@ -448,8 +562,10 @@ private func workerJSON(_ path: String) async -> [String: Any]? {
 /// Seulement « -unmuted.ts » : en fMP4, « N-unmuted.mp4 » est servi avec le
 /// son (« -muted.mp4 » est silencieux) — ne jamais l'ajouter ici.
 func playableMutedLinks(_ links: QualityLinks) async -> QualityLinks {
+    // Délai court (8 s) : par défaut 60 s, et la VOD attendait autant avant
+    // de partir quand le CDN ne répondait pas.
     guard let source = links["Source"] ?? links.values.first, let url = URL(string: source),
-          let (data, _) = try? await URLSession.shared.data(from: url),
+          let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 8)),
           String(decoding: data, as: UTF8.self).contains("-unmuted.ts") else { return links }
     // Aucun Worker ne répond (quota du jour, panne) : réécrites sur l'appareil
     // (VodUnmuteLoader, sans chercher le son d'origine). Les playlists brutes
@@ -518,23 +634,49 @@ func getM3U8(vodId: String) async -> M3U8Data {
            let body = String(data: data, encoding: .utf8) {
             let master = parseMaster(body, baseURL: url)
             if !master.links.isEmpty {
-                logger.success("M3U8", "[1/3] ✅ \(master.links.count) qualités", master.links.keys.joined(separator: ", "))
-                return M3U8Data(links: master.links, error: nil, variants: master.variants)
+                var links = master.links, variants = master.variants
+                // Pas de « Source » : Twitch cache l'original au-dessus de
+                // 1080p à un jeton sans compte (cdnOriginal).
+                if !links.keys.contains(where: isSourceQuality), let original = await cdnOriginal(links: links) {
+                    links["Source"] = original.url
+                    variants["Source"] = VariantInfo(height: original.height, fps: 0, bandwidth: 0)
+                    logger.info("M3U8", "Original repris sur le CDN", original.height > 0 ? "\(original.height)p" : "TS")
+                }
+                logger.success("M3U8", "[1/3] ✅ \(links.count) qualités", links.keys.joined(separator: ", "))
+                return M3U8Data(links: links, error: nil, variants: variants)
             }
         }
         }
         logger.warn("M3U8", "[1/3] Échec token officiel")
     }
 
-    let sbLinks = await storyboardHack(vodId: vodId)
+    var sbLinks = await storyboardHack(vodId: vodId)
     if !sbLinks.isEmpty {
+        // L'original (dossier chunked) : sa hauteur, et écarté si l'appareil
+        // ne décode pas son codec (HEVC ou AV1 d'une chaîne en 1440p).
+        var sbVariants: [String: VariantInfo] = [:]
+        if let source = sbLinks["Source"], let info = await vodOriginalInfo(source) {
+            if !canDecodeFamily(info.family), sbLinks.count > 1 {
+                sbLinks["Source"] = nil
+                logger.info("M3U8", "Original de la VOD écarté : codec non décodé par l'appareil", info.family ?? "")
+            } else if info.height > 0 {
+                sbVariants["Source"] = VariantInfo(height: info.height, fps: 0, bandwidth: 0)
+            }
+        }
         logger.success("M3U8", "[2/3] ✅ Storyboard \(sbLinks.count) qualités")
         // Playlists lues directement sur le CDN : mêmes passages coupés.
-        return M3U8Data(links: await playableMutedLinks(sbLinks), error: nil)
+        return M3U8Data(links: await playableMutedLinks(sbLinks), error: nil, variants: sbVariants)
     }
 
     if let json = await workerJSON("/api/get-m3u8?id=\(vodId)&proxy=false"),
-       let links = json["links"] as? QualityLinks, !links.isEmpty {
+       var links = json["links"] as? QualityLinks, !links.isEmpty {
+        // Original en HEVC ou AV1 (codec donné par le Worker) que l'appareil
+        // ne décode pas : écarté, avec « Auto » s'il sert la même playlist.
+        if let codecs = ((json["variants"] as? [String: Any])?["Source"] as? [String: Any])?["codecs"] as? String,
+           !canDecodeFamily(codecFamily(codecs)), let source = links["Source"], links.count > 1 {
+            links = links.filter { $0.value != source }
+            logger.info("M3U8", "Original de la VOD écarté : codec non décodé par l'appareil", codecs)
+        }
         logger.success("M3U8", "[3/3] ✅ Worker \(links.count) qualités")
         // Playlists du CDN (proxy=false) : mêmes passages coupés que le storyboard.
         return M3U8Data(links: await playableMutedLinks(links), error: nil,
@@ -715,12 +857,18 @@ func getLive(channelName: String, webToken: String? = nil,
         switch src {
         case "bg":     found = await bulgariaLiveLinks(login: login)
         case "twitch": if let token { found = await usherLiveLinks(login: login, token: token, lowLatency: lowLatency, geo: geo) }
-        case "custom": if let host = customSourceHost() { found = await luminousLiveLinks(hosts: [host], login: login, lowLatency: lowLatency) }
-        case "proxy":  found = await proxyLiveLinks(login: login, lowLatency: lowLatency)
         default:
-            let worker = await workerLiveLinks(login: login)
-            found = worker.master
-            workerInfo = worker.info
+            // Ma source n (« custom », « custom2 »…), Mon proxy n (« proxy »…),
+            // sinon une source du Worker.
+            if let slot = customSourceSlot(of: src) {
+                if let host = customSourceHost(slot) { found = await luminousLiveLinks(hosts: [host], login: login, lowLatency: lowLatency) }
+            } else if let slot = LiveProxy.slot(of: src) {
+                found = await proxyLiveLinks(login: login, lowLatency: lowLatency, slot: slot)
+            } else {
+                let worker = await workerLiveLinks(login: login)
+                found = worker.master
+                workerInfo = worker.info
+            }
         }
         if !found.links.isEmpty { usedSource = src }
     }
@@ -979,31 +1127,31 @@ private func bulgariaLiveLinks(login: String) async -> MasterPlaylist {
 /// adresse et choisit ses pubs pour elle —, les segments restant en direct.
 /// Proxy injoignable, identifiants refusés (407) ou Twitch qui refuse : dit
 /// au journal et dans les réglages, et la source suivante prend le relais.
-private func proxyLiveLinks(login: String, lowLatency: Bool) async -> MasterPlaylist {
-    guard let session = LiveProxy.session,
+private func proxyLiveLinks(login: String, lowLatency: Bool, slot: Int) async -> MasterPlaylist {
+    guard let session = LiveProxy.session(slot),
           var tokenRequest = gqlPublicRequest(liveTokenQuery(login), deviceID: false) else { return ([:], [:]) }
-    logger.info("LIVE", "Tentative de mon proxy…", LiveProxy.logLabel)
+    logger.info("LIVE", "Tentative de mon proxy…", LiveProxy.logLabel(slot))
     // 8 s au plus par demande, comme les autres sources.
     tokenRequest.timeoutInterval = 8
-    guard let tokenReply = await LiveProxy.send(tokenRequest, through: session) else { return ([:], [:]) }
+    guard let tokenReply = await LiveProxy.send(tokenRequest, through: session, slot: slot) else { return ([:], [:]) }
     guard tokenReply.status == 200, let token = liveToken(from: tokenReply.data) else {
-        LiveProxy.record(.refused(tokenReply.status))
+        LiveProxy.record(.refused(tokenReply.status), slot: slot)
         logger.warn("LIVE", "⚠️ Mon proxy : jeton refusé par Twitch (\(tokenReply.status))", "source suivante…")
         return ([:], [:])
     }
     guard let url = usherLiveURL(login: login, token: token, lowLatency: lowLatency),
-          let reply = await LiveProxy.send(URLRequest(url: url, timeoutInterval: 8), through: session)
+          let reply = await LiveProxy.send(URLRequest(url: url, timeoutInterval: 8), through: session, slot: slot)
     else { return ([:], [:]) }
     var master: MasterPlaylist = ([:], [:])
     if reply.status == 200 { master = parseMaster(String(decoding: reply.data, as: UTF8.self), baseURL: url) }
     guard !master.links.isEmpty else {
-        LiveProxy.record(.refused(reply.status))
+        LiveProxy.record(.refused(reply.status), slot: slot)
         logger.warn("LIVE", "⚠️ Mon proxy : usher sans direct (\(reply.status))", "source suivante…")
         return ([:], [:])
     }
     // Les playlists de la vidéo repassent par le proxy (LivePlaylistLoader).
     LivePlaylistLoader.route(Array(master.links.values), through: session)
-    LiveProxy.record(.ok)
+    LiveProxy.record(.ok, slot: slot)
     logger.success("LIVE", "✅ Mon proxy OK", "\(master.links.count) qualités")
     return master
 }
@@ -1676,7 +1824,7 @@ func getTopStreams(token: String, lang: String? = nil, count: Int = 50) async th
 /// Top des catégories, triées par audience décroissante côté Twitch.
 func getTopCategories(token: String, cursor: String? = nil) async throws -> (categories: [TwitchCategory], cursor: String?) {
     var urlStr = "https://api.twitch.tv/helix/games/top?first=100"
-    if let cursor { urlStr += "&after=\(cursor)" }
+    if let cursor { urlStr += "&after=\(cursor.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? cursor)" }
     guard let url = URL(string: urlStr) else { return ([], nil) }
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -1718,7 +1866,7 @@ func getStreamsByCategory(token: String, gameId: String, cursor: String? = nil,
     var urlStr = "https://api.twitch.tv/helix/streams?first=100&game_id=\(gameId)"
     // Langue au format Helix (« fr », « zh-hk »).
     if let lang { urlStr += "&language=\(lang)" }
-    if let cursor { urlStr += "&after=\(cursor)" }
+    if let cursor { urlStr += "&after=\(cursor.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? cursor)" }
     guard let url = URL(string: urlStr) else { return ([], nil) }
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -1895,6 +2043,10 @@ private let twitchSitePaths: Set<String> = [
     "videos", "directory", "settings", "subscriptions", "inventory", "wallet", "drops",
     "search", "downloads", "jobs", "p", "collections", "moderator", "popout", "embed",
     "login", "signup", "logout", "payments",
+    // Ouvraient une fausse chaîne (« twitch.tv/turbo », « /friends »…).
+    "turbo", "friends", "store", "prime", "following", "messages", "bits", "broadcast", "dashboard",
+    "u", "team", "event", "activate", "privacy", "legal", "redeem", "inbox", "outbox", "user",
+    "products", "subs", "giftcard", "help", "creatorcamp", "partners",
 ]
 
 /// Chaîne désignée par une saisie : le premier mot en minuscules, sans
@@ -1961,6 +2113,8 @@ func formatViewers(_ count: Int) -> String {
 
 func formatDuration(_ seconds: Int) -> String {
     let h = seconds / 3600, m = (seconds % 3600) / 60
+    // Moins d'une minute : les secondes, plutôt que « 0min ».
+    if h == 0, m == 0 { return "\(max(0, seconds))s" }
     return h > 0 ? "\(h)h \(m)min" : "\(m)min"
 }
 
@@ -2411,9 +2565,13 @@ func getChannelsGQL(logins: [String]) async -> [ChannelBrief]? {
 func getFollowedLogins(token: String, userId: String) async -> [String]? {
     var logins: [String] = []
     var cursor: String? = nil
+    // 10 pages au plus, et arrêt sur une page vide : une page vide avec un
+    // curseur faisait tourner la boucle sans fin.
+    var pages = 0
     repeat {
+        pages += 1
         var urlStr = "https://api.twitch.tv/helix/channels/followed?user_id=\(userId)&first=100"
-        if let cursor { urlStr += "&after=\(cursor)" }
+        if let cursor { urlStr += "&after=\(cursor.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? cursor)" }
         guard let url = URL(string: urlStr) else { return nil }
         var req = URLRequest(url: url)
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -2427,11 +2585,12 @@ func getFollowedLogins(token: String, userId: String) async -> [String]? {
             logger.warn("HELIX", "Chaînes suivies refusées", "HTTP \(status)")
             return nil
         }
-        for f in json["data"] as? [[String: Any]] ?? [] {
+        let page = json["data"] as? [[String: Any]] ?? []
+        for f in page {
             if let l = f["broadcaster_login"] as? String { logins.append(l) }
         }
-        cursor = (json["pagination"] as? [String: Any])?["cursor"] as? String
-    } while cursor != nil && logins.count < 1000
+        cursor = page.isEmpty ? nil : (json["pagination"] as? [String: Any])?["cursor"] as? String
+    } while cursor != nil && logins.count < 1000 && pages < 10
     return logins
 }
 
@@ -2752,7 +2911,7 @@ func getClipsHelix(token: String, broadcasterId: String, period: String,
         let now = Date()
         urlStr += "&started_at=\(f.string(from: now.addingTimeInterval(-n * 86_400)))&ended_at=\(f.string(from: now))"
     }
-    if let cursor { urlStr += "&after=\(cursor)" }
+    if let cursor { urlStr += "&after=\(cursor.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? cursor)" }
     guard let url = URL(string: urlStr) else { return ([], nil) }
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

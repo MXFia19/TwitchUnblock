@@ -177,7 +177,14 @@ private func clipOutcome(code: String, messages: String) -> ClipOutcome {
     if has(["NOT_LIVE", "NOT LIVE", "OFFLINE", "NOT_BROADCASTING", "NO_BROADCAST", "BROADCAST_NOT_FOUND"]) {
         return .offline
     }
-    if has(["RATE", "LIMIT", "THROTTL", "TOO_MANY", "TOO MANY"]) { return .rateLimited }
+    // Mots entiers pour « LIMIT » : « RATE » ou « LIMIT » cherchés partout
+    // classaient « MODERATED », « GENERATE » ou « UNLIMITED » en « trop de
+    // clips ».
+    let words = Set(text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
+    if has(["RATE_LIMIT", "RATE LIMIT", "RATELIMIT", "THROTTL", "TOO_MANY", "TOO MANY"])
+        || words.contains("LIMIT") || words.contains("LIMITED") {
+        return .rateLimited
+    }
     if has(["DISABLED", "RESTRICT", "FORBIDDEN", "NOT_ALLOWED", "BANNED", "PERMISSION",
             "FOLLOW", "SUBSCRI", "INELIGIBLE"]) {
         return .disabled

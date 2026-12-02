@@ -181,6 +181,10 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// l'image restait figée et ▶ ne faisait rien. La vue le dit, avec
     /// « Réessayer ».
     @Published private(set) var failed = false
+    /// Dernier échec d'une VOD refusé par le serveur (HTTP 403/404 : qualité
+    /// absente du CDN), pas une coupure du réseau : le parent essaie une
+    /// autre qualité (MainTabView.vodQualityFailed). Posé avant `failed`.
+    private(set) var failureRefused = false
     /// Pause pub cousue par Twitch dans le direct : bandeau, son coupé.
     let adBreaks = AdBreakWatcher(onBreak: UsageService.adBreakSeen)
 
@@ -195,6 +199,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// elle ne sert qu'à rattraper le bord après un retour en arrière
     /// (liveCatchUp), et elle est retenue pour la bascule sur l'enregistrement.
     @Published private(set) var speed: Double = 1
+    /// Appui long sur l'image en cours (2×, voir beginBoost) : la vitesse
+    /// d'avant, rendue au relâchement ; nil sans appui.
+    @Published private(set) var boostFrom: Double? = nil
     /// Vitesse imposée par le lecteur (refus, AirPlay, bord du DVR rattrapé) :
     /// la vue la retient pour la lecture en cours (pas dans la préférence) et
     /// annonce `notice`.
@@ -575,6 +582,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // Nouvelle source, lancée : plus de reprise en attente, ni de pause
         // voulue (l'appelant la remet s'il le faut).
         interruptions?.settle()
+        failureRefused = false
         failed = false
         pausedByUser = false
         if self.isLive { LiveDiagnostics.logAudioRoute("début du direct") }
@@ -667,7 +675,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     private func itemFailed(_ item: AVPlayerItem, error: Error?) {
         guard !tornDown, player.currentItem === item, failedItem !== item else { return }
         failedItem = item
-        let reason = error?.localizedDescription ?? "?"
+        let reason = Self.describe(error)
         if Date().timeIntervalSince(lastAutoReload) > 60 { autoReloads = 0 }
         if isLive, autoReloads < 2, !pausedByUser, let asset = item.asset as? AVURLAsset {
             autoReloads += 1
@@ -707,7 +715,45 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
                 return
             }
         }
+        failureRefused = !isLive && Self.refusedByServer(error, item: item)
         showFailure(isLive && pausedByUser ? reason + " · en pause, pas de relance" : reason)
+    }
+
+    /// Refus du serveur (qualité ou fichier absent du CDN : HTTP 403, 404,
+    /// 410) plutôt qu'une coupure du réseau, d'après l'erreur d'iOS et ses
+    /// erreurs d'en dessous, ou le dernier événement du journal d'erreurs de
+    /// l'élément. Message d'iOS du 403 : « You do not have permission to
+    /// access the requested resource » (fb_mws3q3qr).
+    static func refusedByServer(_ error: Error?, item: AVPlayerItem) -> Bool {
+        var e = error as NSError?
+        while let ns = e {
+            switch (ns.domain, ns.code) {
+            case (NSURLErrorDomain, NSURLErrorNoPermissionsToReadFile),
+                 (NSURLErrorDomain, NSURLErrorFileDoesNotExist),
+                 ("CoreMediaErrorDomain", -12660),   // HTTP 403
+                 ("CoreMediaErrorDomain", -12938):   // HTTP 404
+                return true
+            default: break
+            }
+            e = ns.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        guard let last = item.errorLog()?.events.last else { return false }
+        if [-12660, -12938].contains(last.errorStatusCode) { return true }
+        let comment = last.errorComment ?? ""
+        return ["HTTP 403", "HTTP 404", "HTTP 410"].contains { comment.contains($0) }
+    }
+
+    /// Message d'iOS, son domaine et son code, et l'erreur d'en dessous.
+    /// « Cannot Complete Action » seul ne disait pas laquelle (services
+    /// média d'iOS redémarrés, mémoire épuisée…) : fb_mwy5t87f, plantage au
+    /// changement de qualité.
+    private static func describe(_ error: Error?) -> String {
+        guard let ns = error as NSError? else { return "?" }
+        var out = ns.localizedDescription + " (\(ns.domain) \(ns.code))"
+        if let under = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
+            out += " ← \(under.domain) \(under.code)"
+        }
+        return out
     }
 
     /// « Passer » un passage coupé alors que la lecture s'est arrêtée : un
@@ -788,6 +834,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // Enregistrement d'un direct en cours lu en accéléré : près de son bord,
         // retour à 1× (rien ne le garantit avant iOS 26.4). La vitesse d'avant
         // revient quand la lecture s'en éloigne (retour en arrière).
+        // Appui long (2×) : il s'arrête là, puis la vitesse d'avant suit la
+        // même règle.
+        if boostFrom != nil, nearRecordingEdge { endBoost() }
         if speed > 1, player.rate > 1, nearRecordingEdge {
             let held = speed
             force(speed: 1, notice: "speed_caught_up", why: "bord de l'enregistrement rattrapé")
@@ -993,6 +1042,34 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         updateActivity()
     }
 
+    /// Appui long sur l'image, comme sur YouTube (fb_mx2aancv) : 2× tant que
+    /// le doigt reste posé, puis la vitesse d'avant. VOD, clip, ou direct
+    /// reculé (rattrapé en 2×, jusqu'au bord) ; pas en pause, pas déjà à 2×,
+    /// pas au bord d'un enregistrement en cours. La vitesse retenue (menu,
+    /// VODs suivantes) ne change pas : rien ne passe par `force`.
+    func beginBoost() -> Bool {
+        guard boostFrom == nil, isPlaying, player.rate > 0, speed < 2, pendingSeek == nil,
+              let item = player.currentItem, item.status == .readyToPlay else { return false }
+        if isLive {
+            guard latency.holdingBehind, !atLiveEdge, !liveCatchUpRefused else { return false }
+        } else {
+            guard !nearRecordingEdge else { return false }
+        }
+        boostFrom = speed
+        resetRateCheck()
+        setSpeed(2, chosen: false)
+        logger.info("LECTEUR", "Appui long : lecture en 2×", String(format: "×%g → ×2", boostFrom ?? 1))
+        return true
+    }
+
+    /// Doigt levé (ou appui arrêté par le lecteur) : la vitesse d'avant.
+    func endBoost() {
+        guard let from = boostFrom else { return }
+        boostFrom = nil
+        resetRateCheck()
+        setSpeed(from, chosen: false)
+    }
+
     /// Mesure de la vitesse tenue remise à zéro (nouvel élément, nouvelle
     /// vitesse, vitesse imposée).
     private func resetRateCheck() {
@@ -1008,7 +1085,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// lecteur — le menu montre ce qui joue, pas un « 2× » qui ne joue pas —,
     /// et un rattrapage du direct s'arrête.
     private func checkEffectiveRate() {
-        guard !isLive || liveCatchUpActive, speed != 1, pendingSeek == nil,
+        // Appui long (2×) : rien de mesuré, une vitesse non tenue
+        // remplacerait la vitesse retenue.
+        guard boostFrom == nil, !isLive || liveCatchUpActive, speed != 1, pendingSeek == nil,
               UIApplication.shared.applicationState == .active,
               let measured = rateProbe.sample(player) else { return }
         if abs(measured - speed) <= max(0.15, speed * 0.12) {
@@ -1062,6 +1141,12 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
                 endLiveCatchUp(announce: false)
                 logger.warn("LECTEUR", "Rattrapage du direct refusé par le lecteur", reason)
             }
+            return
+        }
+        // Appui long (2×) : vitesse changée par le lecteur (refus, bord d'un
+        // enregistrement) ; l'appui s'arrête, rien n'est retenu.
+        if boostFrom != nil, !isLive, rate > 0, abs(rate - 2) > 0.01 {
+            endBoost()
             return
         }
         let v = VodSpeed.nearest(rate)
@@ -1277,6 +1362,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         if let o = rateObs { NotificationCenter.default.removeObserver(o) }
         if let o = jumpObs { NotificationCenter.default.removeObserver(o) }
         if let o = failObs { NotificationCenter.default.removeObserver(o) }
+        if let o = stallObs { NotificationCenter.default.removeObserver(o) }
         for o in backgroundObs { NotificationCenter.default.removeObserver(o) }
         if let o = seekObs { NotificationCenter.default.removeObserver(o) }
         for (command, target) in remoteTargets { command.removeTarget(target) }
@@ -1607,7 +1693,8 @@ struct ImmersivePlayer: View {
     /// arrêtée sur une erreur (après les relances) : le parent bascule de
     /// source (qualités supérieures sans abonnement, MainTabView).
     var onAdBreak:  (Int?) -> Void = { _ in }
-    var onFailed:   () -> Void = {}
+    /// Vrai : refus du serveur sur une VOD (ImmersivePlayerModel.failureRefused).
+    var onFailed:   (Bool) -> Void = { _ in }
     /// Faux juste avant la réduction en mini-barre, sous iOS 16 seulement
     /// (MainTabView.hidePlayer) : le lecteur retire ses commandes pendant
     /// qu'il est encore visible et immobile.
@@ -1624,6 +1711,13 @@ struct ImmersivePlayer: View {
     /// avant lui, et une série de doubles-tapes en cours.
     @State private var lastTapAt = Date.distantPast
     @State private var lastTapZone: TapZone? = nil
+    /// Appui long sur l'image (2× tant que le doigt reste posé) : le doigt
+    /// tenu, revenu seul à faux à la fin du geste, même interrompu (appel,
+    /// Centre de contrôle) ; l'appui accepté par le modèle ; sa fin, pour que
+    /// le doigt levé ne compte pas comme un toucher.
+    @GestureState private var boostTouch = false
+    @State private var boostStarted = false
+    @State private var boostEndedAt = Date.distantPast
     @State private var controlsBeforeTap = true
     @State private var tapStreak = false
     @State private var dragging  = false
@@ -1746,7 +1840,7 @@ struct ImmersivePlayer: View {
          onVertical: (() -> Void)? = nil,
          verticalOn: Bool = false,
          onAdBreak: @escaping (Int?) -> Void = { _ in },
-         onFailed: @escaping () -> Void = {},
+         onFailed: @escaping (Bool) -> Void = { _ in },
          onPiPStart: @escaping () -> Void = {},
          onPiPRestore: @escaping () -> Void = {},
          isPresented: Bool = true) {
@@ -1884,6 +1978,7 @@ struct ImmersivePlayer: View {
             // ramène au bord après une pause ou un retard. Avec le réglage
             // « Double appui en direct : ±10 s » (liveDoubleTapSeek), ±10 s
             // aussi, dans la fenêtre du direct (seek s'arrête avant le bord).
+            // Toujours une zone : elle porte aussi l'appui long (2×).
             if !isLive || store.liveDoubleTapSeek {
                 HStack(spacing: 0) {
                     tapZone(.back)
@@ -1891,6 +1986,25 @@ struct ImmersivePlayer: View {
                 }
             } else if isLandscape || verticalLayout {
                 tapZone(.chat)
+            } else {
+                tapZone(.plain)
+            }
+
+            // Appui long en cours : « 2× » en haut de l'image, comme YouTube.
+            if model.boostFrom != nil {
+                HStack(spacing: 6) {
+                    Text("2×").font(.system(size: 15, weight: .bold))
+                    Image(systemName: "forward.fill").font(.system(size: 12, weight: .bold))
+                }
+                .foregroundColor(.white)
+                .padding(.horizontal, 14).padding(.vertical, 7)
+                .background(Color.black.opacity(0.6))
+                .clipShape(Capsule())
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, TSpace.md)
+                .padding(controlsEdge, controlsInset)
+                .allowsHitTesting(false)
+                .transition(.opacity)
             }
 
             if let flash = seekFlash {
@@ -1981,6 +2095,8 @@ struct ImmersivePlayer: View {
         // Simultané : le glissé suit le doigt dès le premier point, sans
         // attendre que le toucher (commandes, ±10 s) renonce.
         .simultaneousGesture(panGesture)
+        // Appui long : 2× le temps que le doigt reste posé.
+        .onChange(of: boostTouch) { held in held ? startBoost() : stopBoost() }
         // Geste interrompu en plein glissé : le lecteur reprend sa place.
         .onChange(of: panActive) { active in
             if !active {
@@ -2056,7 +2172,7 @@ struct ImmersivePlayer: View {
         // après une pause voulue : la bascule relancerait la lecture, avec le
         // son ; la carte « Réessayer » reste, comme sur les autres sources.
         .onReceive(model.adBreaks.$remaining) { onAdBreak($0) }
-        .onChange(of: model.failed) { if $0, !model.pausedByUser { onFailed() } }
+        .onChange(of: model.failed) { if $0, !model.pausedByUser { onFailed(model.failureRefused) } }
         .onChange(of: notice) { n in
             if let n { flash(n, duration: 2_500_000_000) }
         }
@@ -2068,7 +2184,10 @@ struct ImmersivePlayer: View {
             if !echo, !isLive || model.liveCatchingUp { flash(speedFlash) }
         }
         // Direct reculé lu en accéléré, puis bord rattrapé (liveCatchUp).
-        .onChange(of: model.liveCatchUpStarted) { _ in flash(speedFlash) }
+        // Pas pendant un appui long : « 2× » est déjà affiché.
+        .onChange(of: model.liveCatchUpStarted) { _ in
+            if model.boostFrom == nil { flash(speedFlash) }
+        }
         .onChange(of: model.liveCaughtUp) { _ in
             flash(store.t("speed_caught_up"), duration: 2_500_000_000)
         }
@@ -2093,13 +2212,15 @@ struct ImmersivePlayer: View {
         .onChange(of: store.lowLatency) { model.lowLatency = $0 }
         // Réseau revenu après une coupure : une lecture arrêtée (carte
         // « Réessayer ») repart seule, une fois, 2 s plus tard — le temps que
-        // la connexion s'établisse. Rien si elle n'était pas en échec.
+        // la connexion s'établisse. Rien si elle n'était pas en échec, ni si
+        // elle était en pause : la relance la remettrait en route, avec le son,
+        // sans geste de l'utilisateur (la carte « Réessayer » reste).
         .onReceive(NotificationCenter.default.publisher(for: .tuNetworkRestored)) { _ in
-            guard model.failed, networkRetry == nil else { return }
+            guard model.failed, !model.pausedByUser, networkRetry == nil else { return }
             networkRetry = Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
                 networkRetry = nil
-                guard !Task.isCancelled, model.failed else { return }
+                guard !Task.isCancelled, model.failed, !model.pausedByUser else { return }
                 logger.info("LECTEUR", "Réseau revenu : relance de la lecture", nil)
                 onRefresh()
             }
@@ -2545,18 +2666,20 @@ struct ImmersivePlayer: View {
                     .frame(height: 28)
             }
 
-            // Une ligne si tout tient ; sinon (portrait, image verticale : deux
-            // boutons de plus) les boutons passent sous l'état du flux. Sur une
-            // ligne, la durée du live s'écrasait jusqu'à une lettre par ligne.
+            // Une ligne si tout tient, quitte à alléger l'état d'une VOD (sans
+            // l'heure de la diffusion, puis le chapitre réduit à son icône) :
+            // sur deux lignes, en portrait, la barre de progression remontait
+            // jusqu'au bouton lecture/pause. Sinon (direct en portrait avec
+            // l'image verticale : deux boutons de plus), les boutons passent
+            // sous l'état du flux. Sur une ligne, la durée du live s'écrasait
+            // jusqu'à une lettre par ligne.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: TSpace.md) {
-                    barStatus
-                    Spacer(minLength: 0)
-                    barActions
-                }
+                barRow(0)
+                barRow(1)
+                barRow(2)
                 VStack(alignment: .leading, spacing: TSpace.sm) {
                     HStack(spacing: TSpace.md) {
-                        barStatus
+                        barStatus(0)
                         Spacer(minLength: 0)
                     }
                     HStack(spacing: TSpace.md) {
@@ -2568,11 +2691,23 @@ struct ImmersivePlayer: View {
         }
     }
 
+    /// La barre du bas sur une ligne : l'état du flux (allégé selon `level`,
+    /// voir barStatus), puis les boutons.
+    private func barRow(_ level: Int) -> AnyView {
+        AnyView(HStack(spacing: TSpace.md) {
+            barStatus(level)
+            Spacer(minLength: 0)
+            barActions
+        })
+    }
+
     /// État du flux, à gauche de la barre du bas : point rouge et durée du
     /// live (ou « Direct » et le retard), spectateurs, latence ; position et
-    /// chapitre d'une VOD. Type effacé : la barre le pose deux fois
-    /// (ViewThatFits), et ce lecteur est déjà profond.
-    private var barStatus: AnyView {
+    /// chapitre d'une VOD. `level` (VOD seulement) : 0 tout, 1 sans l'heure
+    /// de la diffusion, 2 aussi le chapitre réduit à son icône. Type effacé :
+    /// la barre le pose plusieurs fois (ViewThatFits), et ce lecteur est déjà
+    /// profond.
+    private func barStatus(_ level: Int) -> AnyView {
         AnyView(HStack(spacing: TSpace.md) {
             if isLive {
                 // Au bord : point rouge et durée du live. En retard (pause,
@@ -2625,7 +2760,7 @@ struct ImmersivePlayer: View {
                     Text("\(timeLabel(dragging ? dragValue : model.position)) / \(timeLabel(model.endTime))")
                         .foregroundColor(dragging ? .tPurple : .white)
                     // Heure réelle de la diffusion à cet instant (archives).
-                    if let clock = clockLabel(dragging ? dragValue : model.position) {
+                    if level == 0, let clock = clockLabel(dragging ? dragValue : model.position) {
                         Text(" · " + clock)
                             .foregroundColor(.white.opacity(0.7))
                     }
@@ -2649,8 +2784,10 @@ struct ImmersivePlayer: View {
                     } label: {
                         HStack(spacing: 3) {
                             Image(systemName: "list.bullet").font(.system(size: 10, weight: .bold))
-                            Text(currentChapter?.title ?? "")
-                                .font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            if level < 2 {
+                                Text(currentChapter?.title ?? "")
+                                    .font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            }
                         }
                         .foregroundColor(.white)
                         .padding(.horizontal, TSpace.sm)
@@ -2659,6 +2796,7 @@ struct ImmersivePlayer: View {
                         .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(currentChapter?.title ?? "")
                 }
             }
         })
@@ -2848,6 +2986,38 @@ struct ImmersivePlayer: View {
         Color.clear
             .contentShape(Rectangle())
             .onTapGesture { tap(zone) }
+            // Sur les zones seulement : pas sur les boutons ni la barre.
+            .simultaneousGesture(boostGesture)
+    }
+
+    /// Appui long (0,45 s sans bouger) : 2× jusqu'au relâchement. Le glissé
+    /// qui suit l'appui tient le geste jusqu'au doigt levé ; un doigt qui
+    /// bouge avant (glissé vers le bas, volume) l'annule.
+    private var boostGesture: some Gesture {
+        LongPressGesture(minimumDuration: 0.45, maximumDistance: 10)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+            .updating($boostTouch) { value, held, _ in
+                if case .second(true, _) = value { held = true }
+            }
+    }
+
+    private func startBoost() {
+        guard !dragging, pulling != true, swipeAdjust == nil, !pinching,
+              model.beginBoost() else { return }
+        boostStarted = true
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        // Commandes affichées : elles restent le temps de l'appui. Le voile
+        // qui porte le geste ne doit pas disparaître sous le doigt (le geste
+        // s'arrêterait, et la vitesse avec lui).
+        if showControls { hideTask?.cancel() }
+    }
+
+    private func stopBoost() {
+        guard boostStarted else { return }
+        boostStarted = false
+        boostEndedAt = Date()
+        model.endBoost()
+        if showControls { scheduleAutoHide() }
     }
 
     /// Un toucher agit aussitôt (commandes affichées ou masquées). Avec un
@@ -2858,6 +3028,8 @@ struct ImmersivePlayer: View {
     /// 0,3 s remet les commandes comme avant le premier et fait son action
     /// (±10 s, chat) ; en VOD les suivants l'enchaînent (+20 s, +30 s…).
     private func tap(_ zone: TapZone) {
+        // Doigt levé à la fin d'un appui long (2×) : pas un toucher.
+        if boostStarted || Date().timeIntervalSince(boostEndedAt) < 0.35 { return }
         let now = Date()
         let quick = zone != .plain && zone == lastTapZone && now.timeIntervalSince(lastTapAt) < 0.3
         lastTapAt = now
@@ -3104,6 +3276,9 @@ struct ImmersivePlayer: View {
         DragGesture(minimumDistance: 1, coordinateSpace: CoordinateSpace.global)
             .updating($panActive) { _, active, _ in active = true }
             .onChanged { value in
+                // Appui long en cours (2×) : le doigt peut bouger un peu, il
+                // ne réduit pas le lecteur et ne règle rien.
+                if boostStarted { return }
                 // Gardé pour la fin d'un pincement (voir finishPinch).
                 pinch.drag = value.translation
                 // Un glissement sur la barre de lecture ne déplace rien. Le
@@ -3424,10 +3599,13 @@ struct AdBreakBanner: View {
 
     @EnvironmentObject private var store: AppStore
 
-    /// Pas de session web, ou réglage coupé : un abonné ne profite pas de son
-    /// abonnement sans pub, on le lui dit — sauf sans compte Twitch.
-    private var showsLoginHint: Bool {
-        !store.accountHidden && (!store.subAdFree || (store.twitchWebToken ?? "").isEmpty)
+    /// Un abonné qui ne profite pas de son abonnement sans pub : sans session
+    /// web, la connecter ; avec, mais réglage coupé, l'activer (l'astuce
+    /// disait de connecter une session déjà là). Rien sans compte Twitch.
+    private var hintKey: String? {
+        guard !store.accountHidden else { return nil }
+        if (store.twitchWebToken ?? "").isEmpty { return "ad_break_login_hint" }
+        return store.subAdFree ? nil : "ad_break_setting_hint"
     }
 
     var body: some View {
@@ -3451,8 +3629,8 @@ struct AdBreakBanner: View {
                         Text(store.t("ad_break_sub").replacingOccurrences(of: "{n}", with: "\(left)"))
                             .font(.system(size: 12, weight: .semibold))
                             .fixedSize(horizontal: false, vertical: true)
-                        if showsLoginHint {
-                            Text(store.t("ad_break_login_hint"))
+                        if let hintKey {
+                            Text(store.t(hintKey))
                                 .font(.system(size: 11))
                                 .opacity(0.75)
                                 .fixedSize(horizontal: false, vertical: true)

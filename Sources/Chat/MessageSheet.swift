@@ -37,6 +37,8 @@ struct MessageSheet: View {
     @State private var replyText = ""
     /// Raison d'une réponse non partie (trop longue, chat pas connecté).
     @State private var replyFailed: String? = nil
+    /// Réponse en route : un 2e toucher (ou Entrée) ne la renvoie pas.
+    @State private var sendingReply = false
     @State private var copied = false
     /// Emote ou badge touché dans le fil : sa fiche, par-dessus cette feuille.
     @State private var infoItem: ChatInfoItem? = nil
@@ -316,7 +318,7 @@ struct MessageSheet: View {
                     .background(canReply ? Color.tPrimary : Color.tMuted.opacity(0.35))
                     .cornerRadius(TRadius.control)
             }
-            .disabled(!canReply)
+            .disabled(!canReply || sendingReply)
         }
         .padding(.horizontal, TSpace.md).padding(.vertical, TSpace.sm)
         .background(Color.tCard)
@@ -347,12 +349,20 @@ struct MessageSheet: View {
     /// (500 caractères) ou chat pas connecté, elle était perdue sans un mot.
     private func sendReply() {
         let t = replyText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { return }
+        guard !t.isEmpty, !sendingReply else { return }
+        // Règles du chat pas encore acceptées : elles passent d'abord, comme
+        // depuis le champ du chat (la fiche les contournait).
+        if !chat.rules.isEmpty, !ChatRules.accepted(chat.channelName, rules: chat.rules) {
+            replyFailed = store.t("reply_rules_first")
+            return
+        }
         replyFailed = nil
+        sendingReply = true
         Task {
             let sent = await chat.sendMessage(t, replyParentId: message.id,
                                               replyRootId: rootId,
                                               replyToName: message.displayName)
+            sendingReply = false
             if sent {
                 replyText = ""
                 dismiss()

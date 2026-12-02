@@ -142,7 +142,11 @@ struct HomeView: View {
             // Déconnexion (sur un 401 aussi) ou autre compte : l'erreur de
             // l'ancien jeton ne reste pas à la place de l'invitation.
             errorFollowed = nil
-            if token == nil { followedStreams = []; topStreams = [] }
+            // Suivis vidés à chaque nouveau jeton : ceux de l'ancien compte
+            // restaient affichés jusqu'à la fin du chargement, ou pour de bon
+            // s'il échouait.
+            followedStreams = []
+            if token == nil { topStreams = [] }
             Task { await loadAll() }
         }
         // Chaîne suivie ou retirée sur Twitch (page d'une chaîne, chat) : les

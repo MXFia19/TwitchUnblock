@@ -46,6 +46,8 @@ struct ChatView: View {
     @State private var showWebLogin     = false
     @State private var webLoginClear    = false   // true = re-login forcé (token web expiré)
     @State private var threadRoot: ChatMessage? = nil   // fil de discussion ouvert
+    /// Réponse dont on a touché « En réponse à » : l'historique de sa conversation.
+    @State private var conversationOf: ChatMessage? = nil
     @State private var pinnedExpanded   = false   // bandeau épinglé déplié
     @State private var dismissedPinId: String? = nil   // épingle réduite en pastille
     /// Sondages, prédictions et hype trains fermés (×), par `noticeKey` :
@@ -62,6 +64,9 @@ struct ChatView: View {
     /// lancés après ses attentes (PubSub, drops, événements, raid) restaient
     /// actifs pour une vue déjà fermée.
     @State private var setupTask: Task<Void, Never>? = nil
+    /// Suite de la mise en place (points, épinglés, drops, suivi, événements,
+    /// raid) quand l'id de la chaîne n'arrive qu'avec l'IRC.
+    @State private var roomServicesTask: Task<Void, Never>? = nil
     @FocusState private var isInputFocused: Bool
     /// Clavier fermé par un toucher du chat : le même toucher n'ouvre ni le
     /// fil d'un message ni la fiche d'une emote ou d'un badge (les gestes
@@ -78,6 +83,8 @@ struct ChatView: View {
     /// Change pour reconstruire la liste, comme le fait une rotation.
     @State private var listID = 0
     @State private var lastListRebuild = Date.distantPast
+    /// Reconstructions d'affilée sans que le bas ne revienne (voir checkBottomShown).
+    @State private var rebuildStreak = 0
 
     private let bottomAnchor = "chat_bottom_anchor"   // sentinelle de bas de liste
 
@@ -96,6 +103,16 @@ struct ChatView: View {
         chat.isConnected && chat.isAuthenticated &&
         !messageText.trimmingCharacters(in: .whitespaces).isEmpty &&
         messageText.count <= 500
+    }
+
+    /// « En réponse à @untel » touché dans la liste : l'historique de la
+    /// conversation (ConversationSheet), plutôt que de remonter au message.
+    private var openConversation: (ChatMessage) -> Void {
+        { msg in
+            // Clavier ouvert : ce toucher le ferme, sans plus.
+            if closesKeyboard() { return }
+            conversationOf = msg
+        }
     }
 
     /// « Sa chaîne » dans la fiche d'une personne : la feuille se ferme
@@ -307,16 +324,21 @@ struct ChatView: View {
                             }
                         }
                         Spacer(minLength: 0)
-                        Text(store.t("join")).font(.system(size: 11, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 10).padding(.vertical, 5)
-                            .background(Color.tPrimary).clipShape(Capsule())
+                        // Sans lecteur à basculer (multi-live, chat hors ligne) :
+                        // le bandeau seul, sans « Rejoindre » qui ne faisait rien.
+                        if onJoinChannel != nil {
+                            Text(store.t("join")).font(.system(size: 11, weight: .bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 10).padding(.vertical, 5)
+                                .background(Color.tPrimary).clipShape(Capsule())
+                        }
                     }
                     .padding(.horizontal, 12).padding(.vertical, 8)
                     .background(Color.tPrimary.opacity(0.12))
                     .overlay(Divider().background(Color.tBorder), alignment: .bottom)
                 }
                 .buttonStyle(.plain)
+                .disabled(onJoinChannel == nil)
             }
 
         }
@@ -442,7 +464,7 @@ struct ChatView: View {
                 }
             }
             .sheet(item: $infoItem) { item in
-                ChatInfoSheet(item: item, channelId: channelId,
+                ChatInfoSheet(item: item, channelId: roomId,
                               onInsert: canType ? { (e: TwitchEmote) in insertEmote(e); infoItem = nil } : nil,
                               onOpenChannel: opensChannelPages ? { (login: String) in
                                   // Une seule feuille à la fois : la fiche se ferme
@@ -472,7 +494,7 @@ struct ChatView: View {
             if showEmotePicker && canType {
                 // Appui long sur une emote : sa fiche (le sélecteur est dans la
                 // vue, pas dans une feuille : aucun conflit).
-                EmotePickerView(channelId: channelId,
+                EmotePickerView(channelId: roomId,
                                 onSelect: { emote in insertEmote(emote) },
                                 onInfo: { emote in infoItem = .emote(emote) })
                 .transition(.asymmetric(
@@ -492,6 +514,8 @@ struct ChatView: View {
                                             style: style,
                                             onOpenChannel: onJoinChannel ?? { _ in }
                                         )
+                                        // « En réponse à @untel » : l'historique de la conversation.
+                                        .environment(\.chatReplyAction, openConversation)
                                         .id(msg.id)
                                         .contentShape(Rectangle())
                                         .onTapGesture {
@@ -537,7 +561,11 @@ struct ChatView: View {
                                         isDragging = true
                                         if !sentinelVisible { autoScroll = false }
                                     }
-                                    .onEnded { _ in isDragging = false }
+                                    .onEnded { _ in
+                                        isDragging = false
+                                        // Geste de l'utilisateur : le garde-fou repart (checkBottomShown).
+                                        rebuildStreak = 0
+                                    }
                             )
                             // Clavier ouvert : faire glisser le chat vers le bas ou
                             // le toucher le referme, sans envoyer (Entrée était le
@@ -562,6 +590,7 @@ struct ChatView: View {
                             // reste calé en bas si on suivait, sinon
                             // le bas sort de l'écran et le suivi semble s'arrêter.
                             .onChange(of: geo.size.height) { _ in
+                                rebuildStreak = 0   // autre taille : le garde-fou repart
                                 guard autoScroll else { return }
                                 DispatchQueue.main.async { proxy.scrollTo(bottomAnchor, anchor: .bottom) }
                             }
@@ -652,6 +681,23 @@ struct ChatView: View {
                 .presentationDragIndicator(.visible)
                 .inAppNoticeHost()
         }
+        // ── Historique d'une conversation (« En réponse à » touché) ──
+        .sheet(item: $conversationOf) { msg in
+            ConversationSheet(message: msg, chat: chat,
+                              style: store.chatStyle(chrome: false, translucent: false),
+                              onOpenMessage: { m in
+                                  // Une feuille à la fois : celle de la conversation
+                                  // se ferme, puis la fiche du message s'ouvre.
+                                  conversationOf = nil
+                                  Task { @MainActor in
+                                      try? await Task.sleep(nanoseconds: 400_000_000)
+                                      threadRoot = m
+                                  }
+                              })
+                .environmentObject(store)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         // ── Menu « … » du chat ───────────────────────────────────────
         .sheet(isPresented: $showRules) {
             ChatRulesSheet(channel: chat.channelName, rules: chat.rules) { closeRules(accepted: $0) }
@@ -717,7 +763,7 @@ struct ChatView: View {
         }
         // ── Token web mis à jour → recharge les points et le suivi ───
         .onChange(of: store.twitchWebToken) { newWebToken in
-            guard let cid = channelId else { return }
+            guard let cid = roomId else { return }
             logger.info("POINTS", "Token web mis à jour → rechargement points",
                         String((newWebToken ?? "").prefix(8)) + "…")
             Task {
@@ -759,9 +805,32 @@ struct ChatView: View {
         // n'avait pas démarré, il démarre au premier réactivé.
         .onChange(of: store.showLiveEvents) { on in
             if on, !events.running { startEvents() } else { events.setHypeEnabled(on && store.showHypeTrain) }
+            // Série et événements coupés tous deux : le relevé (toutes les
+            // 15 s) s'arrête aussi, il continuait jusqu'à la fin du direct.
+            if !on, !store.showWatchStreak { events.stop() }
         }
         .onChange(of: store.showWatchStreak) { on in
             if on, !events.running { startEvents() }
+            if !on, !store.showLiveEvents { events.stop() }
+        }
+        // Épinglés, drops et raids réglés pendant le direct : appliqués tout
+        // de suite (ils n'étaient lus qu'à l'ouverture du chat).
+        .onChange(of: store.showPinnedMessages) { on in
+            guard isSetup, let cid = roomId else { return }
+            if on { pubsub.connect(channelId: cid) } else { pubsub.disconnect() }
+        }
+        .onChange(of: store.showDropsNotice) { on in
+            guard isSetup, let cid = roomId else { return }
+            if on { dropsNotice.start(channelId: cid) } else { dropsNotice.stop() }
+        }
+        .onChange(of: store.enableRaids) { on in
+            guard isSetup, let cid = roomId else { return }
+            if on {
+                raidService.connect(channelId: cid, token: store.twitchWebToken ?? "",
+                                    joinsRaids: onJoinChannel != nil)
+            } else {
+                raidService.disconnect()
+            }
         }
         .onChange(of: store.showHypeTrain) { events.setHypeEnabled($0 && store.showLiveEvents) }
         // ── Compte changé → reconnecte uniquement l'IRC ───────────────
@@ -788,11 +857,20 @@ struct ChatView: View {
             raidService.disconnect()
             join(target)
         }
+        // Chat ouvert sans l'id de la chaîne : il vient d'arriver avec l'IRC
+        // (ROOMSTATE), la suite de la mise en place part maintenant. Points,
+        // épinglés, drops, suivi, événements et raid ne démarraient jamais.
+        .onChange(of: chat.channelId) { id in
+            guard channelId == nil, isSetup, id != nil else { return }
+            roomServicesTask?.cancel()
+            roomServicesTask = Task { await startRoomServices() }
+        }
         .onAppear {
             // Annule un éventuel teardown différé (retour de plein écran).
             teardownWork?.cancel(); teardownWork = nil
             guard !isSetup else { return }   // déjà initialisé → pas de double connexion
             isSetup = true
+            ImageCache.shared.chatOpened()
             setupTask = Task { await setupChat() }
         }
         .onDisappear { scheduleTeardown(after: 0.6) }
@@ -810,14 +888,18 @@ struct ChatView: View {
             // (onAppear annule ce démontage) — on lui en laisse le temps.
             if fullscreenSeen { scheduleTeardown(after: 0.8); return }
             setupTask?.cancel(); setupTask = nil
+            roomServicesTask?.cancel(); roomServicesTask = nil
+            let cid = roomId
             chat.disconnect()
             pubsub.disconnect()
             dropsNotice.stop()
-            if let cid = channelId { Task { await BTTVLive.shared.leave(channelId: cid) } }
+            if let cid { Task { await BTTVLive.shared.leave(channelId: cid) } }
             events.stop()
             raidService.disconnect()
             pointsService.stopPolling()
-            // Cache emotes/badges : purge en quittant le live (si l'option est active).
+            // Cache emotes/badges : purge en quittant le live (si l'option est
+            // active), une fois le dernier chat fermé.
+            ImageCache.shared.chatClosed()
             ImageCache.shared.purgeIfNeeded()
             isSetup = false
         }
@@ -830,22 +912,42 @@ struct ChatView: View {
     /// s'est trompée dans ses mesures (colonne étroite du paysage, hauteurs
     /// de messages très variables) et montre un vide. Le chat « disparaissait »
     /// jusqu'à une rotation, qui la remesure (dave, rykozin). Elle est
-    /// reconstruite de la même façon, au plus toutes les 5 s.
+    /// reconstruite de la même façon.
+    /// Une reconstruction qui ne ramène pas le bas n'est retentée qu'après
+    /// 30 s, puis 2 min, puis plus jusqu'au prochain geste ou changement de
+    /// taille. Toutes les 5 s sans fin (1.7.2), quand la mesure ne remontait
+    /// pas : « sentinelle absente » ~80 fois en 11 min chez un iPhone 17
+    /// sous iOS 27, chat qui saute, app qui finissait par geler.
+    private static let rebuildWaits: [TimeInterval] = [5, 30, 120]
+
     private func checkBottomShown(height: CGFloat) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             guard autoScroll, !isDragging, height > 40 else { return }
             let y = bottomProbe.y
             let shown = y.map { $0 > -40 && $0 < height + 40 } ?? false
-            guard !shown, Date().timeIntervalSince(lastListRebuild) > 5 else { return }
+            if shown { rebuildStreak = 0; return }
+            let waits = Self.rebuildWaits
+            guard rebuildStreak < waits.count,
+                  Date().timeIntervalSince(lastListRebuild) > waits[rebuildStreak] else { return }
+            rebuildStreak += 1
             lastListRebuild = Date()
             listID += 1
-            logger.warn("CHAT", "Bas du chat hors de l'écran : liste reconstruite",
-                        y.map { String(format: "%.0f pt", $0) } ?? "sentinelle absente")
+            if rebuildStreak == 1 {
+                logger.warn("CHAT", "Bas du chat hors de l'écran : liste reconstruite",
+                            y.map { String(format: "%.0f pt", $0) } ?? "sentinelle absente")
+            } else if rebuildStreak == waits.count {
+                logger.info("CHAT", "Reconstruction du chat sans effet : garde-fou en pause",
+                            "jusqu'au prochain geste ou changement de taille")
+            }
         }
     }
 
     /// Mise en place toujours voulue : pas démontée entre-temps (tâche annulée).
     private var setupWanted: Bool { isSetup && !Task.isCancelled }
+
+    /// Id de la chaîne : celui donné à l'ouverture, sinon celui que l'IRC
+    /// a annoncé (ROOMSTATE).
+    private var roomId: String? { channelId ?? chat.channelId }
 
     // MARK: – Setup initial
     private func setupChat() async {
@@ -889,8 +991,16 @@ struct ChatView: View {
         chat.loadRecent  = store.chatLoadRecent
         chat.keepDeleted = store.chatShowDeleted
         chat.connect(channel: channelName, token: token, login: login)
+        // Id de la chaîne inconnu à l'ouverture : la suite part à l'arrivée
+        // du ROOMSTATE de l'IRC (onChange de chat.channelId).
+        guard roomId != nil else { return }
+        await startRoomServices()
+    }
 
-        if let cid = channelId {
+    /// Ce qui demande l'id de la chaîne : BTTV en direct, points, épinglés,
+    /// drops, suivi, événements, raid.
+    private func startRoomServices() async {
+        if let cid = roomId {
             // BTTV en direct : emotes personnelles (Pro), emotes ajoutées en live.
             await BTTVLive.shared.join(channelId: cid)
             // Démonté pendant l'attente : son départ (leave) est passé avant
@@ -912,14 +1022,14 @@ struct ChatView: View {
         // on n'ouvre pas de sondage/websocket inutile si l'option est désactivée.
         // Messages épinglés (PubSub) — nécessite un token + l'ID du canal.
         // Lecture publique : plus besoin d'être connecté pour les voir.
-        if store.showPinnedMessages, let cid = channelId {
+        if store.showPinnedMessages, let cid = roomId {
             pubsub.connect(channelId: cid)
         }
         // Drops de la chaîne : lecture publique, une carte à fermer.
-        if store.showDropsNotice, let cid = channelId {
+        if store.showDropsNotice, let cid = roomId {
             dropsNotice.start(channelId: cid)
         }
-        if let cid = channelId {
+        if let cid = roomId {
             // Statut de suivi (nécessite le token web pour le champ self.follower)
             if store.showFollowButton { await loadFollow() }
             guard setupWanted else { pubsub.disconnect(); dropsNotice.stop(); return }
@@ -943,7 +1053,7 @@ struct ChatView: View {
     /// Série de visionnage et événements du live (sondage, prédiction, hype
     /// train), réactivés pendant le direct alors qu'ils étaient tous coupés.
     private func startEvents() {
-        guard isSetup, let cid = channelId else { return }
+        guard isSetup, let cid = roomId else { return }
         events.start(login: channelName, channelId: cid,
                      token: store.twitchWebToken,
                      viewerId: store.twitchUserId ?? "",
@@ -953,7 +1063,7 @@ struct ChatView: View {
     /// Statut de suivi : celui du compte avec la session web (champ
     /// self.follower), sinon le suivi gardé sur cet appareil.
     private func loadFollow() async {
-        guard let cid = channelId else { return }
+        guard let cid = roomId else { return }
         if store.twitchWebToken == nil {
             follow.loadLocal(login: channelName, store: store)
         } else {
@@ -963,16 +1073,18 @@ struct ChatView: View {
 
     /// Vide puis recharge emotes et badges du canal (menu du chat).
     private func reloadEmotesAndBadges() async {
-        await EmoteService.shared.reset()
-        await BadgeService.shared.reset()
-        ImageCache.shared.purge()
+        // Cette chaîne et les globales seulement : les autres chats du
+        // multi-live gardent les leurs.
+        await EmoteService.shared.reset(channelId: roomId)
+        await BadgeService.shared.reset(channelId: roomId)
+        ImageCache.shared.purgeUnlessShared()
         await EmoteService.shared.loadGlobals()
-        if let cid = channelId {
+        if let cid = roomId {
             await EmoteService.shared.loadChannel(channelId: cid, channelName: channelName)
         }
         // Sans compte : BadgeService passe par la requête GQL publique.
         await BadgeService.shared.loadGlobal(token: token)
-        if let cid = channelId {
+        if let cid = roomId {
             await BadgeService.shared.loadChannel(channelId: cid, token: token)
         }
         logger.success("CHAT", "Emotes et badges rechargés", "#\(channelName)")
@@ -1012,7 +1124,7 @@ struct ChatView: View {
             emoteMatches = []
             return
         }
-        emoteMatches = await EmoteService.shared.suggest(prefix: word, channelId: channelId)
+        emoteMatches = await EmoteService.shared.suggest(prefix: word, channelId: roomId)
     }
 
     @ViewBuilder
@@ -1161,7 +1273,8 @@ struct ChatView: View {
 
                     // Champ texte
                     TextField(
-                        chat.isConnected ? store.t("chat_send_ph") : store.t("chat_connecting_ph"),
+                        chat.authFailed ? store.t("chat_auth_failed_ph")
+                            : chat.isConnected ? store.t("chat_send_ph") : store.t("chat_connecting_ph"),
                         text: $messageText
                     )
                     .focused($isInputFocused)
@@ -1390,6 +1503,8 @@ struct ChatMessageRow: View {
     let message: ChatMessage
     let availableWidth: CGFloat
     var style: ChatStyle = .standard
+    /// Fourni par la liste du chat : « En réponse à » ouvre la conversation.
+    @Environment(\.chatReplyAction) private var replyAction
     /// Raid entrant : ouvrir la chaîne d'où vient le raid.
     var onOpenChannel: (String) -> Void = { _ in }
     @EnvironmentObject private var store: AppStore
@@ -1519,6 +1634,8 @@ struct ChatMessageRow: View {
                 }
                 .padding(.top, 5).padding(.bottom, 3)
                 .frame(width: availableWidth, alignment: .leading)
+                // Touché : l'historique de la conversation (liste du chat seulement).
+                .modifier(ReplyTapModifier(action: replyAction.map { action in { action(message) } }))
             }
 
             // Ligne du message (masquée si USERNOTICE sans texte écrit)
@@ -1630,6 +1747,9 @@ struct WrappingHStack: View {
 
     private func openLink(_ raw: String) {
         var s = raw
+        // Ponctuation finale (« discord.gg/abc. », « …/a) ») : hors de
+        // l'adresse ouverte, comme sur le site (l'invitation était invalide).
+        while let last = s.last, ".,;:!?)]}'\"".contains(last) { s.removeLast() }
         if !s.lowercased().hasPrefix("http://") && !s.lowercased().hasPrefix("https://") { s = "https://" + s }
         if let url = URL(string: s) { UIApplication.shared.open(url) }
     }

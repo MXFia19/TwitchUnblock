@@ -79,6 +79,10 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
                     return
                 }
                 let ns = error as NSError
+                // Remplacée par une demande plus récente (iOS annule celle-ci) :
+                // c'est la nouvelle qui conclut. Son `done` remettait l'ancienne
+                // icône dans le réglage.
+                guard request == Self.requests else { return }
                 logger.warn("ICON", "Icône refusée par iOS", "\(name ?? "par défaut") — \(ns.domain) \(ns.code) \(ns.localizedDescription) — signée « \(SigningInfo.applicationIdentifier ?? "?") »")
                 // « Ressource temporairement indisponible » : iOS occupé, un
                 // second essai un peu plus tard passe d'habitude.

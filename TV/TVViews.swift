@@ -85,7 +85,9 @@ struct TVRootView: View {
         .onExitCommand(perform: closePageFromTabBar)
         .fullScreenCover(item: $playing, onDismiss: openPendingChannel) { item in
             TVPlayerScreen(item: item, onChannel: { login in
-                pendingChannel = login
+                // Page de cette chaîne déjà ouverte dessous (lancé depuis
+                // elle) : le lecteur se ferme seulement, sans 2e copie.
+                if !session.shownChannelPages.contains(login.lowercased()) { pendingChannel = login }
                 playing = nil
             })
             .environmentObject(session)
@@ -628,6 +630,8 @@ struct TVTopTab: View {
     @State private var extra: [TwitchStream] = []
     @State private var next: String? = nil
     @State private var loading = false
+    /// Top pas chargé (réseau, Twitch) : on le dit, au lieu de « Aucun live ».
+    @State private var failed = false
 
     var body: some View {
         // Masqués écartés, dans l'ordre de Twitch, 30 au plus comme avant.
@@ -647,7 +651,8 @@ struct TVTopTab: View {
                 TVMultiLiveBar()
 
                 if top.streams.isEmpty {
-                    TVMessage(text: loading ? session.t("loading") : session.t("tv_no_live"))
+                    TVMessage(text: loading ? session.t("loading")
+                                            : session.t(failed ? "tv_error" : "tv_no_live"))
                 } else {
                     TVStreamGrid(streams: top.streams, play: play, hideable: true)
                 }
@@ -660,6 +665,7 @@ struct TVTopTab: View {
             let page = await getTopStreamsPageGQL(lang: worldwide ? nil : TopLanguage.device, after: nil)
             streams = page?.streams ?? []
             next = page?.next
+            failed = page == nil
             loading = false
             await refill()
         }
@@ -689,6 +695,8 @@ struct TVCategoriesTab: View {
     @EnvironmentObject private var session: TVSession
     @State private var categories: [TwitchCategory] = []
     @State private var loaded = false
+    /// Dernière lecture réussie des catégories.
+    @State private var categoriesAt = Date.distantPast
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 40), count: 6)
 
     var body: some View {
@@ -721,9 +729,14 @@ struct TVCategoriesTab: View {
                 TVCategoryStreams(category: c, play: play)
             }
         }
+        // Relues au retour sur l'onglet après 5 min (comme Suivies) : elles
+        // ne l'étaient qu'une fois par lancement. Un échec garde la liste.
         .task {
-            guard categories.isEmpty else { return }
-            categories = await getTopCategoriesGQL() ?? []
+            guard categories.isEmpty || Date().timeIntervalSince(categoriesAt) > 300 else { return }
+            if let list = await getTopCategoriesGQL() {
+                categories = list
+                categoriesAt = Date()
+            }
             loaded = true
         }
     }
@@ -753,6 +766,8 @@ struct TVCategoryStreams: View {
     @EnvironmentObject private var session: TVSession
     @State private var streams: [TwitchStream] = []
     @State private var loaded = false
+    /// Directs pas chargés (réseau, Twitch) : on le dit, au lieu de « Aucun live ».
+    @State private var failed = false
 
     var body: some View {
         ScrollView {
@@ -765,13 +780,15 @@ struct TVCategoryStreams: View {
             let shown = streams.filter { !session.hidden.hides(channel: $0.userLogin) }
             TVMultiLiveBar()
             if shown.isEmpty {
-                TVMessage(text: loaded ? session.t("tv_no_live") : session.t("loading"))
+                TVMessage(text: loaded ? session.t(failed ? "tv_error" : "tv_no_live") : session.t("loading"))
             } else {
                 TVStreamGrid(streams: shown, play: play, hideable: true, hideCategory: false)
             }
         }
         .task {
-            streams = await getStreamsByCategoryGQL(gameId: category.id) ?? []
+            let list = await getStreamsByCategoryGQL(gameId: category.id)
+            streams = list ?? []
+            failed = list == nil
             loaded = true
         }
     }
@@ -912,6 +929,14 @@ struct TVChannelView: View {
         .onChange(of: tab) { t in loadTab(t) }
         .onChange(of: clipPeriod) { _ in
             if tab == .clips { Task { await loadClips() } }
+        }
+        // Page ouverte : « Voir la chaîne » d'un lecteur lancé d'ici la
+        // retrouve au lieu d'en rouvrir une copie (TVRootView).
+        .onAppear { session.shownChannelPages.append(login.lowercased()) }
+        .onDisappear {
+            if let i = session.shownChannelPages.lastIndex(of: login.lowercased()) {
+                session.shownChannelPages.remove(at: i)
+            }
         }
         .task {
             // Collections en même temps que le reste : leur onglet n'apparaît

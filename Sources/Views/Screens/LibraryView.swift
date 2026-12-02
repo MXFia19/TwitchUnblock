@@ -96,6 +96,14 @@ struct LibraryView: View {
 
     // MARK: – Ligne
     @ViewBuilder private func row(_ item: HistoryItem) -> some View {
+        // Ce que l'historique n'a pas (VOD ouverte par un lien, sans ses
+        // infos) : complété par Twitch, comme « Reprendre » de l'accueil.
+        let meta: VodMeta? = metaStore.meta(item.term)
+        let title: String = item.display == "VOD \(item.term)" ? (meta?.title ?? item.display) : item.display
+        let savedThumb: String? = item.thumb.flatMap { $0.isEmpty ? nil : $0 }
+        let thumb: String = savedThumb ?? meta?.thumb ?? ""
+        let savedStreamer: String? = item.streamer.flatMap { $0.isEmpty ? nil : $0 }
+        let streamer: String? = savedStreamer ?? meta.flatMap { $0.streamer.isEmpty ? nil : $0.streamer }
         // Pas de Button englobant : un Button dans un Button déclenche les deux.
         // La ligne réagit au toucher, seule la corbeille est un vrai bouton.
         HStack(spacing: TSpace.md) {
@@ -105,7 +113,7 @@ struct LibraryView: View {
                 // l'apparition de la barre de progression (après le chargement
                 // des métadonnées) élargissait le ZStack et décalait la ligne.
                 ZStack(alignment: .bottom) {
-                    AsyncImage(url: URL(string: item.thumb ?? "")) { img in
+                    AsyncImage(url: URL(string: thumb)) { img in
                         img.resizable().aspectRatio(16/9, contentMode: .fill)
                     } placeholder: {
                         Rectangle().fill(Color.tSurface)
@@ -128,13 +136,13 @@ struct LibraryView: View {
                 .cornerRadius(TRadius.chip)
 
                 VStack(alignment: .leading, spacing: TSpace.xs) {
-                    Text(item.display)
+                    Text(title)
                         .font(.tCardTitle)
                         .foregroundColor(.tText)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
 
-                    if let streamer = item.streamer {
+                    if let streamer {
                         Text(streamer)
                             .font(.tMeta).foregroundColor(.tPurple).lineLimit(1)
                     }
@@ -145,13 +153,13 @@ struct LibraryView: View {
             }
             .contentShape(Rectangle())
             .onTapGesture {
-                onPlayVod(item.term, item.display, item.thumb, item.streamer)
+                onPlayVod(item.term, title, thumb.isEmpty ? nil : thumb, streamer)
             }
             // Appui long : le multi-live. `streamer` peut être un nom affiché :
             // la chaîne est complétée au démarrage de la tuile.
             .contextMenu {
-                MultiVodMenuButton(vodId: item.term, title: item.display, thumb: item.thumb,
-                                   name: item.streamer ?? "", login: "")
+                MultiVodMenuButton(vodId: item.term, title: title, thumb: thumb.isEmpty ? nil : thumb,
+                                   name: streamer ?? "", login: "")
             }
 
             TIconButton(icon: "trash", tint: .tDanger) {

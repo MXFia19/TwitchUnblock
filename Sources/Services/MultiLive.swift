@@ -89,7 +89,9 @@ final class MultiLive: ObservableObject {
     @discardableResult
     func addVod(id: String, name: String, title: String? = nil, thumb: String? = nil,
                 login: String = "") -> Bool {
-        guard !id.isEmpty, id.allSatisfy(\.isNumber) else { return false }
+        // Chiffres ASCII seulement : « isNumber » acceptait aussi les chiffres
+        // d'autres écritures (arabes, pleine chasse) et « ½ ».
+        guard !id.isEmpty, id.allSatisfy({ $0.isASCII && $0.isNumber }) else { return false }
         if containsVod(id) { return true }
         guard !isFull else { return false }
         entries.append(MultiLiveEntry(login: login.lowercased(), name: name, vodId: id,
@@ -151,7 +153,13 @@ final class MultiLive: ObservableObject {
                                  variants: [String: VariantInfo] = [:]) -> URL? {
         let rule = count <= 1 ? 1080 : count == 2 ? 720 : 480
         let ud = UserDefaults.standard
+        // Apple TV : sa propre qualité préférée (TVSession.qualityPref) ;
+        // celle de l'iPhone n'y existe pas, la mosaïque restait en « source ».
+        #if os(tvOS)
+        let pref = ud.string(forKey: "tv_quality_pref") ?? "source"
+        #else
         let pref = ud.string(forKey: "cfg_quality_pref") ?? "source"
+        #endif
         var want = Int(pref).map { min($0, rule) } ?? rule
         // En données mobiles, la qualité choisie pour elles, comme le lecteur
         // (launchQualityKey) : une tuile seule partait en 1080p60 sur le
@@ -253,8 +261,12 @@ final class MultiTileModel: ObservableObject {
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var count = 2
-    /// Relances après une coupure, remises à zéro dès que l'image revient.
+    /// Relances après une coupure, remises à zéro après 30 s de lecture :
+    /// remises à zéro dès que l'image revenait, une tuile qui lisait un
+    /// instant puis échouait se relançait sans fin.
     private var restarts = 0
+    /// Début de la lecture en cours (nil : pas encore d'image).
+    private var playingSince: Date?
     /// Élément dont la coupure est déjà traitée (voir `interrupted`).
     private weak var failedItem: AVPlayerItem?
     /// Session web à donner à getLive (abonné sans pub, voir AppStore).
@@ -436,7 +448,9 @@ final class MultiTileModel: ObservableObject {
         buffering = false
         pendingSeek = nil
         seeking = false
-        player.pause()
+        // Pause du code (relance, arrêt) : pas une pause voulue pour la
+        // reprise après un appel (PlaybackInterruptions).
+        PlaybackInterruptions.codePause(player)
         player.replaceCurrentItem(with: nil)
     }
 
@@ -517,7 +531,7 @@ final class MultiTileModel: ObservableObject {
 
     private func playing() {
         if phase != .ended { phase = .playing }
-        restarts = 0
+        if playingSince == nil { playingSince = Date() }
     }
 
     private func applyPendingSeek(on item: AVPlayerItem) {
@@ -651,14 +665,17 @@ final class MultiTileModel: ObservableObject {
 
     /// Retour au premier plan, fin d'une interruption ou « Lecture » : iOS a
     /// mis le lecteur en pause. Une VOD reprend (sauf pause voulue ou fin), un
-    /// direct est relancé au bord.
-    func resumeIfStopped() {
-        guard phase == .playing, player.timeControlStatus == .paused else { return }
+    /// direct est relancé au bord. true si la tuile a été relancée.
+    @discardableResult
+    func resumeIfStopped() -> Bool {
+        guard phase == .playing, player.timeControlStatus == .paused else { return false }
         if isVod {
-            if !userPaused { player.play() }
+            guard !userPaused else { return false }
+            player.play()
         } else {
             retry()
         }
+        return true
     }
 
     /// Coupure : on redemande les liens, trois fois au plus (une VOD repart
@@ -670,6 +687,8 @@ final class MultiTileModel: ObservableObject {
             guard failedItem !== item else { return }
             failedItem = item
         }
+        if let since = playingSince, Date().timeIntervalSince(since) >= 30 { restarts = 0 }
+        playingSince = nil
         restarts += 1
         guard restarts <= 3 else { phase = .failed; return }
         phase = .loading
@@ -746,8 +765,10 @@ final class MultiLiveSession: ObservableObject {
         // Tuiles retirées : leur son et leur volume partent avec elles. Plus
         // aucune tuile avec le son (la principale retirée, seule à l'avoir) :
         // la nouvelle principale l'a, comme avant.
+        // Tout coupé à la main (aucun son avant) : ça le reste, le son
+        // revenait sur la principale à chaque ajout, retrait ou échange.
         var sound = soundOn.intersection(wanted)
-        if sound.isEmpty, let main = audible { sound = [main] }
+        if sound.isEmpty, !soundOn.isEmpty, let main = audible { sound = [main] }
         if sound != soundOn { soundOn = sound }
         let kept = volumes.filter { wanted.contains($0.key) }
         if kept != volumes { volumes = kept }
@@ -755,8 +776,16 @@ final class MultiLiveSession: ObservableObject {
         refreshScreen()
         if interruptions == nil, !tiles.isEmpty {
             interruptions = PlaybackInterruptions(name: "multi-live") { [weak self] _ in
-                Task { @MainActor in self?.tiles.values.forEach { $0.resumeIfStopped() } }
-                return "tuiles relancées (VODs à l'endroit, directs au bord)"
+                // Appelé sur le fil principal (PlaybackInterruptions) : les
+                // tuiles relancées sont comptées tout de suite. Le journal
+                // disait « tuiles relancées » même quand rien n'était arrêté.
+                let n = MainActor.assumeIsolated {
+                    self?.tiles.values.filter { $0.resumeIfStopped() }.count ?? 0
+                }
+                guard n > 0 else { return nil }
+                // Ligne à part, traduite (le texte rendu ici ne l'était pas).
+                logger.info("LECTEUR", "Multi-live : tuiles relancées après l'interruption", "\(n)")
+                return "multi-live ×\(n)"
             }
         }
         interruptions?.watch(tiles.values.map { $0.player })

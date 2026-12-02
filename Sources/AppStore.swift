@@ -329,65 +329,102 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(liveSourceOrder, forKey: "liveSourceOrder") }
     }
 
-    /// « Ma source » : adresse d'un serveur luminous-ttv (voir customSourceBase).
-    @Published private(set) var customSource: String = "" {
-        didSet { UserDefaults.standard.set(customSource, forKey: "cfg_custom_source") }
+    /// « Ma source » 1 à 5 (index 0 : la 1re, « custom ») : adresses de
+    /// serveurs luminous-ttv (voir customSourceBase), vides si non réglées.
+    @Published private(set) var customSources: [String] = Array(repeating: "", count: kCustomSourceSlots.count) {
+        didSet {
+            for (i, v) in customSources.enumerated() where v != oldValue[i] {
+                UserDefaults.standard.set(v, forKey: customSourceKey(i + 1))
+            }
+        }
     }
+    var customSource: String { customSources[0] }
 
-    /// « Mon proxy » : « hôte:port » d'un proxy HTTP à soi et son identifiant
-    /// (voir LiveProxy) ; le mot de passe est dans le trousseau.
-    @Published private(set) var liveProxy: String = "" {
-        didSet { UserDefaults.standard.set(liveProxy, forKey: LiveProxy.addressKey) }
+    /// « Mon proxy » 1 à 5 : « hôte:port » d'un proxy HTTP à soi et son
+    /// identifiant (voir LiveProxy) ; le mot de passe est dans le trousseau.
+    @Published private(set) var liveProxies: [String] = Array(repeating: "", count: LiveProxy.slots.count) {
+        didSet {
+            for (i, v) in liveProxies.enumerated() where v != oldValue[i] {
+                UserDefaults.standard.set(v, forKey: LiveProxy.addressKey(i + 1))
+            }
+        }
     }
-    @Published private(set) var liveProxyUser: String = "" {
-        didSet { UserDefaults.standard.set(liveProxyUser, forKey: LiveProxy.userKey) }
+    @Published private(set) var liveProxyUsers: [String] = Array(repeating: "", count: LiveProxy.slots.count) {
+        didSet {
+            for (i, v) in liveProxyUsers.enumerated() where v != oldValue[i] {
+                UserDefaults.standard.set(v, forKey: LiveProxy.userKey(i + 1))
+            }
+        }
     }
+    var liveProxy: String { liveProxies[0] }
+    var liveProxyUser: String { liveProxyUsers[0] }
 
-    /// Ordre par défaut : l'automatique, Ma source puis Mon proxy en tête
-    /// s'ils sont réglés.
+    /// Ordre par défaut : l'automatique, les Ma source puis les Mon proxy
+    /// réglés en tête.
     var defaultLiveSourceOrder: [String] {
         var order: [String] = []
-        if customSourceBase(customSource) != nil { order.append("custom") }
-        if !liveProxy.isEmpty { order.append("proxy") }
+        for slot in kCustomSourceSlots where customSourceBase(customSources[slot - 1]) != nil {
+            order.append(customSourceID(slot))
+        }
+        for slot in LiveProxy.slots where !liveProxies[slot - 1].isEmpty { order.append(LiveProxy.id(slot)) }
         return order + kLiveSources
     }
 
-    /// Mon proxy changé : en tête de l'ordre à l'ajout ou au changement
+    /// Nom d'une source dans la langue de l'app ; les Ma source et Mon proxy
+    /// suivants numérotés (« Mon proxy 2 »).
+    func liveSourceName(_ id: String) -> String {
+        if let n = customSourceSlot(of: id), n > 1 { return "\(t("src_custom")) \(n)" }
+        if let n = LiveProxy.slot(of: id), n > 1 { return "\(t("src_proxy")) \(n)" }
+        return t("src_\(id)")
+    }
+
+    /// Mon proxy n changé : en tête de l'ordre à l'ajout ou au changement
     /// d'adresse (comme Ma source), retiré avec ses identifiants quand on
     /// l'efface. `password` nil : celui du trousseau ne change pas (sauvegarde
     /// reprise). Rend faux si l'adresse est refusée.
     @discardableResult
-    func setLiveProxy(_ raw: String, user: String, password: String?) -> Bool {
+    func setLiveProxy(_ raw: String, user: String, password: String?, slot: Int = 1) -> Bool {
+        guard LiveProxy.slots.contains(slot) else { return false }
+        let i = slot - 1
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let address = trimmed.isEmpty ? nil : LiveProxy.normalized(trimmed)
         if !trimmed.isEmpty && address == nil { return false }
-        let was = liveProxy
-        liveProxyUser = address == nil ? "" : String(user.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+        let was = liveProxies[i]
+        liveProxyUsers[i] = address == nil ? "" : String(user.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
         if address == nil {
-            LiveProxy.setPassword(nil)
+            LiveProxy.setPassword(nil, slot: slot)
         } else if let password {
-            LiveProxy.setPassword(password)
+            LiveProxy.setPassword(password, slot: slot)
+        } else if address != was {
+            // Autre hôte sans mot de passe donné (sauvegarde, synchro, lien
+            // d'import) : celui du trousseau était pour l'ancien. Gardé, il
+            // partait chez le nouvel hôte au premier 407 (sauvegarde piégée).
+            LiveProxy.setPassword(nil, slot: slot)
         }
-        liveProxy = address ?? ""
-        if was != liveProxy {
-            let rest = liveSourceOrder.filter { $0 != "proxy" }
-            liveSourceOrder = address != nil ? ["proxy"] + rest : rest
+        liveProxies[i] = address ?? ""
+        if was != liveProxies[i] {
+            let id = LiveProxy.id(slot)
+            let rest = liveSourceOrder.filter { $0 != id }
+            liveSourceOrder = address != nil ? [id] + rest : rest
         }
         return true
     }
 
-    /// Ma source changée : en tête de l'ordre à l'ajout (comme sur le site),
+    /// Ma source n changée : en tête de l'ordre à l'ajout (comme sur le site),
     /// retirée quand on l'efface. Rend faux si l'adresse est refusée.
     @discardableResult
-    func setCustomSource(_ raw: String) -> Bool {
+    func setCustomSource(_ raw: String, slot: Int = 1) -> Bool {
+        guard kCustomSourceSlots.contains(slot) else { return false }
+        let i = slot - 1
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let base = trimmed.isEmpty ? nil : customSourceBase(trimmed)
         if !trimmed.isEmpty && base == nil { return false }
-        let was = customSourceBase(customSource)
-        customSource = base ?? ""
+        let was = customSourceBase(customSources[i])
+        customSources[i] = base ?? ""
         if was != base {
-            let rest = liveSourceOrder.filter { $0 != "custom" }
-            liveSourceOrder = base != nil ? ["custom"] + rest : rest
+            let id = customSourceID(slot)
+            let rest = liveSourceOrder.filter { $0 != id }
+            liveSourceOrder = base != nil ? [id] + rest : rest
         }
         return true
     }
@@ -785,7 +822,10 @@ final class AppStore: ObservableObject {
     }
     func hideCategory(id: String, name: String, box: String) {
         guard !followsCategory(id) else { return }
-        hidden.hide(category: id, name: name, box: box)
+        // Masquée depuis un live (sans jaquette connue) : celle du CDN de
+        // Twitch d'après son identifiant, au lieu d'une ligne sans image.
+        let art = box.isEmpty ? "https://static-cdn.jtvnw.net/ttv-boxart/\(id)-285x380.jpg" : box
+        hidden.hide(category: id, name: name, box: art)
         logger.info("MASQUÉS", "Catégorie masquée \(id) (\(name))", nil)
     }
     /// Masque les lives qui portent ce tag (appui long sur un live).
@@ -908,6 +948,18 @@ final class AppStore: ObservableObject {
     /// Change avec le thème : MainTabView reconstruit les onglets dessus.
     var themeID: String { "\(accent.rawValue)-\(background.rawValue)-\(liquidGlass)" }
 
+    /// Mini-barre du lecteur réduit pendant un direct (PR #15, dwojc6) :
+    /// masquée, la lecture continue ; la même chaîne ou le PiP la rouvrent.
+    @Published var showLiveMiniPlayer: Bool = UserDefaults.standard.object(forKey: "cfg_show_live_mini_player") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showLiveMiniPlayer, forKey: "cfg_show_live_mini_player") }
+    }
+
+    /// Découvrir : la page affichée joue d'elle-même un aperçu muet. Coupé
+    /// (fb_mwx5te0m) : la miniature, et ▶︎ pour lancer l'aperçu à la demande.
+    @Published var discoverAutoplay: Bool = UserDefaults.standard.object(forKey: "cfg_discover_autoplay") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(discoverAutoplay, forKey: "cfg_discover_autoplay") }
+    }
+
     // MARK: – Débogage (section temporaire)
     /// Afficher la latence du direct par-dessus le lecteur.
     @Published var showLatency: Bool = false {
@@ -1008,7 +1060,8 @@ final class AppStore: ObservableObject {
         }.joined(separator: " ")
         if chatHideCommands && text.hasPrefix("!") { return true }
         let low = text.lowercased()
-        return chatMutedWords.contains { low.contains($0) }
+        // Un mot vide est sauté (contains("") vaut vrai : tout était masqué).
+        return chatMutedWords.contains { !$0.isEmpty && low.contains($0) }
     }
 
     func toggleBlocked(_ login: String) {
@@ -1132,9 +1185,10 @@ final class AppStore: ObservableObject {
         liveActivity       = PlayerActivity.enabled
         // Ordre des sources ; avant lui, une seule source préférée
         // (« liveSource »), mise en tête. Réécrit pour getLive.
-        customSource       = customSourceBase(ud.string(forKey: "cfg_custom_source") ?? "") ?? ""
-        liveProxy          = LiveProxy.normalized(ud.string(forKey: LiveProxy.addressKey) ?? "") ?? ""
-        liveProxyUser      = liveProxy.isEmpty ? "" : (ud.string(forKey: LiveProxy.userKey) ?? "")
+        customSources      = kCustomSourceSlots.map { customSourceBase(ud.string(forKey: customSourceKey($0)) ?? "") ?? "" }
+        let proxies        = LiveProxy.slots.map { LiveProxy.normalized(ud.string(forKey: LiveProxy.addressKey($0)) ?? "") ?? "" }
+        liveProxies        = proxies
+        liveProxyUsers     = LiveProxy.slots.map { proxies[$0 - 1].isEmpty ? "" : (ud.string(forKey: LiveProxy.userKey($0)) ?? "") }
         liveSourceOrder    = liveSourceSteps().filter { $0 != "worker" }
         ud.set(liveSourceOrder, forKey: "liveSourceOrder")
         subAdFree          = ud.object(forKey: "cfg_sub_adfree") as? Bool ?? true
@@ -1154,6 +1208,8 @@ final class AppStore: ObservableObject {
         edgeSwipeClose     = ud.object(forKey: "cfg_edge_swipe_close") as? Bool ?? false
         liveDoubleTapSeek  = ud.object(forKey: "cfg_live_double_tap_seek") as? Bool ?? false
         playerSwipes       = ud.object(forKey: "cfg_player_swipes") as? Bool ?? false
+        showLiveMiniPlayer = ud.object(forKey: "cfg_show_live_mini_player") as? Bool ?? true
+        discoverAutoplay   = ud.object(forKey: "cfg_discover_autoplay") as? Bool ?? true
         // Ramenées dans les bornes des curseurs : un import d'avant pouvait
         // les en sortir.
         chatFontSize       = Self.clamped(ud.object(forKey: "cfg_chat_font")    as? Double ?? 13, to: Self.chatFontRange)
@@ -1264,6 +1320,31 @@ final class AppStore: ObservableObject {
         }
         // Réglages du compte : changements suivis (SettingsSync.swift).
         startSettingsSync()
+        // Lancée avant le premier déverrouillage de l'appareil (réveil en
+        // arrière-plan après un redémarrage) : le trousseau refusait la
+        // lecture, et le compte paraissait déconnecté jusqu'à la fermeture
+        // de l'app. Jetons relus dès que les données protégées sont lisibles.
+        if Keychain.readBlocked {
+            unlockObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.protectedDataDidBecomeAvailableNotification,
+                object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.reloadTokensAfterUnlock() }
+            }
+        }
+    }
+
+    private var unlockObserver: NSObjectProtocol?
+
+    @MainActor private func reloadTokensAfterUnlock() {
+        if let o = unlockObserver { NotificationCenter.default.removeObserver(o); unlockObserver = nil }
+        Keychain.readBlocked = false
+        if twitchToken == nil, let t = Keychain.loadToken("twitch_token") {
+            logger.info("AUTH", "Jeton relu après le déverrouillage de l'appareil", nil)
+            twitchToken = t
+        }
+        if twitchWebToken == nil, let w = Keychain.loadToken("twitch_web_token") {
+            twitchWebToken = w
+        }
     }
 
     // MARK: – Translation
@@ -1450,8 +1531,33 @@ final class AppStore: ObservableObject {
     func forgetVodProgress(_ vodId: String) {
         guard vodProgress[vodId] != nil else { return }
         vodProgress[vodId] = nil
+        // Effacée aussi sur le compte (WEB-2) : sans ça, le Worker gardait la
+        // position la plus avancée, et un autre appareil la renvoyait.
+        if syncOwner != nil, !pendingProgressResets.contains(vodId) {
+            pendingProgressResets.append(vodId)
+        }
         progressChanged()
         sendDeletion()
+    }
+
+    /// Effacements demandés ici (« Retirer de la liste ») pas encore partis,
+    /// au nom du compte en place : le Worker oublie la position de ces VODs
+    /// et monte leur génération ; les positions d'avant, qu'un autre appareil
+    /// a encore, ne les ramènent plus. 50 au plus.
+    private var pendingProgressResets: [String] {
+        get {
+            guard let owner = syncOwner,
+                  let o = UserDefaults.standard.dictionary(forKey: "sync_resets"),
+                  o["owner"] as? String == owner else { return [] }
+            return o["ids"] as? [String] ?? []
+        }
+        set {
+            if let owner = syncOwner, !newValue.isEmpty {
+                UserDefaults.standard.set(["owner": owner, "ids": Array(newValue.suffix(50))], forKey: "sync_resets")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "sync_resets")
+            }
+        }
     }
 
     private func progressChanged() {
@@ -1581,6 +1687,10 @@ final class AppStore: ObservableObject {
         let key: String
         var history: [String: Double]
         var progress: [String: Double]
+        /// Génération de chaque VOD effacée (« Retirer de la liste » ici ou
+        /// ailleurs, WEB-2) connue au dernier échange. nil : base d'une
+        /// version d'avant.
+        var gens: [String: Int]? = nil
     }
 
     /// Données d'un compte au moment d'un dernier envoi (déconnexion, autre
@@ -1877,8 +1987,20 @@ final class AppStore: ObservableObject {
         let base = live ? (syncBase?.key == target.key ? syncBase : nil) : snapshot?.base
         let local = live ? history : (snapshot?.history ?? [])
         let merged = Self.mergeHistory(local: local, remote: remote.history, base: base?.history)
-        let progress = Self.mergeProgress(local: live ? vodProgress : (snapshot?.progress ?? [:]),
-                                          remote: remote.progress, base: base?.progress)
+        // Effacée sur un autre appareil (génération plus haute que celle de
+        // la base, WEB-2) : la position d'ici date d'avant, celle du serveur
+        // la remplace — même plus basse, ou aucune. Sauf un effacement d'ici
+        // pas encore parti : la position d'avant du serveur ne revient pas.
+        let pending: Set<String> = live ? Set(pendingProgressResets) : []
+        var localProgress = live ? vodProgress : (snapshot?.progress ?? [:])
+        var gens = base?.gens ?? [:]
+        for (id, g) in remote.gens where g > (gens[id] ?? 0) {
+            gens[id] = g
+            if !pending.contains(id) { localProgress[id] = remote.progress[id] }
+        }
+        let progress = Self.mergeProgress(local: localProgress,
+                                          remote: remote.progress.filter { !pending.contains($0.key) },
+                                          base: base?.progress)
         // Seule la progression des VODs de l'historique part : le Worker garde
         // les autres (il fusionne en gardant la plus avancée).
         let vodIds = Set(merged.filter { $0.type == .vod }.map(\.term))
@@ -1889,18 +2011,21 @@ final class AppStore: ObservableObject {
         // chaque échange.
         let changed = Set(Self.historyKeys(merged)) != Set(Self.historyKeys(remote.history))
             || sent.contains { $0.value > (remote.progress[$0.key] ?? 0) }
+            || !pending.isEmpty
         if live {
             let known = Set(local.map { $0.term.lowercased() })
             applyFromCloud(history: merged, progress: progress)
             syncBase = SyncBase(key: target.key, history: Self.terms(remote.history),
-                                progress: remote.progress)
+                                progress: remote.progress, gens: gens)
             lastPullAt = Date()
             syncDirty = changed
             logger.syncPull(items: merged.filter { !known.contains($0.term.lowercased()) }.count)
         }
         guard push, changed else { return true }
 
-        guard let body = Self.syncBody(userId: target.userId, history: merged, progress: sent),
+        let resets = Array(pending)
+        guard let body = Self.syncBody(userId: target.userId, history: merged, progress: sent,
+                                       gens: gens, reset: resets),
               let url = URL(string: "\(target.base)/api/sync/post") else { return false }
         let revision = localRevision
         var request = URLRequest(url: url, timeoutInterval: 20)
@@ -1908,7 +2033,8 @@ final class AppStore: ObservableObject {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
         request.httpBody = body
-        let status = ((try? await URLSession.shared.data(for: request))?.1 as? HTTPURLResponse)?.statusCode ?? 0
+        let result = try? await URLSession.shared.data(for: request)
+        let status = (result?.1 as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             // Toujours « à envoyer » : le prochain passage réessaie.
             logger.warn("SYNC", "☁️ Envoi refusé", status == 0 ? "réseau" : "HTTP \(status)")
@@ -1923,15 +2049,39 @@ final class AppStore: ObservableObject {
            var b = syncBase, b.key == target.key {
             b.history = Self.terms(merged)
             for (id, t) in sent { b.progress[id] = max(b.progress[id] ?? 0, t) }
+            // VODs effacées par cet envoi : plus de position au serveur, et
+            // leur nouvelle génération. Celle d'une VOD effacée ailleurs
+            // attend la relecture, qui remplace d'abord la position d'ici
+            // (sinon elle repartirait comme neuve).
+            if !resets.isEmpty {
+                let got = Self.responseGens(result?.0)
+                var known = b.gens ?? [:]
+                for id in resets {
+                    b.progress[id] = nil
+                    if let g = got[id], g > (known[id] ?? 0) { known[id] = g }
+                }
+                b.gens = known
+                pendingProgressResets.removeAll { resets.contains($0) }
+            }
             syncBase = b
             if localRevision == revision { syncDirty = false }
         }
         return true
     }
 
+    /// Générations rendues par le Worker après un envoi (`gens`).
+    private static func responseGens(_ data: Data?) -> [String: Int] {
+        guard let data, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        var out: [String: Int] = [:]
+        for (id, value) in json["gens"] as? [String: Any] ?? [:] {
+            if let n = value as? NSNumber, n.intValue > 0 { out[id] = n.intValue }
+        }
+        return out
+    }
+
     /// Sauvegarde du compte sur le Worker ; nil si elle n'a pas pu être lue
     /// (réseau, jeton refusé, erreur du serveur).
-    private static func fetchCloud(_ target: SyncTarget) async -> (history: [HistoryItem], progress: [String: Double])? {
+    private static func fetchCloud(_ target: SyncTarget) async -> (history: [HistoryItem], progress: [String: Double], gens: [String: Int])? {
         // Le Worker exige le jeton Twitch du propriétaire de la sauvegarde.
         guard let url = URL(string: "\(target.base)/api/sync/get?userId=\(target.userId)") else { return nil }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
@@ -1959,7 +2109,9 @@ final class AppStore: ObservableObject {
                 progress[id] = min(n.doubleValue, 7 * 24 * 3600)
             }
         }
-        return (history, progress)
+        // Générations des VODs effacées (WEB-2) ; absentes d'un Worker d'avant.
+        let gens = responseGens(data)
+        return (history, progress, gens)
     }
 
     /// Fusion de l'historique d'ici et de celui du serveur.
@@ -2066,12 +2218,16 @@ final class AppStore: ObservableObject {
         Dictionary(h.map { ($0.term.lowercased(), $0.addedAt) }, uniquingKeysWith: { first, _ in first })
     }
 
-    private static func syncBody(userId: String, history: [HistoryItem], progress: [String: Double]) -> Data? {
+    /// `gens` : générations connues (même vides : le Worker sait alors que
+    /// l'app les suit) ; `reset` : VODs effacées ici (WEB-2).
+    private static func syncBody(userId: String, history: [HistoryItem], progress: [String: Double],
+                                 gens: [String: Int], reset: [String]) -> Data? {
         guard let histData = try? JSONEncoder().encode(history),
               let histJSON = try? JSONSerialization.jsonObject(with: histData) else { return nil }
-        return try? JSONSerialization.data(
-            withJSONObject: ["userId": userId, "data": ["history": histJSON, "progress": progress]],
-            options: [.sortedKeys])
+        var data: [String: Any] = ["history": histJSON, "progress": progress, "gens": gens]
+        if !reset.isEmpty { data["reset"] = reset }
+        return try? JSONSerialization.data(withJSONObject: ["userId": userId, "data": data],
+                                           options: [.sortedKeys])
     }
 }
 

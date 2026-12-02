@@ -109,7 +109,16 @@ final class FeedbackStore: ObservableObject {
     }
 
     private func save() {
-        if let data = try? JSONEncoder().encode(Array(reports.prefix(50))) {
+        // 50 au plus, mais jamais un retour encore ouvert : les terminés, les
+        // plus anciens d'abord, partent avant (la discussion d'un vieux
+        // retour ouvert devenait inaccessible).
+        var kept = reports
+        var excess = kept.count - 50
+        for i in kept.indices.reversed() where excess > 0 && kept[i].closed {
+            kept.remove(at: i)
+            excess -= 1
+        }
+        if let data = try? JSONEncoder().encode(kept) {
             UserDefaults.standard.set(data, forKey: key)
         }
         // Des retours encore suivis : iOS réveille aussi l'app pour leurs

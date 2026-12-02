@@ -84,12 +84,14 @@ struct ChangelogList: View {
             .clipShape(Capsule())
     }
 
-    /// « 2026-10-06 » → « 6 oct. 2026 », dans la langue de l'app.
+    /// « 2026-10-06 » ou « 2026-12-01T19:34:23Z » (avec l'heure depuis le
+    /// 30/11 : sans elle, SideStore comptait depuis minuit UTC) → « 6 oct.
+    /// 2026 », dans la langue de l'app.
     private func dateText(_ raw: String) -> String {
         let parse = DateFormatter()
         parse.locale = Locale(identifier: "en_US_POSIX")
         parse.dateFormat = "yyyy-MM-dd"
-        guard let d = parse.date(from: raw) else { return raw }
+        guard let d = ISO8601DateFormatter().date(from: raw) ?? parse.date(from: raw) else { return raw }
         let f = DateFormatter()
         f.locale = Locale(identifier: store.lang.rawValue)
         f.dateStyle = .medium

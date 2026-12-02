@@ -177,10 +177,46 @@ func customSourceBase(_ value: String) -> String? {
     return "https://\(host)\(path)"
 }
 
-/// Ma source enregistrée et valable, sans « https:// » (luminousLiveLinks).
-func customSourceHost() -> String? {
-    customSourceBase(UserDefaults.standard.string(forKey: "cfg_custom_source") ?? "")
+/// Plusieurs « Ma source » (carte du 30/11) : 1 (« custom », clé d'avant)
+/// puis 2 à 5 (« custom2 »…, clés suffixées « _2 »…), chacune une source de
+/// l'ordre.
+let kCustomSourceSlots = 1...5
+
+func customSourceKey(_ slot: Int) -> String { slot == 1 ? "cfg_custom_source" : "cfg_custom_source_\(slot)" }
+
+/// Source de Ma source n : « custom », puis « custom2 »…
+func customSourceID(_ slot: Int) -> String { slot == 1 ? "custom" : "custom\(slot)" }
+
+/// Numéro de Ma source d'une source (« custom3 » → 3), nil pour une autre.
+func customSourceSlot(of id: String) -> Int? {
+    if id == "custom" { return 1 }
+    guard id.hasPrefix("custom"), let n = Int(id.dropFirst("custom".count)), n >= 2,
+          kCustomSourceSlots.contains(n) else { return nil }
+    return n
+}
+
+/// Ma source n enregistrée et valable, sans « https:// » (luminousLiveLinks).
+func customSourceHost(_ slot: Int = 1) -> String? {
+    customSourceBase(UserDefaults.standard.string(forKey: customSourceKey(slot)) ?? "")
         .map { String($0.dropFirst("https://".count)) }
+}
+
+/// Sources « Ma source » réglées (« custom », « custom3 »…), dans l'ordre des réglages.
+var configuredCustomSourceIDs: [String] {
+    kCustomSourceSlots.filter { customSourceHost($0) != nil }.map(customSourceID)
+}
+
+/// Source à soi (Ma source n, Mon proxy n), réglée ou non.
+func isPersonalLiveSource(_ id: String) -> Bool {
+    customSourceSlot(of: id) != nil || LiveProxy.slot(of: id) != nil
+}
+
+/// Source telle que /stats la compte : les « Ma source » et « Mon proxy »
+/// suivants sous « custom » et « proxy ».
+func statsLiveSource(_ id: String) -> String {
+    if customSourceSlot(of: id) != nil { return "custom" }
+    if LiveProxy.slot(of: id) != nil { return "proxy" }
+    return id
 }
 
 /// Ordre complet des sources : celles de `saved` connues, sans doublon ;
@@ -190,18 +226,21 @@ func customSourceHost() -> String? {
 /// sont réglés ; Mon proxy réglé mais absent de `saved` (ordre venu d'une
 /// sauvegarde sans lui) va en tête, comme à son ajout. Un ordre qui contient
 /// un proxy retiré reprend l'ordre automatique (Ma source et Mon proxy
-/// gardés, en tête).
+/// gardés, en tête). Les suivants (« custom2 », « proxy2 »…) de même.
 func completeLiveSourceOrder(_ saved: [String]) -> [String] {
-    let mine: Set<String> = ["custom", "proxy"]
-    let saved = saved.contains(where: kRetiredLiveSources.contains) ? saved.filter { mine.contains($0) } : saved
+    let saved = saved.contains(where: kRetiredLiveSources.contains) ? saved.filter(isPersonalLiveSource) : saved
     var order: [String] = []
-    let custom = customSourceHost() != nil
-    let proxy = LiveProxy.isConfigured
+    let customs = configuredCustomSourceIDs
+    let proxies = LiveProxy.configuredIDs
     for id in saved where !order.contains(id)
-        && (kLiveSources.contains(id) || (custom && id == "custom") || (proxy && id == "proxy")) {
+        && (kLiveSources.contains(id) || customs.contains(id) || proxies.contains(id)) {
         order.append(id)
     }
-    if proxy && !order.contains("proxy") { order.insert("proxy", at: 0) }
+    // Ma source réglée mais absente de `saved` (sauvegarde, synchro) : en
+    // tête aussi, comme sur le site ; sinon elle n'était plus jamais essayée.
+    // Les proxys avant (comme avant : « proxy » puis « custom »).
+    let missing = (proxies + customs).filter { !order.contains($0) }
+    order.insert(contentsOf: missing, at: 0)
     for id in kLiveSources where !order.contains(id) {
         if let parent = kLiveSourceBackupOf[id], let i = order.firstIndex(of: parent) {
             order.insert(id, at: i + 1)
@@ -365,6 +404,7 @@ private let translations: [Lang: [String: String]] = [
         "cust_title": "Personnaliser l'app", "cust_open": "Onglets, accueil, lecteur, chat",
         "cust_sub": "Affiche, masque et range ce que tu veux : onglets, accueil, boutons du lecteur et bandeaux du chat.",
         "cust_no_account": "Sans compte Twitch",
+        "cust_hidden_no_account": "Masquée avec « Sans compte Twitch »",
         "cust_no_account_foot": "Masque tout ce qui demande un compte ou invite à se connecter : pages Compte Twitch, Drops et Points de chaîne des réglages, cartes de connexion de l'accueil, rappels du lecteur, du chat et des prédictions, création de clips. Les chaînes suivies restent sur cet appareil.",
         "cust_no_account_signed_in": "Tu es connecté (compte de l'app ou session web) : rien ne serait masqué. Déconnecte-toi d'abord dans Réglages → Compte Twitch.",
         "cust_tabs": "Onglets", "cust_launch_tab": "Onglet au lancement",
@@ -470,11 +510,12 @@ private let translations: [Lang: [String: String]] = [
         // Chat & Points
         "chat_connected": "Chat connecté", "chat_connecting": "Connexion...",
         "chat_send_ph": "Envoyer un message…", "chat_connecting_ph": "Connexion en cours…",
+        "chat_auth_failed_ph": "Compte refusé : reconnecte-le dans les Réglages",
         "chat_follow": "Suivre", "chat_first_message": "Premier message",
         "poll_results": "Résultats", "poll_multi": "Plusieurs choix possibles", "poll_votes": "votes", "pred_result": "Résultat", "pred_tap_to_bet": "Touche une issue pour parier", "pred_bet_on": "Miser sur « {o} »", "pred_bet": "Parier", "pred_balance": "Solde", "pred_all": "Max", "pred_my_bet": "Ton pari : {n} pts sur « {o} »", "pred_need_login": "Pour parier, connecte ta session Twitch avec le bouton des points de chaîne", "pred_bet_failed": "Pari non envoyé, réessaie", "pred_closed": "Paris fermés", "pred_one_outcome": "Tu as déjà parié sur une autre issue", "pred_max": "Mise maximale : 250 000 pts par prédiction", "pred_min": "Mise minimale : 10 pts", "pred_potential": "gain possible : {n} pts", "points_tracker": "Points de chaîne", "points_tracker_sub": "Temps regardé et points gagnés", "pt_now": "En ce moment", "pt_total": "Total", "pt_since": "depuis le {d}", "pt_watched": "Regardé", "pt_earned": "Gagnés", "pt_chests": "Coffres", "pt_channels": "Par chaîne", "pt_empty": "Rien de compté pour l'instant : regarde un live avec ta session web connectée.", "pt_note": "Compté sur cet appareil quand la session web est connectée : les minutes que Twitch compte pour les points, et les points gagnés en regardant (passifs, séries, coffres), sans les gains de prédictions.", "pt_reset": "Remettre à zéro", "pt_reset_confirm": "Effacer le temps et les points comptés ?", "pt_login": "Les points se gagnent et se comptent avec la session web connectée (comme les drops).", "poll_vote": "Voter", "poll_change": "Changer mon vote", "poll_single_hint": "Un seul choix", "poll_multi_hint": "Plusieurs choix possibles", "poll_until": "fin dans {time}", "poll_ended": "Sondage terminé", "poll_voter": "{n} votant", "poll_voters": "{n} votants", "poll_closed": "Ce sondage est terminé.", "poll_failed": "Vote non envoyé, réessaie.", "player_muted": "Son coupé", "player_unmuted": "Son remis", "cfg_time_format": "Format de l’heure", "cfg_time_format_sub": "Heure des messages du chat et du journal. Auto suit le réglage de ton appareil.", "time_auto": "Auto", "logs_all": "Tout ({n})", "logs_share": "📤 Partager", "logs_file": "📄 Fichier .txt", "logs_clear": "🗑 Effacer", "logs_count": "{n} logs", "logs_no_match": "Aucun résultat pour ce filtre", "logs_empty_hint": "Lance une VOD ou un stream pour voir les logs", "logs_clear_title": "Effacer les logs", "logs_clear_btn": "Effacer", "logs_clear_confirm": "Confirmer ?", "logs_details": "▼ Détails",
         "hide_bots": "Masquer les bots", "hide_bots_sub": "Nightbot, StreamElements, Fossabot…", "hide_commands": "Masquer les commandes", "hide_commands_sub": "Les messages qui commencent par « ! ».", "muted_words": "Mots masqués", "muted_words_sub": "Séparés par des virgules : les messages qui les contiennent ne s’affichent pas.", "hidden_users": "{n} personne(s) masquée(s)", "clear": "Effacer", "hide_user": "Masquer dans le chat", "unhide_user": "Réafficher dans le chat",
         "clips": "Clips", "no_clips": "Aucun clip sur cette période", "highlights": "Highlights", "no_highlights": "Aucun highlight", "backup": "Sauvegarde", "backup_sub": "Exporte tes chaînes (suivies, épinglées, masquées), tes réglages, ta personnalisation et « Continuer à regarder » dans un fichier, pour les reprendre ailleurs : l'app de test TU Test, une réinstallation, le site. Tes connexions Twitch n'y sont jamais.", "export_data": "Exporter", "import_data": "Importer", "export_done": "Fichier exporté", "import_done": "Import terminé : %d chaîne(s) ajoutée(s)", "import_bad": "Ce fichier n’est pas une sauvegarde TwitchUnblock", "playlists": "Playlists", "play_all": "Tout lire", "videos_count": "%d vidéo(s)", "no_playlists": "Aucune playlist", "err_clip": "Ce clip est introuvable", "period_day": "24 h", "period_week": "7 j", "period_month": "30 j", "period_all": "Tout",
-        "notif_live": "Notifications de live", "notif_live_sub": "Prévient quand une chaîne suivie commence un live (vérifié en arrière-plan quand iOS le permet ; suivis Twitch et suivis sur cet appareil).", "notif_test": "Envoyer une notification de test", "notif_test_title": "TwitchUnblock", "notif_test_body": "Les notifications fonctionnent 🎉", "notif_test_sent": "Envoyée : elle arrive dans 3 s (quitte l'app pour la voir comme une vraie).", "notif_test_denied": "Notifications refusées : autorise-les dans Réglages iOS → TwitchUnblock.", "notif_last_never": "Aucune vérification en arrière-plan pour l'instant. iOS choisit le moment : laisse l'app en arrière-plan (sans la fermer) quelques heures.", "notif_last_run": "Dernière vérification en arrière-plan : {t}", "notif_last_failed": "échec (connexion ou jeton)", "notif_bg_off": "« Actualisation en arrière-plan » est coupée (ou le mode économie d'énergie est actif) : iOS ne réveillera pas l'app. Réglages iOS → Général → Actualisation en arrière-plan.", "notif_bg_refused": "iOS a refusé de programmer la vérification", "web_banner_title": "Connecte ta session web", "web_banner_msg": "Pour les points de chaîne, les coffres récupérés tout seuls et les prédictions : connecte-toi une fois sur twitch.tv dans l'app.", "web_banner_btn": "Connecter", "announcement_open": "Ouvrir", "dont_show_again": "Ne plus afficher", "notif_live_title": "{u} est en live",
+        "notif_live": "Notifications de live", "notif_live_sub": "Prévient quand une chaîne suivie commence un live (vérifié en arrière-plan quand iOS le permet ; suivis Twitch et suivis sur cet appareil).", "notif_test": "Envoyer une notification de test", "notif_test_title": "TwitchUnblock", "notif_test_body": "Les notifications fonctionnent 🎉", "notif_test_sent": "Envoyée : elle arrive dans 3 s (quitte l'app pour la voir comme une vraie).", "notif_test_denied": "Notifications refusées : autorise-les dans Réglages iOS → TwitchUnblock.", "notif_last_never": "Aucune vérification en arrière-plan pour l'instant. iOS choisit le moment : laisse l'app en arrière-plan (sans la fermer) quelques heures.", "notif_last_run": "Dernière vérification en arrière-plan : {t}", "notif_last_failed": "échec (connexion ou jeton)", "notif_bg_off": "« Actualisation en arrière-plan » est coupée (ou le mode économie d'énergie est actif) : iOS ne réveillera pas l'app. Réglages iOS → Général → Actualisation en arrière-plan.", "notif_bg_refused": "iOS a refusé de programmer la vérification", "notif_bg_not_permitted": "iOS refuse la vérification en arrière-plan pour cette installation de l'app (cela arrive avec certains outils d'installation, comme SideStore) : les notifications de live ne peuvent pas arriver app fermée. Le détail est dans le journal.", "web_banner_title": "Connecte ta session web", "web_banner_msg": "Pour les points de chaîne, les coffres récupérés tout seuls et les prédictions : connecte-toi une fois sur twitch.tv dans l'app.", "web_banner_btn": "Connecter", "announcement_open": "Ouvrir", "announcement_bug": "Signaler un bug", "announcement_idea": "Proposer une idée", "dont_show_again": "Ne plus afficher", "notif_live_title": "{u} est en live",
         "notif_channels": "Chaînes notifiées",
         "notif_channels_sub": "Les notifications de live (réveils de l'app) ne concernent que les chaînes allumées ici. Une chaîne suivie plus tard est allumée d'office.",
         "notif_channels_all": "Toutes tes chaînes suivies",
@@ -492,6 +533,7 @@ private let translations: [Lang: [String: String]] = [
         "see_channel": "Voir la chaîne", "highlight_words": "Mots surlignés", "highlight_words_sub": "Séparés par des virgules. Les messages qui les contiennent (ou qui te mentionnent) sont mis en avant.",
         "pinned": "Message épinglé", "pinned_by": "Épinglé par {u}", "pinned_short": "Épinglé", "just_now": "à l'instant", "minutes_ago": "il y a {n} min", "hours_ago": "il y a {n} h", "pin_left": "encore {n} min",
         "thread_title": "Fil", "thread_reply_to": "Réponse à",
+        "conversation_title": "Conversation", "conversation_origin_gone": "Message d'origine, plus dans le chat",
         "follow": "Suivre", "following": "Suivi", "hype_level": "Niveau",
         "hype_train": "Train de la Hype", "hype_incoming": "En approche", "hype_kickoff": "Encore {n} pour le lancer",
         "hype_departed": "Le train de la Hype est parti !", "hype_departed_sub": "Temps limité pour gagner des émoticônes exclusives",
@@ -608,6 +650,7 @@ private let translations: [Lang: [String: String]] = [
         "points_input_ph": "Votre message…", "points_unit": "pts",
         "points_redeemed": "réclamé ✓", "points_error": "Erreur",
         "points_network_error": "Erreur réseau", "points_missing": "Il te manque",
+        "points_integrity_error": "Twitch refuse cette action pour l'instant (jeton d'intégrité indisponible). Réessaie dans un moment.",
         "points_by": "par",
         "err_not_enough": "Pas assez de points", "err_reward_not_found": "Récompense introuvable",
         "err_points_disabled": "Points désactivés", "err_already_claimed": "Déjà réclamé",
@@ -647,8 +690,8 @@ private let translations: [Lang: [String: String]] = [
         "cfg_badge_scale": "Taille des badges", "cfg_emote_scale": "Taille des emotes",
         "cfg_chat_width": "Largeur du chat",
         "cfg_chat_width_sub": "En paysage seulement, que le chat soit en colonne ou posé sur l'image.",
-        "cfg_chat_overlay_pos": "Chat posé sur l'image",
-        "cfg_chat_overlay_pos_sub": "En paysage, quand le chat est posé sur l'image : à gauche ou à droite, sur toute la hauteur ou dans un coin.",
+        "cfg_chat_overlay_pos": "Place du chat en paysage",
+        "cfg_chat_overlay_pos_sub": "À gauche ou à droite : en colonne à côté de l'image, ou posé dessus. Posé sur l'image, il peut aussi aller dans un coin (en haut ou en bas).",
         "chat_side_left": "Gauche",
         "chat_side_right": "Droite",
         "chat_height_full": "Toute la hauteur",
@@ -714,7 +757,7 @@ private let translations: [Lang: [String: String]] = [
         "usage_worker_missing": "Le serveur n'a pas encore les routes de comptage. Voir worker/README.md pour les déployer.",
         "usage_error": "Compteurs indisponibles pour le moment.",
         "usage_share": "Partager mon utilisation",
-        "usage_share_sub": "Sans compte : un identifiant tiré au hasard et la version de l'app. Connecté : ton compte Twitch, pour te compter une seule fois sur l'app et le site. Plus la langue, iPhone ou iPad, la version d'iOS et le nombre de lectures (source du direct, échecs). Une fois par heure au plus, ni chaînes regardées ni adresse IP. Couper efface tout du serveur.",
+        "usage_share_sub": "Sans compte : un identifiant tiré au hasard et la version de l'app. Connecté : ton compte Twitch, pour te compter une seule fois sur l'app et le site. Plus la langue, iPhone ou iPad, la version d'iOS et le nombre de lectures (source du direct, échecs) et les pauses pub vues (heure, source, type). Une fois par heure au plus, ni chaînes regardées ni adresse IP. Couper efface tout du serveur.",
         "immersive_player": "Lecteur immersif",
         "immersive_player_sub": "Commandes et infos par-dessus l'image, qui s'effacent toutes seules. Désactivé : lecteur Apple avec ses contrôles, PiP et plein écran système.",
         "quality": "Qualité",
@@ -750,6 +793,7 @@ private let translations: [Lang: [String: String]] = [
         "color_spring_green": "Vert printemps",
         "color_yellow_green": "Jaune-vert",
         "reply_too_long": "Réponse non envoyée : 500 caractères au plus.",
+        "reply_rules_first": "Réponse non envoyée : accepte d’abord les règles du chat (en écrivant dans le chat).",
         "reply_not_connected": "Réponse non envoyée : le chat n’est pas connecté avec ton compte.",
         "poll_vote_failed": "Vote refusé par Twitch.",
         "poll_default_title": "Sondage",
@@ -774,7 +818,9 @@ private let translations: [Lang: [String: String]] = [
         "hint_is_clip": "Ouvrira ce clip",
         "vods_search_older": "Chercher dans les VODs plus anciennes",
         "follow_failed": "Twitch n'a pas pris en compte ce suivi.",
+        "cat_unfollow_needs_web": "Suivie sur ton compte Twitch : pour l'en retirer, connecte la session web (Réglages → Compte Twitch).",
         "err_bad_vod": "Lien ou ID de VOD invalide.",
+        "err_bad_login": "Nom de chaîne invalide.",
         "search_empty_title": "Cherche une chaîne, un jeu, un live ou colle un lien",
         "search_empty_msg": "Tape un nom de streamer, un jeu ou des mots du titre d'un live : les résultats arrivent en onglets (chaînes, catégories, lives, VODs). Un lien ou l'ID d'une VOD s'ouvre directement.",
         "no_followed_live": "Aucune de vos chaînes n'est en direct",
@@ -826,6 +872,8 @@ private let translations: [Lang: [String: String]] = [
         "src_custom": "Ma source",
         "src_custom_sub": "Adresse de ton propre serveur luminous-ttv (https://…) : il prend place en tête de l'ordre ci-dessus. Vide : pas de source perso.",
         "src_custom_bad": "Adresse refusée : https://, un nom de domaine, sans port ni paramètres.",
+        "src_custom_add": "Ajouter une source",
+        "src_proxy_add": "Ajouter un proxy",
         "src_proxy": "Mon proxy",
         "src_proxy_sub": "Ton propre proxy HTTP (hôte:port, par exemple un proxy de TTV LOL PRO) : le jeton de lecture et les playlists du direct passent par lui, la vidéo reste lue chez Twitch. Il prend place en tête de l'ordre ci-dessus ; s'il ne répond pas, la source suivante prend le relais. Le mot de passe reste dans le trousseau de l'appareil, hors de la sauvegarde. Vide : pas de proxy.",
         "src_proxy_bad": "Adresse refusée : hôte:port (port de 1 à 65535), sans https:// ni chemin.",
@@ -837,6 +885,11 @@ private let translations: [Lang: [String: String]] = [
         "src_proxy_auth": "Le proxy refuse l'accès (407) : vérifie l'identifiant et le mot de passe.",
         "src_proxy_failed": "Twitch ne répond pas par ce proxy ({c}).",
         "native_tabs": "Onglets natifs (Liquid Glass)",
+        "show_live_mini_player": "Afficher la mini-barre des directs",
+        "show_live_mini_player_sub": "Affiche les commandes en bas de l’écran quand tu réduis un direct. Si la barre est masquée, touche la même chaîne pour rouvrir le lecteur.",
+        "discover_autoplay": "Lecture automatique dans Découvrir",
+        "discover_autoplay_sub": "La page affichée joue un aperçu muet. Coupée : seulement l'image, avec ▶︎ pour lancer l'aperçu ; un toucher ouvre toujours le live.",
+        "discover_preview_play": "Lire l'aperçu",
         "native_tabs_sub": "La barre d'onglets d'iOS 26 au lieu de celle de l'app : elle se replie quand tu défiles et le système la range selon l'écran (iPad, iPhone Duo). En test : signale ce qui cloche.",
         "src_auto": "Automatique",
         "src_bg": "Bulgarie (test)",
@@ -891,6 +944,7 @@ private let translations: [Lang: [String: String]] = [
         "ad_break_title": "Pause pub de la chaîne",
         "ad_break_sub": "Pause publicitaire Twitch. Reprise du direct estimée dans {n} s.",
         "ad_break_login_hint": "Abonné à cette chaîne ? Connecte la session web (Paramètres → Compte Twitch) pour regarder sans pub.",
+        "ad_break_setting_hint": "Abonné à cette chaîne ? Active « Regarder sans pub avec mon abonnement » (Paramètres → Lecteur vidéo) pour regarder sans pub.",
         "ad_break_short": "Pause pub · {n} s",
         "spatial_audio": "Audio spatial (AirPods)",
         "spatial_audio_sub": "« Désactivé » coupe l'audio spatial, et donc le suivi de la tête, dans l'app. iOS ne laisse pas une app choisir « Fixe » : Centre de contrôle → appui long sur le volume → Audio spatial, ou, pour toutes les apps, désactive « Suivre l'iPhone » dans les réglages Accessibilité des AirPods.",
@@ -968,6 +1022,8 @@ private let translations: [Lang: [String: String]] = [
         "dl_all": "Toute la VOD",
         "dl_from_here": "Depuis ici",
         "dl_ten_min": "10 min à partir d'ici",
+        "dl_minus_min": "−1 min",
+        "dl_plus_min": "+1 min",
         "dl_summary": "{d} · environ {s}",
         "dl_restore": "Garder le son des passages coupés",
         "dl_chapters_sub": "Touche un chapitre pour ne garder que lui, puis d'autres pour allonger le passage.",
@@ -1000,7 +1056,7 @@ private let translations: [Lang: [String: String]] = [
         "dl_waiting_wifi": "en attente du Wi-Fi",
         "dl_resume": "Reprendre",
         "multi_chat": "Chat dans le multi-live",
-        "multi_chat_sub": "Le chat de la vidéo qui a le son (rejoué pour une VOD), à droite de la mosaïque (iPad, ou grand iPhone en paysage).",
+        "multi_chat_sub": "Le chat de la vidéo qui a le son (rejoué pour une VOD), à côté de la mosaïque, ou dessous sur un iPhone en portrait. Ses onglets montrent le chat d'une autre vidéo.",
         "multi_swap": "Échanger avec {n}",
         "multi_move": "Changer de place",
         "multi_volume": "Volume",
@@ -1230,6 +1286,7 @@ private let translations: [Lang: [String: String]] = [
         "cust_title": "Customize the app", "cust_open": "Tabs, home, player, chat",
         "cust_sub": "Show, hide and reorder what you want: tabs, home, player buttons and chat banners.",
         "cust_no_account": "No Twitch account",
+        "cust_hidden_no_account": "Hidden by “No Twitch account”",
         "cust_no_account_foot": "Hides everything that needs an account or asks you to log in: the Twitch Account, Drops and Channel points pages of Settings, Home's sign-in cards, log-in reminders in the player, chat and predictions, and clip creation. Followed channels stay on this device.",
         "cust_no_account_signed_in": "You're logged in (app account or web session): nothing would be hidden. Log out first in Settings → Twitch Account.",
         "cust_tabs": "Tabs", "cust_launch_tab": "Tab at launch",
@@ -1335,11 +1392,12 @@ private let translations: [Lang: [String: String]] = [
         // Chat & Points
         "chat_connected": "Chat connected", "chat_connecting": "Connecting...",
         "chat_send_ph": "Send a message…", "chat_connecting_ph": "Connecting…",
+        "chat_auth_failed_ph": "Account refused: sign in again in Settings",
         "chat_follow": "Follow", "chat_first_message": "First message",
         "poll_results": "Results", "poll_multi": "Multiple choices allowed", "poll_votes": "votes", "pred_result": "Result", "pred_tap_to_bet": "Tap an outcome to predict", "pred_bet_on": "Predict “{o}”", "pred_bet": "Predict", "pred_balance": "Balance", "pred_all": "Max", "pred_my_bet": "Your prediction: {n} pts on “{o}”", "pred_need_login": "To predict, connect your Twitch session with the channel points button", "pred_bet_failed": "Prediction not sent, try again", "pred_closed": "Predictions closed", "pred_one_outcome": "You already predicted another outcome", "pred_max": "Maximum: 250,000 pts per prediction", "pred_min": "Minimum: 10 pts", "pred_potential": "potential win: {n} pts", "points_tracker": "Channel points", "points_tracker_sub": "Watch time and points earned", "pt_now": "Right now", "pt_total": "Total", "pt_since": "since {d}", "pt_watched": "Watched", "pt_earned": "Earned", "pt_chests": "Chests", "pt_channels": "By channel", "pt_empty": "Nothing counted yet: watch a live stream with your web session connected.", "pt_note": "Counted on this device while your web session is connected: the minutes Twitch counts for points, and the points earned by watching (passive, streaks, chests), not prediction winnings.", "pt_reset": "Reset", "pt_reset_confirm": "Clear the counted time and points?", "pt_login": "Points are earned and counted with your web session connected (like drops).", "poll_vote": "Vote", "poll_change": "Change my vote", "poll_single_hint": "One choice", "poll_multi_hint": "Several choices allowed", "poll_until": "ends in {time}", "poll_ended": "Poll ended", "poll_voter": "{n} voter", "poll_voters": "{n} voters", "poll_closed": "This poll has ended.", "poll_failed": "Vote not sent, try again.", "player_muted": "Sound off", "player_unmuted": "Sound on", "cfg_time_format": "Time format", "cfg_time_format_sub": "Time of chat messages and of the log. Auto follows your device’s setting.", "time_auto": "Auto", "logs_all": "All ({n})", "logs_share": "📤 Share", "logs_file": "📄 .txt file", "logs_clear": "🗑 Clear", "logs_count": "{n} logs", "logs_no_match": "Nothing for this filter", "logs_empty_hint": "Start a VOD or a stream to see the logs", "logs_clear_title": "Clear the logs", "logs_clear_btn": "Clear", "logs_clear_confirm": "Are you sure?", "logs_details": "▼ Details",
         "hide_bots": "Hide bots", "hide_bots_sub": "Nightbot, StreamElements, Fossabot…", "hide_commands": "Hide commands", "hide_commands_sub": "Messages starting with “!”.", "muted_words": "Muted words", "muted_words_sub": "Comma-separated: messages containing them are not shown.", "hidden_users": "{n} hidden user(s)", "clear": "Clear", "hide_user": "Hide in chat", "unhide_user": "Show in chat again",
         "clips": "Clips", "no_clips": "No clips for this period", "highlights": "Highlights", "no_highlights": "No highlights", "backup": "Backup", "backup_sub": "Export your channels (followed, pinned, hidden), settings, customization and Continue watching to a file, to bring them elsewhere: the TU Test app, a reinstall, the website. Your Twitch sign-ins are never in it.", "export_data": "Export", "import_data": "Import", "export_done": "File exported", "import_done": "Import done: %d channel(s) added", "import_bad": "This file is not a TwitchUnblock backup", "playlists": "Playlists", "play_all": "Play all", "videos_count": "%d video(s)", "no_playlists": "No playlists", "err_clip": "This clip could not be found", "period_day": "24h", "period_week": "7d", "period_month": "30d", "period_all": "All",
-        "notif_live": "Live notifications", "notif_live_sub": "Get notified when a followed channel goes live (checked in the background when iOS allows it; Twitch follows and follows on this device).", "notif_test": "Send a test notification", "notif_test_title": "TwitchUnblock", "notif_test_body": "Notifications are working 🎉", "notif_test_sent": "Sent: it arrives in 3 s (leave the app to see it like a real one).", "notif_test_denied": "Notifications denied: allow them in iOS Settings → TwitchUnblock.", "notif_last_never": "No background check yet. iOS picks the moment: leave the app in the background (without closing it) for a few hours.", "notif_last_run": "Last background check: {t}", "notif_last_failed": "failed (network or token)", "notif_bg_off": "“Background App Refresh” is off (or Low Power Mode is on): iOS won’t wake the app. iOS Settings → General → Background App Refresh.", "notif_bg_refused": "iOS refused to schedule the check", "web_banner_title": "Connect your web session", "web_banner_msg": "For channel points, auto-claimed chests and predictions: sign in once to twitch.tv inside the app.", "web_banner_btn": "Connect", "announcement_open": "Open", "dont_show_again": "Don’t show again", "notif_live_title": "{u} is live",
+        "notif_live": "Live notifications", "notif_live_sub": "Get notified when a followed channel goes live (checked in the background when iOS allows it; Twitch follows and follows on this device).", "notif_test": "Send a test notification", "notif_test_title": "TwitchUnblock", "notif_test_body": "Notifications are working 🎉", "notif_test_sent": "Sent: it arrives in 3 s (leave the app to see it like a real one).", "notif_test_denied": "Notifications denied: allow them in iOS Settings → TwitchUnblock.", "notif_last_never": "No background check yet. iOS picks the moment: leave the app in the background (without closing it) for a few hours.", "notif_last_run": "Last background check: {t}", "notif_last_failed": "failed (network or token)", "notif_bg_off": "“Background App Refresh” is off (or Low Power Mode is on): iOS won’t wake the app. iOS Settings → General → Background App Refresh.", "notif_bg_refused": "iOS refused to schedule the check", "notif_bg_not_permitted": "iOS refuses background checks for this installation of the app (it happens with some install tools, like SideStore): live notifications can't arrive while the app is closed. Details are in the logs.", "web_banner_title": "Connect your web session", "web_banner_msg": "For channel points, auto-claimed chests and predictions: sign in once to twitch.tv inside the app.", "web_banner_btn": "Connect", "announcement_open": "Open", "announcement_bug": "Report a bug", "announcement_idea": "Suggest an idea", "dont_show_again": "Don’t show again", "notif_live_title": "{u} is live",
         "notif_channels": "Notified channels",
         "notif_channels_sub": "Live notifications (app wake-ups) only cover the channels switched on here. A channel you follow later is on by default.",
         "notif_channels_all": "All the channels you follow",
@@ -1357,6 +1415,7 @@ private let translations: [Lang: [String: String]] = [
         "see_channel": "See channel", "highlight_words": "Highlighted words", "highlight_words_sub": "Comma-separated. Messages containing them (or mentioning you) stand out.",
         "pinned": "Pinned message", "pinned_by": "Pinned by {u}", "pinned_short": "Pinned", "just_now": "just now", "minutes_ago": "{n} min ago", "hours_ago": "{n} h ago", "pin_left": "{n} min left",
         "thread_title": "Thread", "thread_reply_to": "Reply to",
+        "conversation_title": "Conversation", "conversation_origin_gone": "Original message, no longer in the chat",
         "follow": "Follow", "following": "Following", "hype_level": "Level",
         "hype_train": "Hype Train", "hype_incoming": "Incoming", "hype_kickoff": "{n} more to kick off",
         "hype_departed": "The Hype Train has left the station!", "hype_departed_sub": "Limited time to earn exclusive emotes",
@@ -1473,6 +1532,7 @@ private let translations: [Lang: [String: String]] = [
         "points_input_ph": "Your message…", "points_unit": "pts",
         "points_redeemed": "redeemed ✓", "points_error": "Error",
         "points_network_error": "Network error", "points_missing": "You need",
+        "points_integrity_error": "Twitch is refusing this action for now (integrity token unavailable). Try again in a moment.",
         "points_by": "by",
         "err_not_enough": "Not enough points", "err_reward_not_found": "Reward not found",
         "err_points_disabled": "Points disabled", "err_already_claimed": "Already claimed",
@@ -1512,8 +1572,8 @@ private let translations: [Lang: [String: String]] = [
         "cfg_badge_scale": "Badge scale", "cfg_emote_scale": "Emote scale",
         "cfg_chat_width": "Chat width",
         "cfg_chat_width_sub": "Landscape only, whether the chat is a column or sits on the video.",
-        "cfg_chat_overlay_pos": "Chat on the video",
-        "cfg_chat_overlay_pos_sub": "In landscape, when the chat sits on the video: left or right, full height or in a corner.",
+        "cfg_chat_overlay_pos": "Chat position in landscape",
+        "cfg_chat_overlay_pos_sub": "Left or right: as a column beside the video, or on top of it. On top of the video, it can also sit in a corner (top or bottom).",
         "chat_side_left": "Left",
         "chat_side_right": "Right",
         "chat_height_full": "Full height",
@@ -1579,7 +1639,7 @@ private let translations: [Lang: [String: String]] = [
         "usage_worker_missing": "The server does not have the counting routes yet. See worker/README.md to deploy them.",
         "usage_error": "Counters unavailable right now.",
         "usage_share": "Share my usage",
-        "usage_share_sub": "Logged out: a random install identifier and the app version. Logged in: your Twitch account, so you count once across the app and the website. Plus the language, iPhone or iPad, the iOS version and the number of plays (live source, failures). At most once an hour, no channels watched, no IP address. Turning it off erases it all from the server.",
+        "usage_share_sub": "Logged out: a random install identifier and the app version. Logged in: your Twitch account, so you count once across the app and the website. Plus the language, iPhone or iPad, the iOS version and the number of plays (live source, failures) and the ad breaks seen (hour, source, type). At most once an hour, no channels watched, no IP address. Turning it off erases it all from the server.",
         "immersive_player": "Immersive player",
         "immersive_player_sub": "Controls and info over the picture, fading out on their own. Off: Apple's player with its own controls, PiP and system full screen.",
         "quality": "Quality",
@@ -1615,6 +1675,7 @@ private let translations: [Lang: [String: String]] = [
         "color_spring_green": "Spring green",
         "color_yellow_green": "Yellow green",
         "reply_too_long": "Reply not sent: 500 characters at most.",
+        "reply_rules_first": "Reply not sent: accept the chat rules first (by typing in the chat).",
         "reply_not_connected": "Reply not sent: the chat isn’t connected with your account.",
         "poll_vote_failed": "Vote refused by Twitch.",
         "poll_default_title": "Poll",
@@ -1639,7 +1700,9 @@ private let translations: [Lang: [String: String]] = [
         "hint_is_clip": "Will open this clip",
         "vods_search_older": "Search older VODs",
         "follow_failed": "Twitch didn't apply this follow change.",
+        "cat_unfollow_needs_web": "Followed on your Twitch account: to remove it there, connect the web session (Settings → Twitch Account).",
         "err_bad_vod": "Invalid VOD link or ID.",
+        "err_bad_login": "Invalid channel name.",
         "search_empty_title": "Search a channel, game or stream, or paste a link",
         "search_empty_msg": "Type a streamer name, a game or words from a stream title: results come in tabs (channels, categories, live streams, VODs). A VOD link or ID opens directly.",
         "no_followed_live": "None of your channels are live",
@@ -1691,6 +1754,8 @@ private let translations: [Lang: [String: String]] = [
         "src_custom": "My source",
         "src_custom_sub": "Address of your own luminous-ttv server (https://…): it goes to the top of the order above. Empty: no custom source.",
         "src_custom_bad": "Address refused: https://, a domain name, no port or parameters.",
+        "src_custom_add": "Add a source",
+        "src_proxy_add": "Add a proxy",
         "src_proxy": "My proxy",
         "src_proxy_sub": "Your own HTTP proxy (host:port, e.g. a TTV LOL PRO proxy): the playback token and the stream's playlists go through it, the video itself still comes from Twitch. It goes to the top of the order above; if it doesn't answer, the next source takes over. The password stays in the device's keychain, not in the backup. Empty: no proxy.",
         "src_proxy_bad": "Address refused: host:port (port 1 to 65535), no https:// or path.",
@@ -1702,6 +1767,11 @@ private let translations: [Lang: [String: String]] = [
         "src_proxy_auth": "The proxy refuses access (407): check the username and password.",
         "src_proxy_failed": "Twitch doesn't answer through this proxy ({c}).",
         "native_tabs": "Native tabs (Liquid Glass)",
+        "show_live_mini_player": "Show live player bar",
+        "show_live_mini_player_sub": "Shows playback controls at the bottom when you minimize a live stream. When hidden, tap the same channel to reopen the player.",
+        "discover_autoplay": "Autoplay in Discover",
+        "discover_autoplay_sub": "The page on screen plays a muted preview. Off: just the picture, with ▶︎ to start the preview; a tap still opens the live.",
+        "discover_preview_play": "Play the preview",
         "native_tabs_sub": "iOS 26's own tab bar instead of the app's: it shrinks while you scroll and the system places it for the screen (iPad, iPhone Duo). In testing: report what's off.",
         "src_auto": "Automatic",
         "src_bg": "Bulgaria (test)",
@@ -1756,6 +1826,7 @@ private let translations: [Lang: [String: String]] = [
         "ad_break_title": "Channel ad break",
         "ad_break_sub": "Twitch ad break. The stream is expected back in {n}s.",
         "ad_break_login_hint": "Subscribed to this channel? Connect the web session (Settings → Twitch Account) to watch ad-free.",
+        "ad_break_setting_hint": "Subscribed to this channel? Turn on “Watch ad-free with my sub” (Settings → Video player) to watch ad-free.",
         "ad_break_short": "Ad break · {n}s",
         "spatial_audio": "Spatial audio (AirPods)",
         "spatial_audio_sub": "“Off” turns spatial audio, and so head tracking, off in the app. iOS doesn't let an app pick “Fixed”: Control Center → touch and hold the volume → Spatial Audio, or, for every app, turn off “Follow iPhone” in the AirPods Accessibility settings.",
@@ -1833,6 +1904,8 @@ private let translations: [Lang: [String: String]] = [
         "dl_all": "Whole VOD",
         "dl_from_here": "From here",
         "dl_ten_min": "Next 10 min",
+        "dl_minus_min": "−1 min",
+        "dl_plus_min": "+1 min",
         "dl_summary": "{d} · about {s}",
         "dl_restore": "Keep the sound of muted parts",
         "dl_chapters_sub": "Tap a chapter to keep just that part, then others to extend it.",
@@ -1865,7 +1938,7 @@ private let translations: [Lang: [String: String]] = [
         "dl_waiting_wifi": "waiting for Wi-Fi",
         "dl_resume": "Resume",
         "multi_chat": "Chat in multi-live",
-        "multi_chat_sub": "The chat of the video you hear (replayed for a VOD), next to the mosaic (iPad, or a large iPhone in landscape).",
+        "multi_chat_sub": "The chat of the video you hear (replayed for a VOD), next to the mosaic, or below it on an iPhone in portrait. Its tabs show another video's chat.",
         "multi_swap": "Swap with {n}",
         "multi_move": "Move",
         "multi_volume": "Volume",
@@ -2095,6 +2168,7 @@ private let translations: [Lang: [String: String]] = [
         "cust_title": "Personalizar la app", "cust_open": "Pestañas, inicio, reproductor, chat",
         "cust_sub": "Muestra, oculta y ordena lo que quieras: pestañas, inicio, botones del reproductor y avisos del chat.",
         "cust_no_account": "Sin cuenta de Twitch",
+        "cust_hidden_no_account": "Oculta con «Sin cuenta de Twitch»",
         "cust_no_account_foot": "Oculta todo lo que necesita una cuenta o invita a iniciar sesión: las páginas Cuenta de Twitch, Drops y Puntos de canal de los ajustes, las tarjetas de inicio de sesión del inicio, los recordatorios del reproductor, del chat y de las predicciones, y la creación de clips. Los canales seguidos quedan en este dispositivo.",
         "cust_no_account_signed_in": "Has iniciado sesión (cuenta de la app o sesión web): no se ocultaría nada. Cierra sesión primero en Ajustes → Cuenta de Twitch.",
         "cust_tabs": "Pestañas", "cust_launch_tab": "Pestaña al abrir",
@@ -2200,11 +2274,12 @@ private let translations: [Lang: [String: String]] = [
         // Chat & Points
         "chat_connected": "Chat conectado", "chat_connecting": "Conectando...",
         "chat_send_ph": "Enviar un mensaje…", "chat_connecting_ph": "Conectando…",
+        "chat_auth_failed_ph": "Cuenta rechazada: vuelve a conectarla en Ajustes",
         "chat_follow": "Seguir", "chat_first_message": "Primer mensaje",
         "poll_results": "Resultados", "poll_multi": "Varias opciones posibles", "poll_votes": "votos", "pred_result": "Resultado", "pred_tap_to_bet": "Toca un resultado para apostar", "pred_bet_on": "Apostar por «{o}»", "pred_bet": "Apostar", "pred_balance": "Saldo", "pred_all": "Máx", "pred_my_bet": "Tu apuesta: {n} pts por «{o}»", "pred_need_login": "Para apostar, conecta tu sesión de Twitch con el botón de puntos del canal", "pred_bet_failed": "Apuesta no enviada, inténtalo de nuevo", "pred_closed": "Apuestas cerradas", "pred_one_outcome": "Ya apostaste por otro resultado", "pred_max": "Máximo: 250 000 pts por predicción", "pred_min": "Mínimo: 10 pts", "pred_potential": "ganancia posible: {n} pts", "points_tracker": "Puntos de canal", "points_tracker_sub": "Tiempo visto y puntos ganados", "pt_now": "Ahora mismo", "pt_total": "Total", "pt_since": "desde el {d}", "pt_watched": "Visto", "pt_earned": "Ganados", "pt_chests": "Cofres", "pt_channels": "Por canal", "pt_empty": "Nada contado todavía: mira un directo con tu sesión web conectada.", "pt_note": "Contado en este dispositivo mientras tu sesión web está conectada: los minutos que Twitch cuenta para los puntos y los puntos ganados viendo (pasivos, rachas, cofres), sin las ganancias de predicciones.", "pt_reset": "Restablecer", "pt_reset_confirm": "¿Borrar el tiempo y los puntos contados?", "pt_login": "Los puntos se ganan y se cuentan con la sesión web conectada (como los drops).", "poll_vote": "Votar", "poll_change": "Cambiar mi voto", "poll_single_hint": "Una opción", "poll_multi_hint": "Varias opciones posibles", "poll_until": "termina en {time}", "poll_ended": "Encuesta terminada", "poll_voter": "{n} votante", "poll_voters": "{n} votantes", "poll_closed": "Esta encuesta ha terminado.", "poll_failed": "Voto no enviado, inténtalo de nuevo.", "player_muted": "Sonido desactivado", "player_unmuted": "Sonido activado", "cfg_time_format": "Formato de hora", "cfg_time_format_sub": "Hora de los mensajes del chat y del registro. Auto sigue el ajuste de tu dispositivo.", "time_auto": "Auto", "logs_all": "Todo ({n})", "logs_share": "📤 Compartir", "logs_file": "📄 Archivo .txt", "logs_clear": "🗑 Borrar", "logs_count": "{n} registros", "logs_no_match": "Nada para este filtro", "logs_empty_hint": "Inicia un VOD o un directo para ver los registros", "logs_clear_title": "Borrar los registros", "logs_clear_btn": "Borrar", "logs_clear_confirm": "¿Confirmar?", "logs_details": "▼ Detalles",
         "hide_bots": "Ocultar bots", "hide_bots_sub": "Nightbot, StreamElements, Fossabot…", "hide_commands": "Ocultar comandos", "hide_commands_sub": "Los mensajes que empiezan por «!».", "muted_words": "Palabras silenciadas", "muted_words_sub": "Separadas por comas: los mensajes que las contienen no se muestran.", "hidden_users": "{n} persona(s) oculta(s)", "clear": "Borrar", "hide_user": "Ocultar en el chat", "unhide_user": "Mostrar en el chat",
         "clips": "Clips", "no_clips": "No hay clips en este periodo", "highlights": "Destacados", "no_highlights": "Sin destacados", "backup": "Copia de seguridad", "backup_sub": "Exporta tus canales (seguidos, fijados, ocultos), tus ajustes, tu personalización y «Seguir viendo» a un archivo, para recuperarlos en otro lugar: la app de pruebas TU Test, una reinstalación, la web. Tus sesiones de Twitch nunca se incluyen.", "export_data": "Exportar", "import_data": "Importar", "export_done": "Archivo exportado", "import_done": "Importación terminada: %d canal(es) añadido(s)", "import_bad": "Este archivo no es una copia de TwitchUnblock", "playlists": "Listas", "play_all": "Reproducir todo", "videos_count": "%d vídeo(s)", "no_playlists": "Sin listas", "err_clip": "No se encontró este clip", "period_day": "24 h", "period_week": "7 d", "period_month": "30 d", "period_all": "Todo",
-        "notif_live": "Notificaciones de directo", "notif_live_sub": "Avisa cuando un canal seguido empieza un directo (se comprueba en segundo plano cuando iOS lo permite; canales seguidos en Twitch y en este dispositivo).", "notif_test": "Enviar una notificación de prueba", "notif_test_title": "TwitchUnblock", "notif_test_body": "Las notificaciones funcionan 🎉", "notif_test_sent": "Enviada: llega en 3 s (sal de la app para verla como una real).", "notif_test_denied": "Notificaciones denegadas: permítelas en Ajustes de iOS → TwitchUnblock.", "notif_last_never": "Aún no hay comprobación en segundo plano. iOS elige el momento: deja la app en segundo plano (sin cerrarla) unas horas.", "notif_last_run": "Última comprobación en segundo plano: {t}", "notif_last_failed": "error (conexión o token)", "notif_bg_off": "«Actualización en segundo plano» está desactivada (o el modo de bajo consumo está activo): iOS no despertará la app. Ajustes de iOS → General → Actualización en segundo plano.", "notif_bg_refused": "iOS se negó a programar la comprobación", "web_banner_title": "Conecta tu sesión web", "web_banner_msg": "Para los puntos del canal, los cofres recogidos solos y las predicciones: inicia sesión una vez en twitch.tv dentro de la app.", "web_banner_btn": "Conectar", "announcement_open": "Abrir", "dont_show_again": "No volver a mostrar", "notif_live_title": "{u} está en directo",
+        "notif_live": "Notificaciones de directo", "notif_live_sub": "Avisa cuando un canal seguido empieza un directo (se comprueba en segundo plano cuando iOS lo permite; canales seguidos en Twitch y en este dispositivo).", "notif_test": "Enviar una notificación de prueba", "notif_test_title": "TwitchUnblock", "notif_test_body": "Las notificaciones funcionan 🎉", "notif_test_sent": "Enviada: llega en 3 s (sal de la app para verla como una real).", "notif_test_denied": "Notificaciones denegadas: permítelas en Ajustes de iOS → TwitchUnblock.", "notif_last_never": "Aún no hay comprobación en segundo plano. iOS elige el momento: deja la app en segundo plano (sin cerrarla) unas horas.", "notif_last_run": "Última comprobación en segundo plano: {t}", "notif_last_failed": "error (conexión o token)", "notif_bg_off": "«Actualización en segundo plano» está desactivada (o el modo de bajo consumo está activo): iOS no despertará la app. Ajustes de iOS → General → Actualización en segundo plano.", "notif_bg_refused": "iOS se negó a programar la comprobación", "notif_bg_not_permitted": "iOS rechaza las comprobaciones en segundo plano para esta instalación de la app (pasa con algunas herramientas de instalación, como SideStore): las notificaciones de directo no pueden llegar con la app cerrada. El detalle está en el registro.", "web_banner_title": "Conecta tu sesión web", "web_banner_msg": "Para los puntos del canal, los cofres recogidos solos y las predicciones: inicia sesión una vez en twitch.tv dentro de la app.", "web_banner_btn": "Conectar", "announcement_open": "Abrir", "announcement_bug": "Informar de un error", "announcement_idea": "Proponer una idea", "dont_show_again": "No volver a mostrar", "notif_live_title": "{u} está en directo",
         "notif_channels": "Canales notificados",
         "notif_channels_sub": "Las notificaciones de directo (despertares de la app) solo cubren los canales activados aquí. Un canal que sigas más tarde se activa por defecto.",
         "notif_channels_all": "Todos los canales que sigues",
@@ -2222,6 +2297,7 @@ private let translations: [Lang: [String: String]] = [
         "see_channel": "Ver canal", "highlight_words": "Palabras resaltadas", "highlight_words_sub": "Separadas por comas. Los mensajes que las contienen (o te mencionan) se destacan.",
         "pinned": "Mensaje fijado", "pinned_by": "Fijado por {u}", "pinned_short": "Fijado", "just_now": "ahora mismo", "minutes_ago": "hace {n} min", "hours_ago": "hace {n} h", "pin_left": "quedan {n} min",
         "thread_title": "Hilo", "thread_reply_to": "Responder a",
+        "conversation_title": "Conversación", "conversation_origin_gone": "Mensaje original, ya no está en el chat",
         "follow": "Seguir", "following": "Siguiendo", "hype_level": "Nivel",
         "hype_train": "Tren del Hype", "hype_incoming": "Entrante", "hype_kickoff": "Solo {n} más para arrancar",
         "hype_departed": "¡El Tren del Hype ha arrancado!", "hype_departed_sub": "Tiempo limitado para ganar emoticonos exclusivos",
@@ -2338,6 +2414,7 @@ private let translations: [Lang: [String: String]] = [
         "points_input_ph": "Tu mensaje…", "points_unit": "pts",
         "points_redeemed": "canjeado ✓", "points_error": "Error",
         "points_network_error": "Error de red", "points_missing": "Te faltan",
+        "points_integrity_error": "Twitch rechaza esta acción por ahora (token de integridad no disponible). Inténtalo de nuevo en un momento.",
         "points_by": "por",
         "err_not_enough": "No tienes suficientes puntos", "err_reward_not_found": "Recompensa no encontrada",
         "err_points_disabled": "Puntos desactivados", "err_already_claimed": "Ya reclamado",
@@ -2377,8 +2454,8 @@ private let translations: [Lang: [String: String]] = [
         "cfg_badge_scale": "Tamaño de las insignias", "cfg_emote_scale": "Tamaño de los emotes",
         "cfg_chat_width": "Ancho del chat",
         "cfg_chat_width_sub": "Solo en horizontal, ya sea en columna o sobre el vídeo.",
-        "cfg_chat_overlay_pos": "Chat sobre el vídeo",
-        "cfg_chat_overlay_pos_sub": "En horizontal, cuando el chat está sobre el vídeo: a la izquierda o a la derecha, a toda altura o en una esquina.",
+        "cfg_chat_overlay_pos": "Posición del chat en horizontal",
+        "cfg_chat_overlay_pos_sub": "A la izquierda o a la derecha: en columna junto al vídeo, o encima. Encima del vídeo, también puede ir en una esquina (arriba o abajo).",
         "chat_side_left": "Izquierda",
         "chat_side_right": "Derecha",
         "chat_height_full": "Toda la altura",
@@ -2444,7 +2521,7 @@ private let translations: [Lang: [String: String]] = [
         "usage_worker_missing": "El servidor aún no tiene las rutas de conteo. Consulta worker/README.md para desplegarlas.",
         "usage_error": "Contadores no disponibles ahora mismo.",
         "usage_share": "Compartir mi uso",
-        "usage_share_sub": "Sin sesión: un identificador aleatorio y la versión de la app. Con sesión: tu cuenta de Twitch, para contarte una sola vez en la app y el sitio. Además, el idioma, iPhone o iPad, la versión de iOS y el número de reproducciones (fuente del directo, fallos). Como mucho una vez por hora, sin canales vistos ni dirección IP. Al desactivarlo se borra todo del servidor.",
+        "usage_share_sub": "Sin sesión: un identificador aleatorio y la versión de la app. Con sesión: tu cuenta de Twitch, para contarte una sola vez en la app y el sitio. Además, el idioma, iPhone o iPad, la versión de iOS y el número de reproducciones (fuente del directo, fallos) y las pausas publicitarias vistas (hora, fuente, tipo). Como mucho una vez por hora, sin canales vistos ni dirección IP. Al desactivarlo se borra todo del servidor.",
         "immersive_player": "Reproductor inmersivo",
         "immersive_player_sub": "Controles e info sobre la imagen, que se ocultan solos. Desactivado: reproductor de Apple con sus controles, PiP y pantalla completa del sistema.",
         "quality": "Calidad",
@@ -2480,6 +2557,7 @@ private let translations: [Lang: [String: String]] = [
         "color_spring_green": "Verde primavera",
         "color_yellow_green": "Verde amarillento",
         "reply_too_long": "Respuesta no enviada: 500 caracteres como máximo.",
+        "reply_rules_first": "Respuesta no enviada: acepta primero las reglas del chat (escribiendo en el chat).",
         "reply_not_connected": "Respuesta no enviada: el chat no está conectado con tu cuenta.",
         "poll_vote_failed": "Voto rechazado por Twitch.",
         "poll_default_title": "Encuesta",
@@ -2504,7 +2582,9 @@ private let translations: [Lang: [String: String]] = [
         "hint_is_clip": "Abrirá este clip",
         "vods_search_older": "Buscar en VODs más antiguos",
         "follow_failed": "Twitch no aplicó este cambio de seguimiento.",
+        "cat_unfollow_needs_web": "Seguida en tu cuenta de Twitch: para quitarla de allí, conecta la sesión web (Ajustes → Cuenta de Twitch).",
         "err_bad_vod": "Enlace o ID de VOD no válido.",
+        "err_bad_login": "Nombre de canal no válido.",
         "search_empty_title": "Busca un canal, un juego o un directo, o pega un enlace",
         "search_empty_msg": "Escribe el nombre de un streamer, un juego o palabras del título de un directo: los resultados llegan en pestañas (canales, categorías, directos, VODs). Un enlace o el ID de un VOD se abre directamente.",
         "no_followed_live": "Ninguno de tus canales está en directo",
@@ -2556,6 +2636,8 @@ private let translations: [Lang: [String: String]] = [
         "src_custom": "Mi fuente",
         "src_custom_sub": "Dirección de tu propio servidor luminous-ttv (https://…): se coloca al principio del orden de arriba. Vacío: sin fuente propia.",
         "src_custom_bad": "Dirección rechazada: https://, un nombre de dominio, sin puerto ni parámetros.",
+        "src_custom_add": "Añadir una fuente",
+        "src_proxy_add": "Añadir un proxy",
         "src_proxy": "Mi proxy",
         "src_proxy_sub": "Tu propio proxy HTTP (host:puerto, por ejemplo un proxy de TTV LOL PRO): el token de reproducción y las listas del directo pasan por él, el vídeo se sigue leyendo desde Twitch. Se coloca al principio del orden de arriba; si no responde, la siguiente fuente toma el relevo. La contraseña se queda en el llavero del dispositivo, fuera de la copia de seguridad. Vacío: sin proxy.",
         "src_proxy_bad": "Dirección rechazada: host:puerto (puerto de 1 a 65535), sin https:// ni ruta.",
@@ -2567,6 +2649,11 @@ private let translations: [Lang: [String: String]] = [
         "src_proxy_auth": "El proxy rechaza el acceso (407): revisa el usuario y la contraseña.",
         "src_proxy_failed": "Twitch no responde a través de este proxy ({c}).",
         "native_tabs": "Pestañas nativas (Liquid Glass)",
+        "show_live_mini_player": "Mostrar la barra del reproductor en directo",
+        "show_live_mini_player_sub": "Muestra los controles abajo al minimizar un directo. Si la barra está oculta, toca el mismo canal para volver a abrir el reproductor.",
+        "discover_autoplay": "Reproducción automática en Descubrir",
+        "discover_autoplay_sub": "La página en pantalla reproduce una vista previa sin sonido. Desactivada: solo la imagen, con ▶︎ para iniciar la vista previa; un toque sigue abriendo el directo.",
+        "discover_preview_play": "Reproducir la vista previa",
         "native_tabs_sub": "La barra de pestañas de iOS 26 en lugar de la de la app: se reduce al desplazarte y el sistema la coloca según la pantalla (iPad, iPhone Duo). En pruebas: avisa de lo que falle.",
         "src_auto": "Automática",
         "src_bg": "Bulgaria (prueba)",
@@ -2621,6 +2708,7 @@ private let translations: [Lang: [String: String]] = [
         "ad_break_title": "Pausa publicitaria del canal",
         "ad_break_sub": "Pausa publicitaria de Twitch. El directo volverá aproximadamente en {n} s.",
         "ad_break_login_hint": "¿Suscrito a este canal? Conecta la sesión web (Ajustes → Cuenta de Twitch) para verlo sin anuncios.",
+        "ad_break_setting_hint": "¿Suscrito a este canal? Activa «Ver sin anuncios con mi suscripción» (Ajustes → Reproductor de vídeo) para verlo sin anuncios.",
         "ad_break_short": "Pausa publicitaria · {n} s",
         "spatial_audio": "Audio espacial (AirPods)",
         "spatial_audio_sub": "«Desactivado» quita el audio espacial, y con él el seguimiento de la cabeza, en la app. iOS no deja que una app elija «Fijo»: Centro de control → mantén pulsado el volumen → Audio espacial, o, para todas las apps, desactiva «Seguir al iPhone» en los ajustes de Accesibilidad de los AirPods.",
@@ -2698,6 +2786,8 @@ private let translations: [Lang: [String: String]] = [
         "dl_all": "Todo el VOD",
         "dl_from_here": "Desde aquí",
         "dl_ten_min": "10 min desde aquí",
+        "dl_minus_min": "−1 min",
+        "dl_plus_min": "+1 min",
         "dl_summary": "{d} · unos {s}",
         "dl_restore": "Mantener el sonido de las partes silenciadas",
         "dl_chapters_sub": "Toca un capítulo para quedarte solo con esa parte y luego otros para ampliarla.",
@@ -2730,7 +2820,7 @@ private let translations: [Lang: [String: String]] = [
         "dl_waiting_wifi": "esperando el Wi-Fi",
         "dl_resume": "Reanudar",
         "multi_chat": "Chat en el multi-live",
-        "multi_chat_sub": "El chat del vídeo que suena (repetido para un VOD), junto al mosaico (iPad, o un iPhone grande en horizontal).",
+        "multi_chat_sub": "El chat del vídeo que suena (repetido para un VOD), junto al mosaico, o debajo en un iPhone en vertical. Sus pestañas muestran el chat de otro vídeo.",
         "multi_swap": "Intercambiar con {n}",
         "multi_move": "Cambiar de lugar",
         "multi_volume": "Volumen",

@@ -309,6 +309,10 @@ final class SettingsSyncState {
 }
 
 extension AppStore {
+    /// Réglages d'un autre compte encore sur l'appareil (changement de
+    /// compte) : posé par adoptSettingsOwner, lu au prochain échange.
+    static let settingsFromOtherAccountKey = "settings_sync_from_other_account"
+
     /// Compte, jeton et Worker d'un échange ; nil sans compte ou réglage coupé.
     private var settingsTarget: SettingsSync.Target? {
         guard syncSettings, let id = twitchUserId, !id.isEmpty,
@@ -526,6 +530,12 @@ extension AppStore {
     /// du chat, personnalisation… effacés partout).
     private func adoptSettingsOwner(_ userId: String) {
         guard prefsSync.saved.owner != userId else { return }
+        // Un autre compte était là : ses listes (mots et personnes masqués,
+        // emotes, tags, épinglées) ne se fusionnent pas dans celui-ci, et ne
+        // partent pas sur ses appareils (voir settingsExchange).
+        if let previous = prefsSync.saved.owner, !previous.isEmpty {
+            UserDefaults.standard.set(true, forKey: Self.settingsFromOtherAccountKey)
+        }
         for name in SettingsSync.sections {
             var s = prefsSync.saved.sections[name] ?? SettingsSync.Section()
             s.at = 0
@@ -579,6 +589,10 @@ extension AppStore {
         var send: [String: [String: Any]] = [:]
         var sentFrom: [String: Int64] = [:]   // `at` d'ici au moment de l'envoi
         var applied: [String] = []
+        // Données d'un autre compte (changement de compte) : celles du serveur
+        // telles quelles à la première rencontre, et rien n'est envoyé à sa place.
+        let fromOtherAccount = UserDefaults.standard.bool(forKey: Self.settingsFromOtherAccountKey)
+        UserDefaults.standard.removeObject(forKey: Self.settingsFromOtherAccountKey)
         for name in SettingsSync.sections {
             var s = prefsSync.saved.sections[name] ?? SettingsSync.Section()
             let mine = settingsSectionData(name, settings)
@@ -586,7 +600,8 @@ extension AppStore {
                 // Rien au serveur : ce qui a une date part. Une section jamais
                 // changée part aussi, sauf aux valeurs par défaut, avec la
                 // date 1 : la moindre modification faite ailleurs l'emportera.
-                if s.at > 0 || !settingsSectionIsDefault(name) {
+                // Pas celle d'un autre compte (s.at vaut 0 après le changement).
+                if s.at > 0 || (!settingsSectionIsDefault(name) && !fromOtherAccount) {
                     send[name] = ["at": NSNumber(value: max(s.at, 1)), "data": mine]
                     sentFrom[name] = s.at
                 }
@@ -597,7 +612,9 @@ extension AppStore {
             let next: Any
             if s.at == 0 {
                 // Jamais changée ici pour ce compte : ce qui existe d'abord.
-                next = mergedSettingsSection(name, mine, r.data, s, first: true)
+                // Après un changement de compte : la sienne, sans les listes
+                // de l'autre.
+                next = fromOtherAccount ? r.data : mergedSettingsSection(name, mine, r.data, s, first: true)
             } else if !here && there {
                 next = r.data
             } else if here && !there {

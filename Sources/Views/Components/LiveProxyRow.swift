@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// « Mon proxy » (Réglages → Lecteur, sous Ma source) : un proxy HTTP à soi
-/// pour le jeton et les playlists du direct (LiveProxy, source « proxy »).
-/// Gardé en quittant les champs ou avec « OK » du clavier ; « Tester le
-/// proxy » dit s'il marche, et le dernier résultat (direct ou test :
-/// injoignable, identifiants refusés…) s'affiche dessous.
+/// « Mon proxy » n (Réglages → Lecteur, sous Ma source) : un proxy HTTP à soi
+/// pour le jeton et les playlists du direct (LiveProxy, source « proxy »,
+/// « proxy2 »…). Gardé en quittant les champs ou avec « OK » du clavier ;
+/// « Tester le proxy » dit s'il marche, et le dernier résultat (direct ou
+/// test : injoignable, identifiants refusés…) s'affiche dessous. Le texte
+/// d'explication n'est que sous le premier.
 struct LiveProxyRow: View {
+    var slot = 1
     @EnvironmentObject private var store: AppStore
     @State private var address = ""
     @State private var user = ""
@@ -17,12 +19,17 @@ struct LiveProxyRow: View {
 
     private enum Field: Hashable { case address, user, password }
 
+    private var stored: String { store.liveProxies[slot - 1] }
+    private var storedUser: String { store.liveProxyUsers[slot - 1] }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(store.t("src_proxy")).font(.tCardTitle).foregroundColor(.tText)
-            Text(store.t("src_proxy_sub"))
-                .font(.tMeta).foregroundColor(.tMuted)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(store.liveSourceName(LiveProxy.id(slot))).font(.tCardTitle).foregroundColor(.tText)
+            if slot == 1 {
+                Text(store.t("src_proxy_sub"))
+                    .font(.tMeta).foregroundColor(.tMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             TextField("proxy.example.com:8080", text: $address)
                 .font(.tBody).foregroundColor(.tText)
                 .keyboardType(.URL)
@@ -36,7 +43,7 @@ struct LiveProxyRow: View {
                 .background(Color.tSurface)
                 .cornerRadius(TRadius.control)
             // Identifiants : seulement pour un proxy saisi ou réglé.
-            if !store.liveProxy.isEmpty || !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            if !stored.isEmpty || !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 TextField(store.t("src_proxy_user"), text: $user)
                     .font(.tBody).foregroundColor(.tText)
                     .autocorrectionDisabled()
@@ -58,7 +65,7 @@ struct LiveProxyRow: View {
                     .background(Color.tSurface)
                     .cornerRadius(TRadius.control)
             }
-            if !store.liveProxy.isEmpty {
+            if !stored.isEmpty {
                 Button { test() } label: {
                     HStack(spacing: 6) {
                         if testing { ProgressView().scaleEffect(0.7) }
@@ -72,17 +79,17 @@ struct LiveProxyRow: View {
             if refused {
                 Text(store.t("src_proxy_bad")).font(.tMeta).foregroundColor(.tDanger)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if let status, !store.liveProxy.isEmpty, !testing {
+            } else if let status, !stored.isEmpty, !testing {
                 Text(store.t(status.messageKey).replacingOccurrences(of: "{c}", with: status.code))
                     .font(.tMeta).foregroundColor(status == .ok ? .tSuccess : .tDanger)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .onAppear {
-            address = store.liveProxy
-            user = store.liveProxyUser
-            password = store.liveProxy.isEmpty ? "" : LiveProxy.password
-            status = LiveProxy.lastStatus
+            address = stored
+            user = storedUser
+            password = stored.isEmpty ? "" : LiveProxy.password(slot)
+            status = LiveProxy.lastStatus(slot)
         }
         // Gardé en quittant le dernier champ (pas en passant de l'un à l'autre).
         .onChange(of: focused) { field in
@@ -98,41 +105,99 @@ struct LiveProxyRow: View {
         // Adresse collée avec ses identifiants (« id:mdp@hôte:port »,
         // « hôte:port:id:mdp ») : chacun remis dans son champ.
         if let pasted = LiveProxy.credentialsSplit(raw) {
-            (raw, name, secret) = (pasted.address, pasted.user, pasted.password)
+            (raw, name) = (pasted.address, pasted.user)
             address = raw
             user = name
-            password = secret
+            // « id@hôte:port » ne contient pas de mot de passe : celui déjà
+            // saisi reste, au lieu d'être effacé.
+            if !pasted.password.isEmpty {
+                secret = pasted.password
+                password = secret
+            }
         }
         let wanted = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = wanted.isEmpty ? "" : (LiveProxy.normalized(wanted) ?? wanted)
         name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let stored = store.liveProxy.isEmpty ? "" : LiveProxy.password
-        guard normalized != store.liveProxy || name != store.liveProxyUser || secret != stored else {
+        let storedPassword = stored.isEmpty ? "" : LiveProxy.password(slot)
+        guard normalized != stored || name != storedUser || secret != storedPassword else {
             refused = false
             return
         }
-        refused = !store.setLiveProxy(wanted, user: name, password: secret)
+        refused = !store.setLiveProxy(wanted, user: name, password: secret, slot: slot)
         guard !refused else { return }
-        address = store.liveProxy
-        user = store.liveProxyUser
-        if store.liveProxy.isEmpty { password = "" }
+        address = stored
+        user = storedUser
+        if stored.isEmpty { password = "" }
         // Résultat d'un autre proxy (ou d'autres identifiants) : périmé.
         status = nil
-        logger.settingChanged("Mon proxy", value: store.liveProxy.isEmpty ? "aucun" : LiveProxy.logLabel)
+        logger.settingChanged("Mon proxy", value: stored.isEmpty ? "aucun" : LiveProxy.logLabel(slot))
     }
 
     /// « Tester le proxy » : ce qui est saisi d'abord gardé, puis une petite
     /// demande à Twitch par lui (LiveProxy.check).
     private func test() {
         apply()
-        guard !testing, !refused, !store.liveProxy.isEmpty else { return }
+        guard !testing, !refused, !stored.isEmpty else { return }
         focused = nil
         testing = true
         status = nil
         Task { @MainActor in
-            let result = await LiveProxy.check()
+            let result = await LiveProxy.check(slot)
             testing = false
             status = result
         }
+    }
+}
+
+/// « Ma source » n (Réglages → Lecteur) : un serveur luminous-ttv à soi,
+/// comme sur le site (source « custom », « custom2 »…). Gardée en quittant
+/// le champ ou avec « OK » ; une adresse refusée est dite, l'ancienne reste.
+/// Le texte d'explication n'est que sous la première.
+struct CustomSourceRow: View {
+    var slot = 1
+    @EnvironmentObject private var store: AppStore
+    @State private var draft = ""
+    @State private var refused = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(store.liveSourceName(customSourceID(slot))).font(.tCardTitle).foregroundColor(.tText)
+            if slot == 1 {
+                Text(store.t("src_custom_sub"))
+                    .font(.tMeta).foregroundColor(.tMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            TextField("https://…", text: $draft)
+                .font(.tBody).foregroundColor(.tText)
+                .keyboardType(.URL)
+                .textContentType(.URL)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.done)
+                .focused($focused)
+                .onSubmit { apply() }
+                .padding(.horizontal, TSpace.md)
+                .frame(minHeight: 44)
+                .background(Color.tSurface)
+                .cornerRadius(TRadius.control)
+            if refused {
+                Text(store.t("src_custom_bad")).font(.tMeta).foregroundColor(.tDanger)
+            }
+        }
+        .onAppear { draft = store.customSources[slot - 1] }
+        .onChange(of: focused) { isFocused in
+            if !isFocused { apply() }
+        }
+    }
+
+    /// Ma source saisie : enregistrée si l'adresse est valable (sinon on le
+    /// dit, et l'ancienne reste).
+    private func apply() {
+        refused = !store.setCustomSource(draft, slot: slot)
+        guard !refused else { return }
+        let saved = store.customSources[slot - 1]
+        draft = saved
+        logger.settingChanged("Ma source", value: saved.isEmpty ? "aucune" : saved)
     }
 }

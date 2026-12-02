@@ -61,7 +61,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
                 return
             }
             DispatchQueue.main.async {
-                NotificationCenter.default.post(name: .openLiveChannel, object: nil, userInfo: ["login": login])
+                LiveNotifier.requestLive(login)
             }
         } else if response.notification.request.content.userInfo["feedback"] != nil {
             // Réponse à un retour : « Mes signalements ».

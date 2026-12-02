@@ -129,12 +129,16 @@ struct VodDownloadPlan: Codable {
     var mapFileName: String? { map.map { "init." + ($0.pathExtension.isEmpty ? "mp4" : $0.pathExtension) } }
     var fileCount: Int { segments.count + (map == nil ? 0 : 1) }
 
-    static func fetch(_ playlist: URL) async -> String? {
+    static func fetch(_ playlist: URL) async -> String? { await fetchPlaylist(playlist).text }
+
+    /// Playlist lue ; `reached` faux : pas de réponse (hors ligne, délai),
+    /// à ne pas dire « playlist introuvable ».
+    static func fetchPlaylist(_ playlist: URL) async -> (text: String?, reached: Bool) {
         let req = URLRequest(url: playlist, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return (nil, false) }
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { return (nil, true) }
         let text = String(decoding: data, as: UTF8.self)
-        return text.hasPrefix("#EXTM3U") ? text : nil
+        return (text.hasPrefix("#EXTM3U") ? text : nil, true)
     }
 
     /// Segments qui recouvrent [start, end] (toute la VOD si end ≤ start).
@@ -307,6 +311,12 @@ final class VodDownloads: ObservableObject {
             // s'enregistrait plus du tout tant que celui-ci y restait.
             if let fps = ctx.variants[quality]?.fps, fps.isFinite { new.fps = fps }
             items.insert(new, at: 0)
+        } else if withChat, Self.hasChat(ctx.vodId) {
+            // Déjà là : « Garder le chat » de ce nouveau départ compte (il
+            // était ignoré). Le chat d'un élément fini part aussi.
+            update(id) { d in if d.withChat != true, d.chatCount == nil { d.withChat = true } }
+            save()
+            startChat(id)
         }
         resume(id)
     }
@@ -379,6 +389,8 @@ final class VodDownloads: ObservableObject {
         stopWork(id)
         present[id] = nil
         lost[id] = nil
+        chatProgress[id] = nil
+        chatAttempts[id] = nil
         try? FileManager.default.removeItem(at: Self.folder(id))
         items.removeAll { $0.id == id }
         save()
@@ -490,12 +502,17 @@ final class VodDownloads: ObservableObject {
         guard let current = item(id) else { return nil }
         try? FileManager.default.createDirectory(at: Self.folder(id), withIntermediateDirectories: true)
         if let saved = Self.loadPlan(id) { return saved }
-        logger.info("DOWNLOAD", "Téléchargement…", "\(current.title) · \(current.quality)")
-        guard let url = URL(string: current.playlist), let text = await VodDownloadPlan.fetch(url) else {
+        logger.info("DOWNLOAD", "Téléchargement…", "« \(current.title) » · \(current.quality)")
+        var got: (text: String?, reached: Bool) = (nil, true)
+        if let url = URL(string: current.playlist) { got = await VodDownloadPlan.fetchPlaylist(url) }
+        guard let url = URL(string: current.playlist), let text = got.text else {
             // Hors premier plan : l'élément reste « en cours » et repart au
             // retour (sceneActive) — l'échec était définitif (« playlist
-            // introuvable ») pour une simple mise en arrière-plan.
-            if !Task.isCancelled, foreground { fail(id, VodDownloadFailure.playlist) }
+            // introuvable ») pour une simple mise en arrière-plan. Sans
+            // réponse (hors ligne) : « connexion perdue », pas « introuvable ».
+            if !Task.isCancelled, foreground {
+                fail(id, got.reached ? VodDownloadFailure.playlist : VodDownloadFailure.network)
+            }
             return nil
         }
         var made = VodDownloadPlan.make(text, base: url, from: current.start, to: current.end)
@@ -740,7 +757,7 @@ final class VodDownloads: ObservableObject {
             $0.muted = muted
         }
         save()
-        logger.success("DOWNLOAD", "Téléchargement terminé", d.title)
+        logger.success("DOWNLOAD", "Téléchargement terminé", "« \(d.title) »")
         let lang = Lang(rawValue: UserDefaults.standard.string(forKey: "lang") ?? "en") ?? .en
         InAppNotices.shared.deliver(
             InAppNotice(kind: .download, title: translate("dl_done_notif", lang), body: d.title),
@@ -754,34 +771,66 @@ final class VodDownloads: ObservableObject {
         guard chats[id] == nil, let d = item(id), d.withChat == true, d.chatCount == nil,
               let plan = Self.loadPlan(id), let first = plan.segments.first, let last = plan.segments.last else { return }
         let from = first.start, to = last.start + last.duration
+        let resume = chatProgress[id]
         chats[id] = Task { [weak self] in
-            let count = await VodChatArchive.download(vodId: d.vodId, from: from, to: to, into: VodDownloads.folder(id))
+            let outcome = await VodChatArchive.download(vodId: d.vodId, from: from, to: to,
+                                                        into: VodDownloads.folder(id), resume: resume)
             guard let self, !Task.isCancelled else { return }
-            self.chats[id] = nil
-            guard let count else {
-                // Chat introuvable (VOD supprimée par la chaîne…) : trois essais
-                // espacés, puis le téléchargement s'en passe — il restait « chat
-                // en cours » à vie, et repartait du début à chaque retour.
-                let tries = (self.chatAttempts[id] ?? 0) + 1
-                self.chatAttempts[id] = tries
-                guard tries < 3 else {
-                    logger.warn("DOWNLOAD", "Chat du téléchargement indisponible", d.title)
-                    self.update(id) { $0.withChat = false }
-                    self.save()
-                    return
-                }
-                try? await Task.sleep(nanoseconds: 30_000_000_000)
-                if !Task.isCancelled { self.startChat(id) }
-                return
+            switch outcome {
+            case .done(let count):
+                self.chats[id] = nil
+                self.chatAttempts[id] = nil
+                self.chatProgress[id] = nil
+                self.update(id) { $0.chatCount = count }
+                self.save()
+            case .interrupted(let progress):
+                // Reprise à la position atteinte au prochain essai.
+                self.chatProgress[id] = progress
+                await self.retryChat(id, title: d.title, base: from)
+            case .failed:
+                await self.retryChat(id, title: d.title, base: from)
             }
-            self.chatAttempts[id] = nil
-            self.update(id) { $0.chatCount = count }
-            self.save()
         }
+    }
+
+    /// Chat pas encore venu : nouvel essai après 30 s, 60 s, 120 s, puis
+    /// 240 s, en reprenant là où la coupure l'a arrêté. Au bout de 5 essais,
+    /// ce qui a déjà été lu est gardé (chat partiel) ; sans rien, le
+    /// téléchargement s'en passe — il restait « chat en cours » à vie, et
+    /// repartait du début à chaque retour. La tâche reste dans `chats`
+    /// pendant l'attente : supprimer le téléchargement l'arrête.
+    private func retryChat(_ id: String, title: String, base: Double) async {
+        let tries = (chatAttempts[id] ?? 0) + 1
+        chatAttempts[id] = tries
+        guard tries < 5 else {
+            let partial = chatProgress[id]
+            chatAttempts[id] = nil
+            chatProgress[id] = nil
+            if let partial, !partial.comments.isEmpty,
+               let count = await VodChatArchive.write(partial.comments, base: base,
+                                                      channelLogin: partial.channelLogin, into: Self.folder(id)) {
+                guard !Task.isCancelled else { return }
+                logger.warn("DOWNLOAD", "Chat du téléchargement gardé en partie", "« \(title) » · \(count) messages")
+                update(id) { $0.chatCount = count }
+            } else {
+                guard !Task.isCancelled else { return }
+                logger.warn("DOWNLOAD", "Chat du téléchargement indisponible", "« \(title) »")
+                update(id) { $0.withChat = false }
+            }
+            chats[id] = nil
+            save()
+            return
+        }
+        try? await Task.sleep(nanoseconds: UInt64(30 << (tries - 1)) * 1_000_000_000)
+        guard !Task.isCancelled else { return }
+        chats[id] = nil
+        startChat(id)
     }
 
     /// Essais du chat de chaque téléchargement (session en cours).
     private var chatAttempts: [String: Int] = [:]
+    /// Chat lu avant une coupure : la reprise part de là (session en cours).
+    private var chatProgress: [String: VodChatArchive.Progress] = [:]
 
     // MARK: Export
     /// Un seul fichier (.ts, ou .mp4 pour les VODs en fMP4), pour Fichiers,
@@ -1058,12 +1107,16 @@ final class VodDownloader: NSObject, URLSessionDownloadDelegate {
         }
     }
 
-    private func start(_ job: Job, generation: Int) {
+    /// `delay` : nouvel essai après une erreur passagère, plus tard (iOS
+    /// lance la tâche à `earliestBeginDate`). Trois essais dans la même
+    /// rafale tombaient sur la même panne (429, 5xx).
+    private func start(_ job: Job, generation: Int, delay: TimeInterval = 0) {
         var request = URLRequest(url: job.url)
         // « Wi-Fi seulement » : iOS attend le Wi-Fi pour ce fichier.
         request.allowsCellularAccess = !VodDownloads.wifiOnly
         let task = session.downloadTask(with: request)
         task.taskDescription = Self.describe(job, generation: generation)
+        if delay > 0 { task.earliestBeginDate = Date().addingTimeInterval(delay) }
         task.resume()
     }
 
@@ -1163,9 +1216,11 @@ final class VodDownloader: NSObject, URLSessionDownloadDelegate {
             // Erreur passagère (429, 5xx) : trois nouveaux essais avant de
             // conclure (un original passait sinon aussitôt en version muette).
             if code == 429 || code >= 500, (retries[key] ?? 0) < 3, let url = task.originalRequest?.url {
-                retries[key] = (retries[key] ?? 0) + 1
+                let tries = (retries[key] ?? 0) + 1
+                retries[key] = tries
+                // 5 s, 20 s, puis 60 s plus tard.
                 start(Job(item: job.item, kind: job.kind, url: url, fallback: job.fallback, fileName: job.fileName),
-                      generation: generation)
+                      generation: generation, delay: [5, 20, 60][min(tries, 3) - 1])
                 return
             }
             retries[key] = nil

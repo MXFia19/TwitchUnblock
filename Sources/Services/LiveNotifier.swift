@@ -9,7 +9,18 @@ import UserNotifications
 // réveil, on relit les chaînes suivies en live et on notifie celles qui ne
 // l'étaient pas au réveil précédent. Rien ne passe par un serveur.
 enum LiveNotifier {
-    static let taskId = "com.mxfia19.TwitchUnblock.liveRefresh"
+    /// Identifiant de la tâche : celui que l'Info.plist de l'app installée
+    /// autorise. Un outil d'installation (SideStore…) peut réécrire cette
+    /// liste ; l'app demandait toujours l'identifiant d'origine, et iOS le
+    /// refusait (« Unrecognized Identifier », carte de ocx3, 26/11).
+    static let taskId: String = {
+        let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []
+        return permitted.first { $0.hasSuffix("liveRefresh") } ?? permitted.first
+            ?? "com.mxfia19.TwitchUnblock.liveRefresh"
+    }()
+    /// Dernière demande refusée parce que la tâche n'est pas autorisée pour
+    /// cette installation : un message clair dans les réglages, pas l'erreur brute.
+    static let notPermittedKey = "notif_submit_not_permitted"
     private static let knownKey = "notif_known_live"
     static let enabledKey = "notif_live_enabled"
     /// Dernier réveil en arrière-plan (date, réussite) : affiché dans les
@@ -29,9 +40,18 @@ enum LiveNotifier {
 
     /// À appeler au lancement, avant la fin de didFinishLaunching.
     static func register() {
-        BGTaskScheduler.shared.register(forTaskWithIdentifier: taskId, using: nil) { task in
+        let ok = BGTaskScheduler.shared.register(forTaskWithIdentifier: taskId, using: nil) { task in
             guard let task = task as? BGAppRefreshTask else { task.setTaskCompleted(success: false); return }
             handle(task)
+        }
+        // Refusée dès le lancement : la liste de l'app installée ne l'autorise
+        // pas (retirée par l'outil d'installation ?). Ce qu'elle contient,
+        // et l'identifiant de l'app, pour le prochain signalement.
+        if !ok {
+            let permitted = Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String] ?? []
+            logger.warn("NOTIF", "Tâche de fond refusée au lancement",
+                        "\(taskId) · autorisées : " + (permitted.isEmpty ? "aucune" : permitted.joined(separator: ", "))
+                        + " · app : \(Bundle.main.bundleIdentifier ?? "?")")
         }
         registerCategory()
     }
@@ -76,10 +96,14 @@ enum LiveNotifier {
         do {
             try BGTaskScheduler.shared.submit(req)
             UserDefaults.standard.removeObject(forKey: submitErrorKey)
+            UserDefaults.standard.removeObject(forKey: notPermittedKey)
         } catch {
             // Jusqu'ici avalé en silence : c'est ce qui cachait la panne.
+            let notPermitted = (error as? BGTaskScheduler.Error)?.code == .notPermitted
             UserDefaults.standard.set(String(describing: error), forKey: submitErrorKey)
-            logger.warn("NOTIF", "Réveil en arrière-plan refusé par iOS", String(describing: error))
+            UserDefaults.standard.set(notPermitted, forKey: notPermittedKey)
+            logger.warn("NOTIF", "Réveil en arrière-plan refusé par iOS",
+                        String(describing: error) + " · app : \(Bundle.main.bundleIdentifier ?? "?")")
         }
     }
 
@@ -149,10 +173,17 @@ enum LiveNotifier {
         var partial = false
         if let token = Keychain.loadToken("twitch_token"),
            let userId = ud.string(forKey: "twitch_user_id"), !userId.isEmpty {
-            guard let followed = try? await getFollowedStreamsPaged(token: token, userId: userId) else { return false }
-            streams = followed.streams
-            partial = !followed.complete
-            reached = true
+            if let followed = try? await getFollowedStreamsPaged(token: token, userId: userId) {
+                streams = followed.streams
+                partial = !followed.complete
+                reached = true
+            } else {
+                // Jeton expiré, Helix en panne : les suivis de l'appareil sont
+                // quand même relus (plus aucune notification sinon, tant que
+                // l'app n'était pas rouverte) ; liste partielle, rien n'est
+                // retiré des connus.
+                partial = true
+            }
         }
         let local = ud.stringArray(forKey: "local_follows") ?? []
         if !local.isEmpty {
@@ -248,9 +279,26 @@ enum LiveNotifier {
     }
 }
 
+extension LiveNotifier {
+    /// Direct demandé (notification touchée, lien) avant que l'écran principal
+    /// soit là pour l'entendre : app fermée, l'avis partait avant son premier
+    /// rendu et l'app s'ouvrait sur l'accueil. MainTabView le reprend à son
+    /// apparition, puis le vide.
+    static var pendingLiveLogin: String?
+
+    /// Ouvre le direct de `login` : retenu, puis annoncé (openLiveChannel).
+    static func requestLive(_ login: String) {
+        pendingLiveLogin = login
+        NotificationCenter.default.post(name: .openLiveChannel, object: nil, userInfo: ["login": login])
+    }
+}
+
 extension Notification.Name {
     /// Ouvrir le direct d'une chaîne (touche d'une notification).
     static let openLiveChannel = Notification.Name("OpenLiveChannel")
     /// Ouvrir « Mes signalements » (notification d'une réponse).
     static let openMyFeedback = Notification.Name("OpenMyFeedback")
+    /// Formulaire de signalement, sur le type en `object` (« bug », « idea ») :
+    /// boutons d'une annonce (AnnouncementBanner).
+    static let openFeedbackForm = Notification.Name("OpenFeedbackForm")
 }

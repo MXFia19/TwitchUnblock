@@ -15,6 +15,10 @@ import CoreImage.CIFilterBuiltins
 final class TVSession: ObservableObject {
     static let shared = TVSession()
 
+    /// Pages de chaîne ouvertes (TVChannelView), la dernière en dernier :
+    /// « Voir la chaîne » du lecteur en rouvrait une 2e copie par-dessus.
+    var shownChannelPages: [String] = []
+
     @Published private(set) var token: String?
     @Published private(set) var user: TwitchUser?
     @Published var lang: Lang {
@@ -401,10 +405,13 @@ enum TVProgress {
             all[id] = seconds
             watched[id] = Date().timeIntervalSince1970
         }
-        // tvOS limite le stockage local : 200 VODs suffisent.
-        if all.count > 200, let any = all.keys.first(where: { $0 != id }) {
-            all.removeValue(forKey: any)
-            watched.removeValue(forKey: any)
+        // tvOS limite le stockage local : 200 VODs suffisent. La plus
+        // anciennement regardée part (avant : une au hasard, parfois récente).
+        if all.count > 200,
+           let oldest = all.keys.filter({ $0 != id })
+               .min(by: { (watched[$0] as? Double ?? 0) < (watched[$1] as? Double ?? 0) }) {
+            all.removeValue(forKey: oldest)
+            watched.removeValue(forKey: oldest)
         }
         UserDefaults.standard.set(all, forKey: key)
         UserDefaults.standard.set(watched.filter { all[$0.key] != nil }, forKey: watchedKey)

@@ -198,7 +198,8 @@ jobs:
           SOURCE: ${{ steps.vars.outputs.source }}
           CHANNEL: ${{ steps.vars.outputs.channel }}
         run: |
-          DATE=$(date -u +%Y-%m-%d) IPA_SIZE=$(stat -f%z TwitchUnblockTV.ipa) python3 - <<'PY'
+          # Date et heure UTC : sans l'heure, SideStore comptait depuis minuit (« il y a 20 heures » le soir).
+          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ) IPA_SIZE=$(stat -f%z TwitchUnblockTV.ipa) python3 - <<'PY'
           import json, os, subprocess
           src = os.environ['SOURCE']
           stable = os.environ['CHANNEL'] == 'stable'

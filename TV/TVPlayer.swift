@@ -20,7 +20,14 @@ struct TVPlayerScreen: View {
     @EnvironmentObject private var session: TVSession
     @Environment(\.dismiss) private var dismiss
     @StateObject private var model = TVPlayerModel()
-    @StateObject private var chat = TVChatModel()
+    /// Chat tenu sans être observé par l'écran : chaque message redessinait
+    /// le lecteur entier et reconstruisait les menus de la barre. Le chat posé
+    /// sur l'image (TVChatOverlay) l'observe lui-même.
+    @StateObject private var chatHolder = TVChatHolder()
+    private var chat: TVChatModel { chatHolder.model }
+    /// Battement d'une seconde (chat des VODs), créé une fois et pas à chaque
+    /// rendu de l'écran.
+    private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ZStack {
@@ -67,7 +74,7 @@ struct TVPlayerScreen: View {
         }
         // VOD : le chat suit la lecture (commentaires rejoués à leur instant) ;
         // clip : celui de sa VOD, décalé de l'instant du clip (comme l'iPhone).
-        .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { _ in
+        .onReceive(tick) { _ in
             guard let time = model.player?.currentTime().seconds else { return }
             switch item {
             case .live: break
@@ -75,6 +82,8 @@ struct TVPlayerScreen: View {
             case .clip: if model.clipVodId != nil { chat.update(offset: model.clipOffset + time) }
             }
         }
+        // Réseau revenu après une coupure : une lecture restée en échec repart.
+        .onReceive(NotificationCenter.default.publisher(for: .tuNetworkRestored)) { _ in model.networkRestored() }
         .onDisappear {
             model.stop()
             chat.stop()
@@ -129,6 +138,13 @@ final class TVPlayerModel: ObservableObject {
     /// Siri, FaceTime… : la lecture mise en pause par tvOS repart à la fin
     /// (PlaybackInterruptions) — VOD à l'endroit, direct relu au bord.
     private var interruptions: PlaybackInterruptions?
+    /// Session de la lecture : relance d'un élément en échec (liens redemandés).
+    private weak var session: TVSession?
+    /// Élément arrêté par une erreur du lecteur (direct, VOD) : relancé une
+    /// fois tout seul, puis au retour du réseau (playbackFailed).
+    private var itemFailed = false
+    private var lastAutoRetry: Date?
+    private var retryTask: Task<Void, Never>?
 
     /// Avis passager par-dessus la lecture (source qui ne répond pas…).
     @Published private(set) var notice: String?
@@ -147,7 +163,7 @@ final class TVPlayerModel: ObservableObject {
         channelDelay = d
         guard d > 0, !title.isEmpty, !Self.delayTold.contains(title) else { return }
         Self.delayTold.insert(title)
-        logger.info("TV/LECTEUR", "Délai ajouté par la chaîne : \(d) s", title)
+        logger.info("TV/LECTEUR", "Délai ajouté par la chaîne : \(d) s", "« \(title) »")
         flash(tr("channel_delay_body").replacingOccurrences(of: "{s}", with: "\(d)"), seconds: 10)
     }
 
@@ -166,8 +182,8 @@ final class TVPlayerModel: ObservableObject {
     func load(_ item: TVPlayback, session: TVSession) async -> Bool {
         current = item
         error = nil
-        channelDelay = 0
         tr = { [weak session] key in session?.t(key) ?? key }
+        self.session = session
         silenceTask?.cancel()
         silenceTask = nil
         clipVodId = nil
@@ -251,6 +267,10 @@ final class TVPlayerModel: ObservableObject {
         }
         // Qualité préférée, sinon la plus proche en dessous (même règle que l'iPhone).
         quality = preferredQualityKey(Array(links.keys), pref: session.qualityPref, variants: variants)
+        // Remesuré pour la nouvelle source, une fois celle-ci chargée : remis
+        // à 0 au début, un changement de source raté l'effaçait alors que la
+        // lecture continuait sur l'ancienne.
+        channelDelay = 0
         start(at: isLive ? 0 : TVProgress.position(vodId))
         return true
     }
@@ -266,7 +286,7 @@ final class TVPlayerModel: ObservableObject {
             guard let model = self else { return }
             if item.status == .failed {
                 let reason = item.error?.localizedDescription ?? "?"
-                Task { @MainActor in model.retryWithoutOriginals(url, reason: reason) }
+                Task { @MainActor in model.playbackFailed(url, reason: reason) }
                 return
             }
             guard item.status == .readyToPlay, seconds > 5 else { return }
@@ -281,7 +301,7 @@ final class TVPlayerModel: ObservableObject {
         failObs = NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime,
                                                          object: item, queue: .main) { [weak self] note in
             let reason = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)?.localizedDescription ?? "?"
-            Task { @MainActor in self?.retryWithoutOriginals(url, reason: reason) }
+            Task { @MainActor in self?.playbackFailed(url, reason: reason) }
         }
         let p = player ?? AVPlayer()
         p.replaceCurrentItem(with: item)
@@ -351,6 +371,9 @@ final class TVPlayerModel: ObservableObject {
     func stop() {
         // Lecteur fermé : une fin d'interruption ne doit plus le relancer.
         interruptions = nil
+        retryTask?.cancel()
+        retryTask = nil
+        itemFailed = false
         silenceTask?.cancel()
         silenceTask = nil
         adBreaks.detach()
@@ -384,6 +407,54 @@ final class TVPlayerModel: ObservableObject {
         links = VodUnmuteLoader.wrapMuted(links)
         logger.warn("TV/LECTEUR", "VOD interrompue", "\(reason) · relance, passages coupés réécrits")
         start(at: at.isFinite ? at : 0)
+    }
+
+    /// Élément arrêté par une erreur du lecteur. VOD `tuunmute://` : relancée
+    /// sans les originaux (retryWithoutOriginals). Direct, VOD ou clip
+    /// normaux (relais coupé le temps d'une mise à jour, Wi-Fi perdu) :
+    /// relancés une fois 2 s plus tard, liens redemandés, avec un avis ; un
+    /// nouvel échec dans la minute affiche l'erreur. Avant : image figée,
+    /// sans avis ni relance, il fallait fermer et rouvrir.
+    private func playbackFailed(_ url: URL, reason: String) {
+        guard links[quality] == url.absoluteString, player != nil else { return }
+        if url.scheme == VodUnmuteLoader.scheme {
+            retryWithoutOriginals(url, reason: reason)
+            return
+        }
+        itemFailed = true
+        guard retryTask == nil else { return }
+        if let last = lastAutoRetry, Date().timeIntervalSince(last) < 60 {
+            logger.error("TV/LECTEUR", "Lecture arrêtée", "\(reason) · déjà relancée il y a moins d'une minute")
+            flash(tr(isLive ? "tv_error_live" : "tv_error_vod"), seconds: 12)
+            return
+        }
+        lastAutoRetry = Date()
+        logger.warn("TV/LECTEUR", "Lecture arrêtée", "\(reason) · relance dans 2 s")
+        flash(tr("tv_retrying"))
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard let self, !Task.isCancelled else { return }
+            self.retryTask = nil
+            await self.relaunch()
+        }
+    }
+
+    /// Réseau revenu (NetworkStatus) : un élément resté en échec repart.
+    func networkRestored() {
+        guard itemFailed, retryTask == nil, player != nil else { return }
+        logger.info("TV/LECTEUR", "Réseau revenu : relance de la lecture", nil)
+        Task { await self.relaunch() }
+    }
+
+    /// Liens redemandés et lecture relancée (VOD : à la position du moment).
+    private func relaunch() async {
+        guard let current, let session, let p = player else { return }
+        if let id = vodId {
+            let at = p.currentTime().seconds
+            let duration = p.currentItem?.duration.seconds ?? 0
+            if at.isFinite, at > 0 { TVProgress.save(id, at: at, duration: duration.isFinite ? duration : 0) }
+        }
+        if await load(current, session: session) { itemFailed = false }
     }
 
     /// Titre et sous-titre du panneau d'infos de tvOS.
@@ -609,4 +680,11 @@ struct TVAdBreakBanner: View {
             .accessibilityElement(children: .combine)
         }
     }
+}
+
+/// Porte le modèle du chat sans que l'écran du lecteur l'observe : rien de
+/// publié ici, donc pas de nouveau rendu de l'écran à chaque message.
+@MainActor
+final class TVChatHolder: ObservableObject {
+    let model = TVChatModel()
 }

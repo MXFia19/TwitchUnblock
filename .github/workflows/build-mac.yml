@@ -1,0 +1,108 @@
+name: Build Mac (test)
+
+# Version Mac de l'app iPhone (Mac Catalyst), à l'essai (question de joey,
+# to-do Discord). Construite à part : un échec ici ne bloque ni l'iPhone ni
+# l'Apple TV. Pas de compte développeur Apple : l'app est seulement signée
+# « ad hoc » (sans certificat), donc macOS la bloque au premier lancement
+# tant qu'on ne l'autorise pas (les étapes sont dans les notes de la version).
+# Lancée à la main (onglet Actions, ou `gh workflow run build-mac.yml`), et
+# quand project.yml ou ce fichier changent sur la branche de test.
+on:
+  push:
+    branches:
+      - test-17d298
+    paths:
+      - 'project.yml'
+      - '.github/workflows/build-mac.yml'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build-mac:
+    name: Build Mac Catalyst app
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Version
+        id: vars
+        run: echo "version=$(tr -d '[:space:]' < VERSION).${{ github.run_number }}" >> $GITHUB_OUTPUT
+
+      - name: Generate Xcode Project
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+
+      - name: Info.plist for the Mac
+        run: |
+          # Comme le build iPhone : pas d'écran de lancement en storyboard.
+          # Pas de jeton de comptage (TUPingKey) : les pings du Mac se
+          # mélangeraient à ceux de l'iPhone dans /stats.
+          plutil -remove UILaunchStoryboardName Info.plist || true
+          plutil -replace UILaunchScreen -xml "<dict/>" Info.plist
+          plutil -replace CFBundleShortVersionString -string "${{ steps.vars.outputs.version }}" Info.plist
+          plutil -replace CFBundleVersion -string "${{ github.run_number }}" Info.plist
+
+      - name: Build Mac app (Mac Catalyst, unsigned)
+        run: |
+          mkdir -p build
+          set +e
+          xcodebuild -project TwitchUnblock.xcodeproj \
+            -scheme TwitchUnblock \
+            -configuration Release \
+            -derivedDataPath build/DD \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -skipPackagePluginValidation \
+            clean build \
+            MARKETING_VERSION="${{ steps.vars.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS="" CODE_SIGNING_ALLOWED=NO \
+            > build/xcodebuild.log 2>&1
+          STATUS=$?
+          set -e
+          grep -E "error:" build/xcodebuild.log | sort -u | head -80 || true
+          tail -n 5 build/xcodebuild.log
+          exit $STATUS
+
+      - name: Sign ad hoc and zip
+        run: |
+          APP=build/DD/Build/Products/Release-maccatalyst/TwitchUnblock.app
+          test -d "$APP"
+          # Sur un Mac Apple Silicon, tout code doit être signé, au moins
+          # « ad hoc » : sans ça, macOS dit que l'app est endommagée.
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP" && echo "Signature ad hoc OK"
+          lipo -info "$APP/Contents/MacOS/TwitchUnblock" || true
+          ditto -c -k --sequesterRsrc --keepParent "$APP" TwitchUnblock-Mac.zip
+          ls -la TwitchUnblock-Mac.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TwitchUnblock-Mac
+          path: TwitchUnblock-Mac.zip
+
+      - name: Publish test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="mac-test-${{ github.run_number }}"
+          cat > notes.md <<EOF
+          Experimental Mac version of the iPhone app (Mac Catalyst), version ${{ steps.vars.outputs.version }}, commit ${GITHUB_SHA::7}.
+
+          It isn't signed by Apple (I don't have a developer account), so macOS blocks it the first time:
+          1. Unzip TwitchUnblock-Mac.zip and move TwitchUnblock.app to Applications.
+          2. Right-click the app → Open → Open. On recent macOS: System Settings → Privacy & Security → Open Anyway.
+          3. If macOS says the app is damaged, open Terminal and run: \`xattr -cr /Applications/TwitchUnblock.app\`
+
+          macOS 13 or later. It's a test: tell me what works and what doesn't.
+          EOF
+          gh release create "$TAG" TwitchUnblock-Mac.zip \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "TwitchUnblock Mac (test ${{ github.run_number }})" \
+            --notes-file notes.md

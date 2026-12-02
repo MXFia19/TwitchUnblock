@@ -91,6 +91,12 @@ iPhone apps.
   brings you back to the edge. Double-tapping works with the controls shown
   too. With **Show latency** on (Settings → Player), tapping the delay brings
   you back to live as well, without reloading the stream.
+* ⏩ **Press and hold for 2×** — hold a finger on the picture (app's player)
+  and the video plays at 2× until you lift it, then goes back to its speed;
+  your chosen VOD speed doesn't change. Works on VODs, clips and a live you
+  rewound (it catches up at 2×, up to the edge). A “2× ▶▶” badge shows at the
+  top while you hold; a finger that moves (swipe down, volume) doesn't
+  trigger it.
 * 📺 **Picture-in-Picture** — keep watching while you use other apps, or the
   rest of the app with the player reduced. Closing the player, opening another
   video or switching to chat only ends it, along with its chat connection and
@@ -120,6 +126,10 @@ iPhone apps.
   bring the player back full size. It's the same picture and sound as the
   full player, nothing more to load. With the app's player only (not the
   native one), and not while loading, in audio only or in PiP.
+  Settings → Features in testing → **Show live player bar** (on by default,
+  kept in the backup; contributed by dwojc6): off, the bar stays hidden while
+  a shrunk *live* plays — the sound goes on, and tapping the same channel (or
+  the PiP window) brings the player back.
 * 🪟 **PiP when leaving the player** — optional, off by default (Settings → Player): swiping a live or VOD down, or the back arrow, opens it in Picture-in-Picture instead of the mini player while it plays (app's player; Apple's player keeps the mini player).
 * 🔒 **Lock Screen and Dynamic Island** — the live or VOD you're watching
   (channel, title, playback) as a Live Activity; turn it off in Settings →
@@ -194,6 +204,22 @@ iPhone apps.
   is read from the playlist, so “720p” also finds a channel whose Source is
   720p60. Picking a quality in the player replaces the preference (as on the
   website); backups carry it under the website's name (`qualityPref`).
+* 💎 **VODs in 1440p and above, without an account**: Twitch keeps a VOD's
+  original quality (its `chunked` folder: 1440p, sometimes 4K, often HEVC,
+  from Enhanced Broadcasting), but the playback token without an account
+  stops at 1080p (`maximum_resolution` FULL_HD, `QUAD_HD:
+  AUTHZ_NOT_LOGGED_IN`; checked on 2026-11-30 on 65 channels streaming in
+  1440p). Twitch's list then has no Source, and a channel streaming 1440p
+  without a 1080p rendition only reaches 720p. The folder can still be read on
+  Twitch's CDN under the same playlist name as the other qualities
+  (`index-dvr.m3u8` or `index-muted-….m3u8`, so with the same muted parts):
+  the app adds it as “1440p (Source)” (`cdnOriginal` in `TwitchAPI.swift`),
+  with its height and codec read from its init segment (`mp4VideoEntry`; an
+  H.264 original in TS stays a plain “Source”). An HEVC or AV1 original that
+  the device doesn't decode in hardware (same check as Higher qualities:
+  older Apple TVs, AV1 before the A17 Pro) is left out, on the CDN fallback
+  and through the TwitchUnblock server too. Same as the website and the
+  Android app.
 * ⏱ **Delay added by the channel** — some streamers delay their stream on
   purpose (against stream sniping). Twitch only publishes each segment after
   that delay, so the playlist's newest segment is as old as the delay (less
@@ -244,6 +270,12 @@ iPhone apps.
   password stays in the device's keychain and never goes in the backup.
   Over AirPlay, the receiver reads the playlists itself, without the proxy.
   Its ad breaks are sent to /stats as « proxy ».
+  **Up to five of each**: *Add a source* and *Add a proxy* open “My source 2”
+  to “My source 5” and “My proxy 2” to “My proxy 5” (sources `custom2`…,
+  `proxy2`…), each with its own place in the order, its own credentials and
+  its own test result; they're counted in /stats under « custom » and
+  « proxy ». In the backup: `customSources` and `customProxies` (address and
+  username; the passwords stay in the keychain), next to the first ones.
   Channels that stream with multiple encodes (Enhanced Broadcasting) keep each
   quality's own name on every source. No source escapes the channel's own ad
   breaks: Twitch stitches them into the stream itself. When Twitch's own API
@@ -344,6 +376,14 @@ iPhone apps.
   ad-free source. Waiting through a break is not counted as a stall, so it no
   longer lowers the quality or pushes the live further from the edge.
   Contributed by [ihavenoface](https://github.com/ihavenoface) (PR #11, #12).
+* 🎚️ **A VOD quality the CDN refuses is skipped** — when Twitch's CDN refuses a
+  quality of a VOD (HTTP 403/404, “You do not have permission…”), the player
+  no longer stops on “Retry”: it sets that quality aside for this VOD and plays
+  another one — the quality from before an automatic drop first, then the
+  closest one below, then above. Automatic drops after repeated stalls never
+  pick a refused quality again. Bug reports also carry the ad breaks seen
+  (“Ad break on screen”), so a picture frozen on Twitch's purple ad slate can
+  be told apart from a player bug.
 * ⏪ **Rewind a live stream (DVR)** — when the channel archives its broadcasts,
   the progress bar covers the *whole* stream, not just the rewindable window.
   Scrub past that window and the recording takes over at that exact moment.
@@ -431,7 +471,9 @@ iPhone apps.
   you swipe it away). Parts muted for copyrighted music keep their original sound when
   Twitch still has it (a day or two after the stream; on VODs in the MP4
   format, whenever Twitch serves them with their sound). The chat can be kept
-  too and is replayed offline, emotes included. Export a download as a single
+  too and is replayed offline, emotes included; a network cut while it's being
+  saved resumes where it stopped (new tries after 30 s, 1, 2 and 4 min), and
+  if the rest never comes, what was read is kept. Export a download as a single
   file (Files, AirDrop, VLC). Before it starts, the sheet shows the estimated
   size (the quality's bitrate × the length) and the free space, and refuses
   with a clear message when there isn't enough room. **Download on Wi-Fi
@@ -449,10 +491,11 @@ iPhone apps.
   end. Its progress is saved and synced, and it joins your VOD history.
   Side by side in landscape, stacked in portrait; the ⇄ button on a tile
   swaps its place with another video (with three, the first one is the big
-  one). On iPad (or a large iPhone
-  in landscape), the chat of the video you hear shows on the right (the
-  replayed chat for a VOD) — a button in the mosaic and Settings → Player
-  turn it on or off. Each tile plays 1080p alone, 720p with two, 480p
+  one). The chat of the video you hear shows next to the mosaic (the
+  replayed chat for a VOD), or below it on an iPhone in portrait; with two
+  videos or more, tabs with their names at the top of the chat show another
+  video's chat without changing the sound, and tapping a tile brings the chat
+  back to it. A button in the mosaic and Settings → Player turn it on or off. Each tile plays 1080p alone, 720p with two, 480p
   beyond — or your preferred quality when it is lower.
 * 🔊 **Several sounds in multi-live** — tapping a tile still makes it the
   only one you hear; tap the speaker on other tiles to hear them too, and
@@ -479,7 +522,10 @@ iPhone apps.
   when the chat follows the live but its last message is no longer on screen
   (SwiftUI's lazy list measuring wrong in a narrow column: the chat looked
   empty until you rotated the phone), the list is rebuilt like a rotation
-  would.
+  would. A rebuild that doesn't bring the last message back is only tried
+  again after 30 s, then 2 minutes, then not until you scroll or the chat
+  changes size: in 1.7.2 it could repeat every 5 seconds without end, which
+  made the chat jump and could end up freezing the app.
 * 🚫 **Banned from a chat? Still readable** — when Twitch refuses your account
   in a channel's chat (banned), the chat keeps going read-only without your
   account, with a banner in place of the message box and a **Retry with my
@@ -556,6 +602,13 @@ iPhone apps.
   channel; **Mention** (adds `@name` to your message), **Hide** (as in the chat
   settings) and **Channel** (opens their page); then their recent messages in
   this chat, with the reply thread below. Reply and copy too.
+* 💬 **Conversation history** — tapping the "↩ @someone: …" line above a reply
+  opens the whole conversation instead of scrolling back to the original
+  message: the original message, then every reply of that thread still in
+  memory, oldest first, centered on the reply you tapped. If the original
+  message has already left the chat, its line is rebuilt from what Twitch
+  sends with each reply (author and text). Tap a message there to open its
+  card (reply, the person).
 * 📌 **Pinned messages** — compact banner with badges, emotes, who pinned it and
   a countdown; collapse it to a chip. Shown in landscape too, along with polls,
   predictions and raids; there, **Hide** under them folds them all into one
@@ -611,8 +664,14 @@ iPhone apps.
   every minute; when an ad blocker or a filtering DNS cuts that address off,
   the minute goes through the TwitchUnblock server instead (your own Worker
   first, if set), so it still counts. After two failures in a row the server
-  is used first, and the direct route is tried again every 15 minutes. The
-  log keeps the exact error once per session instead of a line every minute.
+  is used first, and the direct route is tried again every 15 minutes. When
+  the device itself refuses the address — iOS 27.0 answers "bad URL" for
+  Twitch's perfectly valid `https://spade.twitch.tv/track`, a filtering DNS
+  says the host doesn't exist — the server is used right away and the direct
+  route only tried again after 6 hours. A minute that went through the
+  server is only an information line in the log (nothing was lost); an error
+  is logged, once per session, only when a minute couldn't go at all, or
+  when Twitch refused it.
 * ⏱ **Chat synced with the video** (Settings → Chat, on by default) — live
   messages arrive almost instantly while the picture is seconds behind, so
   each one waits until the video catches up: your delay behind live as the
@@ -653,11 +712,13 @@ iPhone apps.
   across the picture), from 20 %; the width is remembered. On the side
   away from the Dynamic Island (or notch), the chat also uses the screen's
   safe margin instead of leaving it empty, so the picture gets bigger.
-* 🪟 **Three landscape layouts** — a column on the right, translucent over the
-  picture, or folded away. Over the picture, the chat goes left or right, full
-  height or in a corner (top or bottom half), like on Apple TV (Settings →
-  Chat → Chat on the video). The player's buttons shift with the chat's width
-  and side so nothing is ever covered.
+* 🪟 **Three landscape layouts** — a column beside the picture, translucent over
+  the picture, or folded away. Left or right (Settings → Chat → Chat position
+  in landscape) applies to both: the column then sits on that side and the
+  video makes room for it, like "beside the picture" on the website. Over the
+  picture, the chat can also go in a corner (top or bottom half), like on
+  Apple TV. The player's buttons shift with the chat's width and side so
+  nothing is ever covered.
 * 🧲 **Drag the chat around** — over the picture, grab the small handle at the
   top of the chat and drag it away from the facecam: when you let go, it snaps
   to the nearest of its six places (the four corners, or the middle of the
@@ -687,7 +748,10 @@ iPhone apps.
   channel or its category; tap the video for the full player (sound, chat), or
   the name or picture for the channel's page. Previews stop as soon as a player
   or multi-live opens, and come back when it closes. Settings → General →
-  **Customize the app** hides it.
+  **Customize the app** hides it. Settings → Player → **Autoplay in
+  Discover** (on by default, kept in the backup; also in the Android app):
+  off, a page only shows its picture, with ▶︎ to start its preview on demand
+  (it stops when you swipe to another page); a tap still opens the live.
 * 🏠 **Home** — your followed channels that are live (up to 300 at once), top
   streams (France or worldwide; without an account, **Load more** adds 30 at a
   time).
@@ -697,6 +761,9 @@ iPhone apps.
   Settings → General → Customize the app.
 * ✋ **Continue watching menu** — long-press a video there: **Resume**, or
   **Remove from the list** (its resume point is forgotten; it stays in My VODs).
+  When you're logged in, it's forgotten on your account too: your other
+  devices and the website no longer bring the old position back. Otherwise
+  the account always keeps the furthest position of each VOD.
 * 📜 **Long lists without an account** — a channel's VODs and clips, the
   categories and the live channels in a category keep loading past the first
   100 without logging in (the next pages are asked the way Twitch's Android
@@ -853,6 +920,13 @@ iPhone apps.
   **bell** on a channel's page and next to **Follow** above the chat turns that
   channel's notifications on or off (shown when live notifications are on and
   you follow the channel).
+  The background check asks iOS with the identifier the installed app's
+  Info.plist allows, not a fixed one: an install tool that rewrites that list
+  no longer gets it refused ("Unrecognized Identifier"). When iOS still won't
+  allow it for this installation (it happens with some install tools, like
+  SideStore), Settings says so plainly — live notifications can't arrive
+  while the app is closed — instead of showing the raw error, which stays in
+  the log with the app's identifier and the allowed list.
 
 ### Look & feel
 
@@ -966,6 +1040,11 @@ iPhone apps.
   to open **My reports**. A report that's done or declined, with the developer
   having the last word, is no longer checked (opening it still looks once);
   answering it brings it back.
+* 📣 **Developer announcements** — a card at the top of Home (published from
+  /stats or Discord, same as on the website and Android), with reactions.
+  It can carry **Report a bug** and **Suggest an idea** buttons, which open
+  the report form on that kind; ready-made templates ask for bug reports and
+  ideas (after an update, for instance).
 * 👥 **Switch account** — sign in with another Twitch account from Settings.
   After logging out, the next sign-in asks which account to use instead of
   quietly reusing the previous one.
@@ -1013,6 +1092,15 @@ iPhone apps.
   (Files, AirDrop, Mail…): shared or exported, they're in English whatever
   the app's language, like the recent errors attached to a bug report.
   Categories (PLAYER, NETWORK…), settings changes and details built on the fly are translated too; only iOS's own error messages stay in iOS's language.
+  The log also tells a freeze from a crash: while the app is in the
+  foreground, a separate thread checks every half second that the main
+  thread still answers. Blocked for 3 seconds or more, it writes "Main thread
+  blocked" with how long once it's free again; closed while still frozen,
+  the next launch says "The app was stopped while frozen" instead of "probable
+  crash". A playback error shows iOS's error domain and code next to its
+  message ("Cannot Complete Action" alone didn't say which error it was),
+  and a restart of iOS's media services is logged, with the audio session set
+  up again so the next playback isn't silent.
 
 ---
 
@@ -1048,6 +1136,10 @@ unsigned `tv-test-N` pre-release:
   hidden and its place are remembered for the channel being watched (a
   streamer who already shows their chat on screen doesn’t need ours), and
   Account sets the defaults.
+* A live, VOD or clip stopped by a player error (relay restarting, Wi-Fi lost)
+  starts again on its own 2 s later, links asked again, with a notice; a
+  second error within the minute shows the error instead, and a playback left
+  stopped starts again when the network comes back.
 * **View channel** in the player's bar opens the channel's page, with its
   videos, clips and collections (if it has any); a video started there plays
   on top of it, and Menu goes back.
@@ -1122,6 +1214,26 @@ https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps-tv-stable.js
 ```
 
 Its GitHub releases can't be used for that: they also hold the iPhone IPAs.
+
+---
+
+## 💻 Mac (experimental)
+
+A Mac version of the iPhone app, built with **Mac Catalyst** (macOS 13 or
+later). It's a first try: some iPhone features may be missing or behave
+differently (no Live Activities, for instance).
+
+- It's built separately (`build-mac.yml`), by hand from the Actions tab or when
+  `project.yml` changes on the test branch. A failure there blocks neither the
+  iPhone nor the Apple TV builds.
+- Each build is a pre-release `mac-test-N` with `TwitchUnblock-Mac.zip`.
+- There's no Apple developer account behind it, so the app is only signed
+  "ad hoc" and macOS blocks it the first time:
+  1. unzip it and move `TwitchUnblock.app` to Applications;
+  2. right-click the app → **Open** → **Open** (on recent macOS: System
+     Settings → Privacy & Security → **Open Anyway**);
+  3. if macOS says the app is damaged, run in Terminal:
+     `xattr -cr /Applications/TwitchUnblock.app`.
 
 ---
 
@@ -1207,6 +1319,69 @@ leaves that Worker until the given time instead of 10 minutes, and sends the
 minutes through the fallback. Past 95%, the main Worker answers playback like
 Cloudflare's daily limit (`1027`), and the app already moves to the fallback
 until midnight UTC.
+
+### TestFlight
+
+Stable releases can also go to TestFlight, built and sent by GitHub Actions
+([`testflight.yml`](.github/workflows/testflight.yml)) without a Mac. It is
+ready, but sends nothing until the Apple developer account is set up (below).
+
+**When.** After every successful `master` build (`build.yml`): same commit, same
+version and same build number as the AltStore/SideStore IPA, read from
+`apps.json`. It can also be run by hand (Actions → TestFlight → Run workflow)
+to send the latest version again. On the test branch, a change to the workflow
+or to [`tools/testflight/`](tools/testflight) runs the same build unsigned
+(dry run), with the same checks, and sends nothing.
+
+**What differs from the IPA.**
+
+- **Its own app.** Bundle ID `com.mxfia19.TwitchUnblock.tf` (Live Activities:
+  `.tf.Widgets`), so it installs next to a sideloaded copy. Its name comes from
+  `displayName` in [`config.json`](tools/testflight/config.json), without
+  “Twitch”.
+- **Updates through TestFlight.** The channel is `testflight` (`TUChannel`):
+  no update check, no “Check for updates” button, and no
+  Feather/SideStore/AltStore URL schemes. The changelog still reads
+  `apps.json`, where the build numbers are the same.
+- **Opaque icon.** App Store Connect refuses icons with an alpha channel, so
+  `assets/icon.png` is placed on black ([`flatten_icon.swift`](tools/testflight/flatten_icon.swift)).
+  iOS already shows it on black, so it looks the same.
+- **Alternate icons from the asset catalog** (`AppIcon-Purple`…), which Xcode
+  declares itself. The IPA adds them as loose files instead, because Feather
+  refuses the catalog ones.
+
+The privacy manifest ([`Sources/PrivacyInfo.xcprivacy`](Sources/PrivacyInfo.xcprivacy))
+and `ITSAppUsesNonExemptEncryption = NO` (HTTPS only, so no export compliance
+question) are in every build.
+
+**Setting it up (once, on a PC).**
+
+1. Join the Apple Developer Program.
+2. Create a key in App Store Connect: Users and Access → Integrations →
+   App Store Connect API → Team Keys → *Admin* role. Download the
+   `AuthKey_XXXXXXXXXX.p8` file (Apple gives it only once) and note the Issuer ID.
+3. Run the setup script, with the GitHub CLI logged in:
+   ```bash
+   node tools/testflight/asc.mjs setup --key AuthKey_XXXXXXXXXX.p8 --issuer <Issuer ID>
+   ```
+   It checks the key and registers both bundle IDs. It creates the
+   distribution certificate with a private key made on the PC, never sent to
+   Apple and kept in `~/.twitchunblock/testflight/`. It then creates the
+   App Store profiles and sets the repository secrets (`ASC_KEY_ID`,
+   `ASC_ISSUER_ID`, `ASC_KEY_P8`, `TF_DIST_KEY`) without printing them. It
+   also says whether the app exists yet. Running it again reuses what is
+   already there.
+4. Create the app in App Store Connect (Apps → + → New App, iOS, bundle ID
+   `com.mxfia19.TwitchUnblock.tf`). The API can't create apps. For external
+   testers, fill in the TestFlight test information (beta description, feedback
+   email, privacy policy) and answer App Privacy as listed in the privacy
+   manifest's header.
+5. Put the app's name in `displayName` ([`config.json`](tools/testflight/config.json)).
+   The upload stops while it is empty.
+
+**Every year.** The certificate lasts a year. When it expires, run the setup
+script again. The workflow redoes the profiles by itself. In CI logs, the
+account holder's name (it is in the certificate) is masked.
 
 ---
 

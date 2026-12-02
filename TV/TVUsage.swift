@@ -59,8 +59,11 @@ enum TVUsage {
 
     /// Au lancement et au retour dans l'app : un signal par heure au plus.
     static func ping(token: String?, lang: Lang) async {
-        guard enabled else { return }
+        // Partage coupé : un effacement pas encore confirmé repart (forget).
+        guard enabled else { await retryForget(token: token); return }
         let ud = UserDefaults.standard
+        // Rallumé : plus rien à effacer.
+        ud.removeObject(forKey: forgetPendingKey)
         let last = ud.double(forKey: lastKey)
         if last > 0, Date().timeIntervalSince1970 - last < 3600 { return }
         // Réserve du quota du Worker (QuotaPause) : les compteurs attendent, gardés ici.
@@ -100,10 +103,22 @@ enum TVUsage {
         ud.removeObject(forKey: lastKey)
         ud.removeObject(forKey: eventsKey)
         AdHours.clear()
-        guard var req = request() else { return }
+        ud.set(true, forKey: forgetPendingKey)
+        await retryForget(token: token)
+    }
+
+    /// Effacement demandé mais pas confirmé (hors ligne, Worker en panne) :
+    /// renvoyé au prochain retour dans l'app, comme sur l'iPhone. Avant,
+    /// l'échec était avalé et rien ne repartait.
+    private static let forgetPendingKey = "usage_forget_pending"
+
+    private static func retryForget(token: String?) async {
+        let ud = UserDefaults.standard
+        guard ud.bool(forKey: forgetPendingKey), var req = request() else { return }
         if let token, !token.isEmpty { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["id": installId, "forget": true])
-        _ = try? await URLSession.shared.data(for: req)
+        let status = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode
+        if status == 200 { ud.removeObject(forKey: forgetPendingKey) }
     }
 
     /// Un Worker d'avant l'Apple TV compterait ce signal comme l'iPhone (et

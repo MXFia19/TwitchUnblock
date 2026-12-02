@@ -8,6 +8,9 @@ final class ChatService: NSObject, ObservableObject {
     @Published var messages: [ChatMessage] = []
     @Published var isConnected     = false
     @Published var isAuthenticated = false
+    /// Twitch a refusé le compte dans le chat : lecture seule, et le champ
+    /// dit pourquoi (au lieu de rester grisé sur « Envoyer un message »).
+    @Published private(set) var authFailed = false
     @Published var channelId: String? = nil
 
     private var webSocketTask: URLSessionWebSocketTask?
@@ -226,6 +229,9 @@ final class ChatService: NSObject, ObservableObject {
     private var localLogin       = ""
     private var localDisplayName = ""
     private var localColor       = Color(hex: "9146ff")
+    /// Couleur du pseudo telle que Twitch la donne (« FF0000 », sans #) :
+    /// cochée dans la feuille des couleurs du menu du chat.
+    private(set) var localColorHex: String? = nil
     private var localBadges: [TwitchBadge] = []
 
     // MARK: – Connect
@@ -272,6 +278,8 @@ final class ChatService: NSObject, ObservableObject {
         channelName = channel.lowercased()
         lastToken = token
         lastLogin = login
+        // Compte (re)donné : un refus précédent ne vaut plus.
+        if token != nil { authFailed = false }
         // Remis à jour à chaque connexion : autre chaîne ou autre compte,
         // l'état d'avant ne vaut plus.
         prepare(channel: channelName, login: login)
@@ -300,21 +308,32 @@ final class ChatService: NSObject, ObservableObject {
             self.scheduleReconnect(gen: self.generation, reason: "pas de réponse de l'IRC en 10 s")
         }
 
+        // Liée à SA socket : une ouverture d'avant (reconnexion rapide)
+        // n'envoie plus PASS/NICK/JOIN sur la nouvelle et ne lance pas une
+        // 2e boucle de lecture.
+        let socket = webSocketTask
+        let gen = generation
         Task {
+            guard isCurrent(socket, gen) else { return }
             await send("CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership")
+            guard isCurrent(socket, gen) else { return }
             if asAccount, let token = token, let login = login, !login.isEmpty,
                token.allSatisfy({ $0.isLetter || $0.isNumber }),
                login.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) {
                 await send("PASS oauth:\(token)")
+                guard isCurrent(socket, gen) else { return }
                 await send("NICK \(login.lowercased())")
+                guard isCurrent(socket, gen) else { return }
                 isAuthenticated = true
                 localLogin = login.lowercased()
                 logger.info("CHAT", "Auth IRC → \(login.lowercased())")
             } else {
                 await send("NICK justinfan\(Int.random(in: 10000...99999))")
+                guard isCurrent(socket, gen) else { return }
                 isAuthenticated = false
             }
-            await send("JOIN #\(channelName)")
+            await send("JOIN #\(name)")
+            guard isCurrent(socket, gen) else { return }
             await receive()
         }
 
@@ -401,6 +420,7 @@ final class ChatService: NSObject, ObservableObject {
     /// Envoie une commande de chat telle quelle (/color, /me…).
     func sendCommand(_ command: String) async {
         guard isAuthenticated, isConnected, !channelName.isEmpty else { return }
+        let command = command.components(separatedBy: .newlines).joined(separator: " ")
         await send("PRIVMSG #\(channelName) :\(command)")
         logger.info("CHAT", "Commande envoyée", command)
     }
@@ -468,7 +488,11 @@ final class ChatService: NSObject, ObservableObject {
                      replyParentId: String? = nil,
                      replyRootId: String? = nil,
                      replyToName: String? = nil) async -> Bool {
-        let sanitized = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Retours à la ligne au milieu (texte collé, « \r\n » ou « \r ») : une
+        // espace — une 2e ligne partait comme une commande IRC brute.
+        let sanitized = text.components(separatedBy: .newlines)
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !sanitized.isEmpty, sanitized.count <= 500,
               isAuthenticated, isConnected else {
             logger.warn("CHAT", "Message non envoyé", sanitized.count > 500 ? "plus de 500 caractères" : "chat pas connecté avec un compte")
@@ -487,9 +511,14 @@ final class ChatService: NSObject, ObservableObject {
 
         // Écho : « /me texte » s'affiche comme une action, sans « /me » ; les
         // autres commandes (« /w », « /ban »…) n'en ont pas — ce ne sont pas
-        // des messages, Twitch les exécute ou les refuse.
+        // des messages, Twitch les exécute ou les refuse. Noté dans l'ordre
+        // d'envoi (nil : commande), pour retirer le bon si Twitch refuse cet
+        // envoi (removeRecentEcho).
         let isMe = sanitized.lowercased().hasPrefix("/me ")
-        if sanitized.hasPrefix("/"), !isMe { return true }
+        let echoId: String? = sanitized.hasPrefix("/") && !isMe ? nil : "local-\(UUID().uuidString)"
+        sentEchoes.append((id: echoId, at: Date()))
+        if sentEchoes.count > 20 { sentEchoes.removeFirst(sentEchoes.count - 20) }
+        guard let echoId else { return true }
         let shownText = isMe ? String(sanitized.dropFirst(4)) : sanitized
         var tokens = await tokenizeText(shownText, channelId: channelId)
         // Emotes Twitch de notre propre message : l'écho n'a pas de balises,
@@ -500,7 +529,7 @@ final class ChatService: NSObject, ObservableObject {
             }
         }
         let localMsg = ChatMessage(
-            id: "local-\(UUID().uuidString)",
+            id: echoId,
             userId: localLogin, userName: localLogin,
             displayName: localDisplayName.isEmpty ? localLogin : localDisplayName,
             color: localColor, badges: localBadges, tokens: tokens,
@@ -535,6 +564,11 @@ final class ChatService: NSObject, ObservableObject {
             .sorted { $0.timestamp < $1.timestamp }
             .suffix(limit)
             .map { $0 }
+    }
+
+    /// Connexion toujours celle-là : ni remplacée ni coupée entre-temps.
+    private func isCurrent(_ socket: URLSessionWebSocketTask?, _ gen: Int) -> Bool {
+        socket != nil && webSocketTask === socket && generation == gen
     }
 
     // MARK: – Send raw IRC
@@ -624,6 +658,8 @@ final class ChatService: NSObject, ObservableObject {
             case "GLOBALUSERSTATE":
                 handleUserInfo(irc)
             case "USERSTATE":
+                // Après un envoi : il est passé (voir removeRecentEcho).
+                if !sentEchoes.isEmpty { sentEchoes.removeFirst() }
                 handleUserInfo(irc)
                 if let raw = irc.tags["badges"] {
                     // ← badges résolu via BadgeService (URLs Helix réelles)
@@ -672,7 +708,9 @@ final class ChatService: NSObject, ObservableObject {
     private func handleUserInfo(_ irc: IRCMessage) {
         if let name = irc.tags["display-name"], !name.isEmpty { localDisplayName = name }
         if let hex  = irc.tags["color"], !hex.isEmpty {
-            localColor = Color.readableChat(hex: hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")))
+            let raw = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+            localColor = Color.readableChat(hex: raw)
+            localColorHex = raw.uppercased()
         }
         // Jeux d'emotes du compte (abonnements, Turbo…) : le sélecteur les
         // montre dans « Mes emotes » et grise les emotes d'abonné de la chaîne
@@ -853,6 +891,12 @@ final class ChatService: NSObject, ObservableObject {
             || text.lowercased().contains("login authentication failed") {
             logger.warn("CHAT", "Auth IRC rejetée", "Passage en mode anonyme")
             isAuthenticated = false
+            // Compte refusé : oublié pour les reconnexions automatiques
+            // (chaque coupure le retentait, avec une nouvelle ligne de refus),
+            // et dit sous le champ. Une connexion avec un jeton le reprend.
+            authFailed = true
+            lastToken = nil
+            lastLogin = nil
             // Dit d'abord, dans la langue de l'app : la reconnexion anonyme ne
             // rend la main qu'à sa fermeture (elle lit sa connexion), le
             // message n'arrivait qu'à la fin. Lancée à part, sans l'attendre :
@@ -947,7 +991,21 @@ final class ChatService: NSObject, ObservableObject {
 
     /// Retire notre dernier message, affiché d'avance comme envoyé, quand
     /// Twitch le refuse dans la foulée.
+    /// Envois sans réponse de Twitch, dans l'ordre : id de leur écho (nil :
+    /// commande sans écho) et heure. Twitch répond à chacun dans l'ordre,
+    /// USERSTATE s'il passe, NOTICE s'il est refusé.
+    private var sentEchoes: [(id: String?, at: Date)] = []
+
+    /// Écho de l'envoi refusé (le plus ancien sans réponse) retiré. C'était
+    /// le dernier écho : deux envois rapprochés, et celui bien parti
+    /// disparaissait.
     private func removeRecentEcho() {
+        sentEchoes.removeAll { Date().timeIntervalSince($0.at) > 20 }
+        if !sentEchoes.isEmpty {
+            guard let id = sentEchoes.removeFirst().id else { return }
+            messages.removeAll { $0.id == id }
+            return
+        }
         if let i = messages.firstIndex(where: { $0.id.hasPrefix("local-") }),
            Date().timeIntervalSince(messages[i].timestamp) < 20 {
             messages.remove(at: i)
@@ -1119,6 +1177,20 @@ final class ChatService: NSObject, ObservableObject {
         }
         // La connexion a pu changer de canal pendant le téléchargement.
         guard generation == gen, !older.isEmpty else { return }
+
+        // Modération reçue en direct pendant le chargement (même filtre que
+        // insert) : les messages supprimés, exclus ou purgés entre-temps ne
+        // réapparaissent pas avec l'historique.
+        older = older.compactMap { m in
+            var m = m
+            if let purgedAt, m.timestamp <= purgedAt { return nil }
+            if deletedIds[m.id] != nil || bannedUsers[m.userName].map({ m.timestamp <= $0 }) == true {
+                guard keepDeleted else { return nil }
+                m.isDeleted = true
+            }
+            return m
+        }
+        guard !older.isEmpty else { return }
 
         // La liste va du plus récent au plus ancien ; on fusionne puis on retrie
         // plutôt que d'insérer un par un, l'ordre d'arrivée n'étant pas garanti.

@@ -189,6 +189,10 @@ enum VodSilence {
                             sizes.append(u32(q))
                             q += 4
                         } else {
+                            // Taille donnée par trex seulement (non lu) : pas
+                            // de verdict — chaque échantillon comptait 0 octet,
+                            // et la VOD passait pour muette.
+                            guard def > 0 else { return nil }
                             sizes.append(def)
                         }
                         if flags & 0x400 != 0 { q += 4 }

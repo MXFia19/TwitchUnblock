@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.80",
+          "buildVersion": "451",
+          "date": "2026-12-02T18:32:36Z",
+          "localizedDescription": "- Recent VODs with muted parts no longer freeze the app when they start or change quality.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
+          "size": 5096815,
+          "commit": "55a7b6d3c1b7390547b5b5a68ba08cf82884c3d2"
+        },
+        {
           "version": "1.7.79",
           "buildVersion": "450",
           "date": "2026-12-02T17:29:21Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-420/TwitchUnblock.ipa",
           "size": 4840107,
           "commit": "0a45b0112b0d63b88b661aaa4598bcaa120cf308"
-        },
-        {
-          "version": "1.7.47",
-          "buildVersion": "419",
-          "date": "2026-11-21T05:11:22Z",
-          "localizedDescription": "- Hidden tags: type the tags whose streams you don't want to see (“vtuber”, for example) in the hidden list in Settings, or long-press a stream → Hide the tag. Those streams leave Top, categories and search; synced with your account and the website.\n- Picture in Picture is turned off in LiveContainer's multitasking mode, where it doesn't work (it stays in single-app mode).\n- When a streamer delays their own stream (against stream sniping), the app says so once and shows the delay under the qualities, so it isn't mistaken for lag from the app.\n- Channels that Twitch doesn't transcode only have the Source quality: the quality picker now explains it instead of looking broken.\n- If your network blocks the Bulgaria source (often a DNS filter such as NextDNS or AdGuard), the app tells you which address to allow.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-419/TwitchUnblock.ipa",
-          "size": 4839696,
-          "commit": "900924dfa3f08b886767d3b9c6d409535252aa0e"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.79",
-      "versionDate": "2026-12-02T17:29:21Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
-      "size": 5096199
+      "version": "1.7.80",
+      "versionDate": "2026-12-02T18:32:36Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
+      "size": 5096815
     }
   ],
   "news": []

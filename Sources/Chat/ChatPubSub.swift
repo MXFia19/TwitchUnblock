@@ -84,7 +84,7 @@ final class ChatPubSub: ObservableObject {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = payload
 
-        guard let (data, _) = try? await URLSession.shared.data(for: req),
+        guard let (data, _) = try? await URLSession.shared.tracedData(for: req),
               let json  = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let d     = json["data"] as? [String: Any],
               let chan  = d["channel"] as? [String: Any],

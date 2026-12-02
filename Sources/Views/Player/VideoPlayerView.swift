@@ -847,7 +847,7 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
                 artworkTask?.cancel()
                 if let address = meta.artworkURL, let url = URL(string: address) {
                     artworkTask = Task { [weak self, weak player] in
-                        guard let (data, _) = try? await URLSession.shared.data(from: url),
+                        guard let (data, _) = try? await URLSession.shared.tracedData(from: url),
                               !Task.isCancelled else { return }
                         await MainActor.run {
                             guard let self, let item = player?.currentItem else { return }

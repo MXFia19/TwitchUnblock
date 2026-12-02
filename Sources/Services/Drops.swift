@@ -80,7 +80,7 @@ private func webGQL(_ body: Any, token: String?,
     req.setValue(device, forHTTPHeaderField: "X-Device-Id")
     if let integrity { req.setValue(integrity.token, forHTTPHeaderField: "Client-Integrity") }
     req.httpBody = payload
-    guard let (data, resp) = try? await URLSession.shared.data(for: req),
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: req),
           (resp as? HTTPURLResponse)?.statusCode == 200,
           let obj = try? JSONSerialization.jsonObject(with: data) else { return nil }
     // Requête persistée : un tableau d'une réponse ; requête écrite : un objet.
@@ -587,7 +587,7 @@ final class DropsHeartbeat: ObservableObject {
 
     /// Relit la playlist et « demande » chaque nouveau segment, en HEAD.
     private func poll(_ variant: URL) async -> Poll {
-        guard let (data, resp) = try? await URLSession.shared.data(from: variant) else { return .ok }
+        guard let (data, resp) = try? await URLSession.shared.tracedData(from: variant) else { return .ok }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 404 { return .offline }
         // Jeton périmé : seulement un refus (401/403). Une panne du CDN (5xx,
@@ -608,7 +608,7 @@ final class DropsHeartbeat: ObservableObject {
         for url in fresh {
             var req = URLRequest(url: url, timeoutInterval: 10)
             req.httpMethod = "HEAD"
-            let status = ((try? await URLSession.shared.data(for: req))?.1 as? HTTPURLResponse)?.statusCode ?? 0
+            let status = ((try? await URLSession.shared.tracedData(for: req))?.1 as? HTTPURLResponse)?.statusCode ?? 0
             if status == 401 || status == 403 { return .expired }
         }
         return .ok
@@ -640,7 +640,7 @@ final class DropsHeartbeat: ObservableObject {
             .init(name: "token",            value: pat.value),
         ]
         guard let url = comps.url,
-              let (data, resp) = try? await URLSession.shared.data(from: url),
+              let (data, resp) = try? await URLSession.shared.tracedData(from: url),
               (resp as? HTTPURLResponse)?.statusCode == 200 else {
             logger.warn("DROPS", "Liste maîtresse indisponible", login)
             return nil

@@ -129,7 +129,7 @@ final class ImageCache {
         // 2) Réseau (ou fichier gardé avec une VOD téléchargée : file://)
         // 15 s au plus (60 par défaut) : une adresse muette ne tient pas la file.
         guard let u = URL(string: url),
-              let (data, resp) = try? await URLSession.shared.data(for: URLRequest(url: u, timeoutInterval: 15)),
+              let (data, resp) = try? await URLSession.shared.tracedData(for: URLRequest(url: u, timeoutInterval: 15)),
               (resp as? HTTPURLResponse)?.statusCode == 200 || u.isFileURL,
               let img = Self.decode(data) else { return nil }
 

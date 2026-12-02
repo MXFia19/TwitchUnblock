@@ -310,7 +310,7 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
             if let outcome = hit.outcome { await announce(outcome, for: url.absoluteString) }
             return hit.data
         }
-        guard let (data, resp) = try? await URLSession.shared.data(from: url),
+        guard let (data, resp) = try? await URLSession.shared.tracedData(from: url),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         let text = String(decoding: data, as: UTF8.self)
         guard text.hasPrefix("#EXTM3U") else { return nil }
@@ -466,7 +466,7 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
     private static func head(_ url: URL) async -> Bool? {
         var req = URLRequest(url: url, timeoutInterval: 6)
         req.httpMethod = "HEAD"
-        guard let code = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode else { return nil }
+        guard let code = (try? await URLSession.shared.tracedData(for: req).1 as? HTTPURLResponse)?.statusCode else { return nil }
         if code == 200 { return true }
         return code == 429 || code >= 500 ? nil : false
     }

@@ -428,7 +428,7 @@ final class VodChatService: ObservableObject {
         req.setValue(kGQLClientID,       forHTTPHeaderField: "Client-ID")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["query": query])
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (data, _) = try? await URLSession.shared.tracedData(for: req) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 

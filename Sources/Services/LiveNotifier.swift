@@ -258,7 +258,7 @@ enum LiveNotifier {
                               .replacingOccurrences(of: "{height}", with: "360")
         guard let url = URL(string: address) else { return nil }
         let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 6)
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200, !data.isEmpty,
               // Aperçu pas encore prêt (live tout juste lancé) : Twitch renvoie
               // vers son image « 404 », pas vers une vignette du live.

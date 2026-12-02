@@ -270,8 +270,12 @@ final class FeedbackStore: ObservableObject {
     /// Répond dans la discussion. Rend false si l'envoi a échoué.
     func reply(_ id: String, message: String, photos: [Data]) async -> Bool {
         guard let r = reports.first(where: { $0.id == id }) else { return false }
-        let body: [String: Any] = ["id": r.id, "token": r.token, "message": message,
+        var body: [String: Any] = ["id": r.id, "token": r.token, "message": message,
                                    "photos": photos.map { $0.base64EncodedString() }]
+        // Réglage « Journal détaillé » actif : joint à la réponse aussi (le
+        // développeur peut demander de l'activer et de refaire le bug).
+        let journal = await MainActor.run { AppLogger.shared.journalForReport() }
+        if !journal.isEmpty { body["journal"] = journal }
         let (answer, status) = await send("/api/feedback/reply", body, base: r.origin)
         // Fermée par le développeur, ou pleine, entre-temps : gardé avec le
         // retour, la vue retire le champ de réponse et dit pourquoi.
@@ -307,7 +311,7 @@ final class FeedbackStore: ObservableObject {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.cachePolicy = .reloadIgnoringLocalCacheData
         req.httpBody = payload
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req),
               let status = (resp as? HTTPURLResponse)?.statusCode else {
             logger.warn("FEEDBACK", "Requête refusée", "\(path) · réseau")
             return (nil, nil)

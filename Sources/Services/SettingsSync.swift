@@ -256,7 +256,7 @@ enum SettingsSync {
         guard let url = URL(string: "\(target.base)/api/sync/prefs?userId=\(target.userId)") else { return nil }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
-        guard let (data, resp) = try? await URLSession.shared.data(for: request) else {
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: request) else {
             logger.warn("SYNC", "☁️ Relecture des réglages impossible", "réseau — rien n'est envoyé")
             return nil
         }
@@ -281,7 +281,7 @@ enum SettingsSync {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
         request.httpBody = body
-        let result = try? await URLSession.shared.data(for: request)
+        let result = try? await URLSession.shared.tracedData(for: request)
         let status = (result?.1 as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status), let data = result?.0,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {

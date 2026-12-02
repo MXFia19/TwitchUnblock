@@ -102,7 +102,7 @@ final class PollService: ObservableObject {
         req.cachePolicy = .reloadIgnoringLocalCacheData
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return (nil, 0) }
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return (nil, 0) }
         QuotaPause.note(resp)
         return (try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                 (resp as? HTTPURLResponse)?.statusCode ?? 0)

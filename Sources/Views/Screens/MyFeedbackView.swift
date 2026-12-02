@@ -315,6 +315,11 @@ struct FeedbackThreadView: View {
             if failed {
                 Text(store.t("fb_reply_failed")).font(.tMeta).foregroundColor(.tDanger)
             }
+            // Réglage « Journal détaillé » actif : la réponse l'emporte aussi.
+            if AppLogger.shared.detailed {
+                Label(store.t("fb_journal_reply"), systemImage: "doc.text.magnifyingglass")
+                    .font(.tMeta).foregroundColor(.tMuted)
+            }
             FeedbackPhotoPicker(images: $images)
             HStack(alignment: .bottom, spacing: TSpace.sm) {
                 TextField(store.t("fb_reply_ph"), text: $reply, axis: .vertical)

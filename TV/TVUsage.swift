@@ -83,7 +83,7 @@ enum TVUsage {
         let adHours = AdHours.pending
         if !adHours.isEmpty { body["adh"] = adHours }
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        guard let (_, resp) = try? await URLSession.shared.data(for: req) else { return }
+        guard let (_, resp) = try? await URLSession.shared.tracedData(for: req) else { return }
         QuotaPause.note(resp)
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { return }
         ud.set(Date().timeIntervalSince1970, forKey: lastKey)
@@ -117,7 +117,7 @@ enum TVUsage {
         guard ud.bool(forKey: forgetPendingKey), var req = request() else { return }
         if let token, !token.isEmpty { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["id": installId, "forget": true])
-        let status = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode
+        let status = (try? await URLSession.shared.tracedData(for: req).1 as? HTTPURLResponse)?.statusCode
         if status == 200 { ud.removeObject(forKey: forgetPendingKey) }
     }
 
@@ -129,7 +129,7 @@ enum TVUsage {
     private static func workerCountsTV() async -> Bool {
         if UserDefaults.standard.bool(forKey: supportKey) { return true }
         guard let url = URL(string: "\(APIConfig.base)/api/ping"),
-              let (data, resp) = try? await URLSession.shared.data(from: url),
+              let (data, resp) = try? await URLSession.shared.tracedData(from: url),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               (json["platforms"] as? [String])?.contains("tvos") == true else { return false }

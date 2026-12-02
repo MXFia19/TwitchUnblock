@@ -1101,6 +1101,33 @@ iPhone apps.
   message ("Cannot Complete Action" alone didn't say which error it was),
   and a restart of iOS's media services is logged, with the audio session set
   up again so the next playback isn't silent.
+  "Main thread blocked" (and "stopped while frozen" at the next launch) now
+  also gives the last step the main thread recorded before the freeze, with
+  how long before it started: loading a new item, replacing it in the player,
+  `play()`, a quality picked in the menu, a seek…
+* 🔎 **Detailed log** — a switch at the top of the log screen (Apple TV:
+  Settings → Recent errors), off by default. While it's on, the app records
+  much more, kept apart from the normal log (3,000 lines at most) so it never
+  pushes the normal lines out: every step of a playback start or quality
+  change with its time on the main thread, item state, waiting reasons,
+  what iOS says of each quality it plays (bitrate announced and measured,
+  stalls, dropped frames), seeks, PiP and AirPlay, the audio session (output
+  changes, interruptions, iOS's media services lost), each live playlist read
+  (segments, ad breaks, size), every network request (method, host and path
+  without its parameters, GraphQL operation, status, time, size), the chat's
+  message rate, memory warnings, device temperature and Low Power Mode. The
+  "Detail" filter shows these lines mixed with the others, and sharing or
+  exporting the log includes them. A bug report, or a reply in its
+  conversation, then carries the last 400 lines (the form says so before
+  sending), with tokens, signatures and authorization headers removed on the
+  device and again on the server. Detailed lines are written for the
+  developer and aren't translated (`logger.trace` / `logger.step`, ignored by
+  `tools/log-translations`); a network call goes through
+  `URLSession.tracedData(for:)`, the same as `data(for:)` when the switch is
+  off. The Apple TV has no bug report form, so its log section gets
+  **Send the log to the developer**: a few words, the recent errors and, if
+  the switch is on, the detailed lines (the answer comes on Discord).
+  See [`Sources/Services/Logger.swift`](Sources/Services/Logger.swift).
 
 ---
 

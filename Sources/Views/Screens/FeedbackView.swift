@@ -105,6 +105,10 @@ struct FeedbackSheet: View {
         if let watching = i["watching"] { base += " · " + watching }
         let errors = recentErrors.count
         if errors > 0 { base += " · " + store.t("fb_errors_attached").replacingOccurrences(of: "{n}", with: "\(errors)") }
+        if AppLogger.shared.detailed {
+            let lines = min(400, AppLogger.shared.logs.count + AppLogger.shared.traceLogs.count)
+            base += " · " + store.t("fb_journal_attached").replacingOccurrences(of: "{n}", with: "\(lines)")
+        }
         return base
     }
 
@@ -279,9 +283,14 @@ struct FeedbackSheet: View {
             body["name"] = name.value
             body["nameSource"] = name.source
         }
+        // Réglage « Journal détaillé » actif : ses 400 dernières lignes (dit
+        // dans le résumé ci-dessous, avant l'envoi).
+        if AppLogger.shared.detailed {
+            body["journal"] = AppLogger.shared.journalForReport()
+        }
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
+            let (data, resp) = try await URLSession.shared.tracedData(for: req)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             guard code == 200 else {
                 failure = store.t(code == 429 ? "fb_too_many" : "fb_failed")

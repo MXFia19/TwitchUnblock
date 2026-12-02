@@ -163,7 +163,7 @@ enum TVPairing {
         req.setValue("OAuth \(token)", forHTTPHeaderField: "Authorization")
         req.httpBody = try? JSONSerialization.data(
             withJSONObject: ["query": "query { currentUser { id login displayName } }"])
-        guard let (data, resp) = try? await session.data(for: req) else { return .unknown }
+        guard let (data, resp) = try? await session.tracedData(for: req) else { return .unknown }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 401 || code == 403 { return .invalid }
         guard code == 200,
@@ -253,7 +253,7 @@ enum TVPairing {
 
         let code: Int
         do {
-            let (_, resp) = try await session.data(for: req)
+            let (_, resp) = try await session.tracedData(for: req)
             code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         } catch {
             logger.warn("AUTH/TV", "Envoi à la TV impossible", error.localizedDescription)

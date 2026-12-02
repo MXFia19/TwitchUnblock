@@ -725,7 +725,23 @@ final class ChatService: NSObject, ObservableObject {
     // MARK: – PRIVMSG → ChatMessage
     private func handlePrivmsg(_ irc: IRCMessage) async {
         guard let message = await buildMessage(irc, historical: false) else { return }
+        noteTraffic()
         publish(message)
+    }
+
+    /// Journal détaillé : débit du chat, une ligne par minute au plus (un
+    /// chat très rapide peut ralentir l'app ; le texte des messages n'y est
+    /// jamais).
+    private var trafficCount = 0
+    private var trafficSince = Date()
+    private func noteTraffic() {
+        guard AppLogger.isDetailed else { return }
+        trafficCount += 1
+        let elapsed = Date().timeIntervalSince(trafficSince)
+        guard elapsed >= 60 else { return }
+        logger.trace("CHAT", "Débit du chat", "#\(channelName) · \(Int(Double(trafficCount) * 60 / elapsed)) messages/min · \(messages.count) gardés")
+        trafficCount = 0
+        trafficSince = Date()
     }
 
     /// Analyse commune au direct et à l'historique rejoué : même format IRC,
@@ -1135,7 +1151,7 @@ final class ChatService: NSObject, ObservableObject {
             "https://recent-messages.robotty.de/api/v2/recent-messages/\(channel)?limit=\(limit)")
         else { return }
 
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
+        guard let (data, _) = try? await URLSession.shared.tracedData(from: url),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let raw  = json["messages"] as? [String] else {
             logger.warn("CHAT", "Historique du chat indisponible", channel)

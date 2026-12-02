@@ -208,7 +208,7 @@ final class AdminFeedbackService: ObservableObject {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         }
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return nil }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 401 || code == 403 { isAdmin = false }
         guard code == 200 else {

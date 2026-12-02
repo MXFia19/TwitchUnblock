@@ -205,7 +205,7 @@ enum LiveProxy {
         let auth = ProxyAuth.of(slot)
         let refusals = auth.refusals
         do {
-            let (data, resp) = try await session.data(for: request)
+            let (data, resp) = try await session.tracedData(for: request)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             guard code != 407 else {
                 record(.auth, slot: slot)

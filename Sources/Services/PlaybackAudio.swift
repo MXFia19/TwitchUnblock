@@ -82,9 +82,11 @@ final class PlaybackAudio {
             // Catégorie des lecteurs reposée à chaque ouverture : les aperçus
             // muets de Découvrir passent en « ambient », qui se tait en mode
             // silencieux — un lecteur ouvert juste après restait sans son.
+            let began = Date()
             try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
             do {
                 try AVAudioSession.sharedInstance().setActive(true)
+                logger.trace("SON", "Session audio activée", "\(owner) · \(Int(Date().timeIntervalSince(began) * 1000)) ms")
             } catch {
                 // Appel en cours, par exemple : AVPlayer la redemandera en jouant.
                 logger.warn("LECTEUR", "Session audio refusée", error.localizedDescription)

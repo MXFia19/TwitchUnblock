@@ -69,7 +69,7 @@ enum NtfyNotifier {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = payload
-        guard let (_, resp) = try? await URLSession.shared.data(for: req),
+        guard let (_, resp) = try? await URLSession.shared.tracedData(for: req),
               let http = resp as? HTTPURLResponse else { return nil }
         return http.statusCode
     }

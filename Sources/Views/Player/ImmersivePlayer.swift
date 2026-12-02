@@ -383,6 +383,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         timeControlObs = player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
             DispatchQueue.main.async {
                 guard let self, self.player.currentItem != nil else { return }
+                logger.trace("LECTEUR", "Lecture : " + (p.timeControlStatus == .playing ? "en cours"
+                    : p.timeControlStatus == .paused ? "en pause" : "en attente"),
+                             p.reasonForWaitingToPlay?.rawValue)
                 // Pause ou attente : la vitesse tenue ne se mesure que sur
                 // une lecture continue.
                 if p.timeControlStatus != .playing { self.rateProbe.reset() }
@@ -409,7 +412,8 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
             self.rateProbe.reset()
         }
         // AirPlay ne lit pas les playlists réécrites : retour à celle du CDN.
-        externalObs = player.observe(\.isExternalPlaybackActive, options: [.new]) { [weak self] _, _ in
+        externalObs = player.observe(\.isExternalPlaybackActive, options: [.new]) { [weak self] p, _ in
+            logger.trace("LECTEUR", p.isExternalPlaybackActive ? "AirPlay actif" : "AirPlay coupé")
             DispatchQueue.main.async { self?.fallBackForAirPlay() }
         }
         // Son coupé par le bouton ou par la pause pub : l'icône suit.
@@ -529,6 +533,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// `position` vaut encore 0, la VOD repartait de 0:00 et cette position
     /// écrasait la reprise.
     func switchQuality(to url: URL) {
+        logger.trace("LECTEUR", "Changement de qualité demandé", "\(isLive ? "direct" : "hors direct") · \(url.scheme ?? "?")://\(url.host ?? "?")")
         if isLive {
             load(url: url, behind: pendingBehind ?? heldBehind)
         } else {
@@ -585,9 +590,18 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         failureRefused = false
         failed = false
         pausedByUser = false
-        if self.isLive { LiveDiagnostics.logAudioRoute("début du direct") }
+        // Étapes notées (journal détaillé, et dernière étape d'un « Fil
+        // principal bloqué ») : un changement de qualité qui gèle l'app dit
+        // ainsi sur quel appel (fb_mx68b5n8 : 10 s puis -11819).
+        let began = Date()
+        logger.step("LECTEUR", "Chargement : début", "\(self.isLive ? "direct" : "hors direct") · \(url.scheme ?? "?")://\(url.host ?? "?") · départ \(seek.isFinite ? Int(seek) : 0) s")
+        if self.isLive {
+            logger.step("LECTEUR", "Chargement : sortie audio lue")
+            LiveDiagnostics.logAudioRoute("début du direct")
+        }
 
         // Adresse `tuunmute://` : passages coupés rétablis (VodUnmuteLoader).
+        logger.step("LECTEUR", "Chargement : nouvel élément")
         let item = VodUnmuteLoader.playerItem(url: url)
         loadedItem = item
         if seek > 5 {
@@ -601,25 +615,31 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // Coupé pour une VOD téléchargée en AirPlay (fallBackForAirPlay) :
         // rétabli pour la lecture suivante, sur le même lecteur.
         player.allowsExternalPlayback = true
+        logger.step("LECTEUR", "Chargement : remplacement de l'élément")
         player.replaceCurrentItem(with: item)
         // play() rend à la lecture la vitesse par défaut, qui survit au
         // changement d'élément : 1× pour un direct, même après une VOD en
         // accéléré (retour au direct sur le même lecteur).
         player.defaultRate = self.isLive ? 1 : Float(speed)
+        logger.step("LECTEUR", "Chargement : play()")
         player.play()
         // AirPlay déjà actif (autre qualité, relance, bascule direct ↔
         // enregistrement) : l'état ne change pas, l'observateur ne voit rien,
         // et le récepteur ne sait pas lire une adresse maison. Repli tout de suite.
+        logger.step("LECTEUR", "Chargement : AirPlay vérifié")
         if player.isExternalPlaybackActive { fallBackForAirPlay() }
         isPlaying = true
         lastCatchUp = Date()   // laisse le flux démarrer avant tout rattrapage
+        logger.step("LECTEUR", "Chargement : écran verrouillé et activité")
         refreshNowPlaying(force: true)
         updateActivity()
+        logger.trace("LECTEUR", "Chargement : fini", "\(Int(Date().timeIntervalSince(began) * 1000)) ms sur le fil principal")
     }
 
     /// Prêt : le départ en attente s'applique ; en échec : la carte.
     private func observeStatus(_ item: AVPlayerItem) {
         statusObs = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
+            logger.trace("LECTEUR", "État de l'élément", item.status == .readyToPlay ? "prêt" : item.status == .failed ? "en échec" : "inconnu")
             switch item.status {
             case .readyToPlay: DispatchQueue.main.async { self?.applyPendingSeek(on: item) }
             case .failed:      DispatchQueue.main.async { self?.itemFailed(item, error: item.error) }
@@ -898,6 +918,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         if on, !fromApp, !pausedInApp { rejoinLiveEdgeIfBehind() }
         // Vrai seulement pendant une pause faite dans l'app ; toute reprise l'efface.
         pausedInApp = !on && fromApp
+        logger.step("LECTEUR", on ? "Lecture demandée" : "Pause demandée", fromApp ? "dans l'app" : "hors de l'app")
         if on { player.play() } else { player.pause() }
         // Pause voulue (bouton, écran verrouillé) : rien ne la relance seul,
         // ni la fin d'une interruption, ni la relance d'un direct en échec.
@@ -910,6 +931,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
 
     func seek(to s: Double, exact: Bool = true) {
         guard endTime > startTime else { return }
+        logger.step("LECTEUR", "Déplacement demandé", String(format: "%.1f s (fenêtre %.0f–%.0f s)", s, startTime, endTime))
         // Direct : jamais plus près du bord que le plancher du retard (4 s
         // affichées, voir LiveLatencyController).
         let ceiling = isLive ? endTime - (player.currentItem.map { latency.minBehind(for: $0) } ?? 6) : endTime
@@ -1442,7 +1464,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         artwork = nil
         guard let address, let url = URL(string: address) else { return }
         artworkTask = Task { [weak self] in
-            guard let (data, _) = try? await URLSession.shared.data(from: url),
+            guard let (data, _) = try? await URLSession.shared.tracedData(from: url),
                   let image = UIImage(data: data), !Task.isCancelled else { return }
             await MainActor.run {
                 // Autre image demandée pendant le téléchargement (raid, autre
@@ -1507,6 +1529,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
 
 extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
     func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) {
+        logger.trace("LECTEUR", "PiP démarré")
         // Lecteur fermé pendant que le PiP démarrait : il n'a plus rien à
         // montrer, et ne doit rien retenir.
         guard !tornDown else { c.stopPictureInPicture(); return }
@@ -1544,6 +1567,7 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
     }
 
     func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
+        logger.trace("LECTEUR", "PiP arrêté")
         pipEnded()
     }
 }

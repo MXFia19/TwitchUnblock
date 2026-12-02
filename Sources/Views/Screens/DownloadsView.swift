@@ -362,7 +362,7 @@ struct VodDownloadSheet: View {
         } else if let first = plan.segments.first, first.duration > 0 {
             var req = URLRequest(url: first.url, timeoutInterval: 8)
             req.httpMethod = "HEAD"
-            if let (_, resp) = try? await URLSession.shared.data(for: req),
+            if let (_, resp) = try? await URLSession.shared.tracedData(for: req),
                let length = (resp as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Length"),
                let n = Double(length) {
                 bytesPerSecond = n / first.duration

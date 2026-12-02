@@ -106,7 +106,7 @@ enum APIConfig {
         let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         let data: Data, code: Int
         do {
-            let (d, resp) = try await URLSession.shared.data(for: req)
+            let (d, resp) = try await URLSession.shared.tracedData(for: req)
             data = d
             code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         } catch {
@@ -129,7 +129,7 @@ enum APIConfig {
     static func hasDatabase(_ base: String) async -> Bool? {
         guard let url = URL(string: base + "/api/sync/get?userId=0") else { return nil }
         let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
-        guard let (_, resp) = try? await URLSession.shared.data(for: req),
+        guard let (_, resp) = try? await URLSession.shared.tracedData(for: req),
               let code = (resp as? HTTPURLResponse)?.statusCode else { return nil }
         if code == 500 { return false }
         return [400, 401, 403].contains(code) ? true : nil
@@ -479,6 +479,11 @@ private let translations: [Lang: [String: String]] = [
         "erase": "Effacer", "export": "📤 Exporter", "logs_empty": "Aucun log",
         "logs_hint": "Lance une VOD ou un stream pour voir les logs",
         "fb_errors_attached": "{n} erreur(s) récente(s) du journal jointe(s)",
+        "logs_detailed": "Journal détaillé",
+        "logs_detailed_hint": "Note bien plus de choses (lecteur, réseau, chat) pour comprendre un bug. À activer avant de refaire le bug : ses 400 dernières lignes partent avec ton signalement. Sans mot de passe ni jeton.",
+        "logs_detail_chip": "Détail",
+        "fb_journal_attached": "journal détaillé joint ({n} lignes)",
+        "fb_journal_reply": "Journal détaillé actif : il part avec ta réponse",
         "logs_title": "Logs",
         "log_level_info": "Infos",
         "log_level_success": "Réussites",
@@ -1361,6 +1366,11 @@ private let translations: [Lang: [String: String]] = [
         "erase": "Clear", "export": "📤 Export", "logs_empty": "No logs",
         "logs_hint": "Launch a VOD or stream to see logs",
         "fb_errors_attached": "{n} recent log error(s) attached",
+        "logs_detailed": "Detailed log",
+        "logs_detailed_hint": "Records much more (player, network, chat) to understand a bug. Turn it on before reproducing the bug: its last 400 lines go with your report. No passwords or tokens.",
+        "logs_detail_chip": "Detail",
+        "fb_journal_attached": "detailed log attached ({n} lines)",
+        "fb_journal_reply": "Detailed log on: it goes with your reply",
         "logs_title": "Logs",
         "log_level_info": "Info",
         "log_level_success": "Success",
@@ -2243,6 +2253,11 @@ private let translations: [Lang: [String: String]] = [
         "erase": "Borrar", "export": "📤 Exportar", "logs_empty": "Sin logs",
         "logs_hint": "Lanza un VOD o stream para ver los logs",
         "fb_errors_attached": "{n} error(es) reciente(s) del registro adjunto(s)",
+        "logs_detailed": "Registro detallado",
+        "logs_detailed_hint": "Registra mucho más (reproductor, red, chat) para entender un fallo. Actívalo antes de reproducir el fallo: sus últimas 400 líneas se envían con tu informe. Sin contraseñas ni tokens.",
+        "logs_detail_chip": "Detalle",
+        "fb_journal_attached": "registro detallado adjunto ({n} líneas)",
+        "fb_journal_reply": "Registro detallado activo: se envía con tu respuesta",
         "logs_title": "Registros",
         "log_level_info": "Info",
         "log_level_success": "Éxitos",

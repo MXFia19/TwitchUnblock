@@ -150,7 +150,7 @@ final class UpdateChecker: ObservableObject {
         guard let url = URL(string: "\(sourceURL)?t=\(Int(Date().timeIntervalSince1970 / 600))") else { return nil }
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let app = (json["apps"] as? [[String: Any]])?.first else { return nil }

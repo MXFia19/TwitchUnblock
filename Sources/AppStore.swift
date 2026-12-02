@@ -2033,7 +2033,7 @@ final class AppStore: ObservableObject {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
         request.httpBody = body
-        let result = try? await URLSession.shared.data(for: request)
+        let result = try? await URLSession.shared.tracedData(for: request)
         let status = (result?.1 as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             // Toujours « à envoyer » : le prochain passage réessaie.
@@ -2086,7 +2086,7 @@ final class AppStore: ObservableObject {
         guard let url = URL(string: "\(target.base)/api/sync/get?userId=\(target.userId)") else { return nil }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
-        guard let (data, resp) = try? await URLSession.shared.data(for: request) else {
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: request) else {
             logger.warn("SYNC", "☁️ Relecture impossible", "réseau — rien n'est envoyé")
             return nil
         }

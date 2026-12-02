@@ -279,10 +279,15 @@ final class TVPlayerModel: ObservableObject {
     /// pour rester en pause (qualité changée pendant une pause).
     private func start(at seconds: Double, play: Bool = true) {
         guard let link = links[quality], let url = URL(string: link) else { return }
+        // Étapes notées (journal détaillé, et dernière étape d'un « Fil
+        // principal bloqué »), comme sur l'iPhone.
+        let began = Date()
+        logger.step("TV/LECTEUR", "Chargement : début", "\(quality) · \(isLive ? "direct" : "VOD") · \(url.scheme ?? "?")://\(url.host ?? "?") · départ \(seconds.isFinite ? Int(seconds) : 0) s")
         let item = VodUnmuteLoader.playerItem(url: url)
         item.externalMetadata = metadata()
         // Chercher avant que la playlist soit chargée ne tient pas.
         statusObs = item.observe(\.status, options: [.new]) { [weak self] item, _ in
+            logger.trace("TV/LECTEUR", "État de l'élément", item.status == .readyToPlay ? "prêt" : item.status == .failed ? "en échec" : "inconnu")
             guard let model = self else { return }
             if item.status == .failed {
                 let reason = item.error?.localizedDescription ?? "?"
@@ -304,8 +309,13 @@ final class TVPlayerModel: ObservableObject {
             Task { @MainActor in self?.playbackFailed(url, reason: reason) }
         }
         let p = player ?? AVPlayer()
+        logger.step("TV/LECTEUR", "Chargement : remplacement de l'élément")
         p.replaceCurrentItem(with: item)
-        if play { p.play() }
+        if play {
+            logger.step("TV/LECTEUR", "Chargement : play()")
+            p.play()
+        }
+        logger.trace("TV/LECTEUR", "Chargement : fini", "\(Int(Date().timeIntervalSince(began) * 1000)) ms sur le fil principal")
         interruptions?.settle()
         if player == nil {
             player = p
@@ -342,6 +352,7 @@ final class TVPlayerModel: ObservableObject {
     /// Qualité choisie dans la barre : elle devient la qualité préférée.
     func setQuality(_ key: String, session: TVSession) {
         guard key != quality, links[key] != nil else { return }
+        logger.step("TV/LECTEUR", "Qualité choisie", "\(quality) → \(key)")
         quality = key
         if let pref = qualityPreference(for: key, among: Array(links.keys), variants: variants) {
             session.qualityPref = pref

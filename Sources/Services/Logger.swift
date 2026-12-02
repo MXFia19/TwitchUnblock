@@ -33,6 +33,25 @@ final class AppLogger: ObservableObject {
 
     @Published private(set) var logs: [LogEntry] = []
     private var counter = 0
+
+    // ─── Journal détaillé ────────────────────────────────────────
+    /// Réglage « Journal détaillé » (coupé par défaut) : bien plus de lignes
+    /// (lecteur, réseau, chat, app) pour comprendre un bug, rangées à part
+    /// (`traceLogs`, 3 000 au plus) pour ne pas pousser les lignes normales
+    /// hors du journal. Tant qu'il est actif, un signalement emporte les 400
+    /// dernières lignes (journalForReport). Écrites pour le développeur, en
+    /// français, jamais traduites (tools/log-translations les ignore).
+    static let detailedKey = "cfg_detailed_log"
+    @Published private(set) var detailed = UserDefaults.standard.bool(forKey: AppLogger.detailedKey)
+    @Published private(set) var traceLogs: [LogEntry] = []
+    private let maxTrace = 3000
+    /// Lu de n'importe quel fil : les chargeurs de playlists et le réseau
+    /// écrivent hors du fil principal.
+    private static let detailedFlag = AtomicFlag(UserDefaults.standard.bool(forKey: AppLogger.detailedKey))
+    static var isDetailed: Bool { detailedFlag.value }
+    private static let traceFileURL: URL? = FileManager.default
+        .urls(for: .cachesDirectory, in: .userDomainMask).first?
+        .appendingPathComponent("twitchunblock-trace.json")
     /// Gardées d'un lancement à l'autre : de quoi couvrir plusieurs sessions.
     private let maxLogs = 1000
     /// Ajout de la dernière ligne (regroupement des répétitions).
@@ -57,6 +76,13 @@ final class AppLogger: ObservableObject {
             logs = Array(saved.prefix(maxLogs))
             counter = (saved.map(\.id).max() ?? -1) + 1
         }
+        // Lignes détaillées d'avant (un gel suivi d'une fermeture forcée se
+        // comprend surtout par elles) : relues même réglage coupé depuis.
+        if let url = Self.traceFileURL, let data = try? Data(contentsOf: url),
+           let saved = try? JSONDecoder().decode([LogEntry].self, from: data) {
+            traceLogs = Array(saved.prefix(maxTrace))
+            counter = max(counter, (saved.map(\.id).max() ?? -1) + 1)
+        }
         let ud = UserDefaults.standard
         if ud.bool(forKey: Self.foregroundKey) {
             ud.set(false, forKey: Self.foregroundKey)
@@ -65,9 +91,11 @@ final class AppLogger: ObservableObject {
             let start = ud.double(forKey: MainThreadWatch.startKey)
             let frozen = start > 0 ? Int(max(ud.double(forKey: MainThreadWatch.lastKey) - start, 3)) : nil
             if let frozen {
+                // Dernière étape notée par le fil principal avant le blocage.
+                let step = ud.string(forKey: MainThreadWatch.stepKey).map { " Dernière étape notée : \($0)." } ?? ""
                 logs.insert(LogEntry(id: counter, timestamp: Self.stamp(Date()), level: .error, category: "APP",
                                      message: "Arrêt de l'app figée pendant la session précédente",
-                                     detail: "Fil principal bloqué depuis au moins \(frozen) s, puis app fermée : les lignes juste en dessous montrent ce qui se passait."),
+                                     detail: "Fil principal bloqué depuis au moins \(frozen) s, puis app fermée : les lignes juste en dessous montrent ce qui se passait.\(step)"),
                             at: 0)
             } else {
                 logs.insert(LogEntry(id: counter, timestamp: Self.stamp(Date()), level: .error, category: "APP",
@@ -79,7 +107,19 @@ final class AppLogger: ObservableObject {
         }
         ud.removeObject(forKey: MainThreadWatch.startKey)
         ud.removeObject(forKey: MainThreadWatch.lastKey)
+        ud.removeObject(forKey: MainThreadWatch.stepKey)
         let nc = NotificationCenter.default
+        // Journal détaillé : ce que dit iOS de l'appareil (mémoire, chauffe,
+        // économie d'énergie), qui peut expliquer un gel ou une coupure.
+        nc.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.trace("APP", "Avertissement mémoire d'iOS", Self.memoryFootprint())
+        }
+        nc.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.trace("APP", "Chauffe de l'appareil", Self.thermalName(ProcessInfo.processInfo.thermalState))
+        }
+        nc.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: nil) { [weak self] _ in
+            self?.trace("APP", "Économie d'énergie", ProcessInfo.processInfo.isLowPowerModeEnabled ? "activée" : "coupée")
+        }
         nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             UserDefaults.standard.set(true, forKey: Self.foregroundKey)
             self?.debug("APP", "Premier plan", nil)
@@ -107,15 +147,119 @@ final class AppLogger: ObservableObject {
     }
 
     /// Écrit le journal dans son fichier (en tâche de fond ; `sync` : tout de
-    /// suite, l'app va s'arrêter). À appeler sur le fil principal.
+    /// suite, l'app va s'arrêter). À appeler sur le fil principal. Les lignes
+    /// détaillées dans le leur (vidé s'il n'y en a plus).
     func saveNow(sync: Bool = false) {
         guard let url = Self.fileURL else { return }
         let snapshot = logs
+        let trace = traceLogs
+        let traceURL = Self.traceFileURL
         let write = {
-            guard let data = try? JSONEncoder().encode(snapshot) else { return }
-            try? data.write(to: url, options: .atomic)
+            if let data = try? JSONEncoder().encode(snapshot) { try? data.write(to: url, options: .atomic) }
+            guard let traceURL else { return }
+            if trace.isEmpty { try? FileManager.default.removeItem(at: traceURL); return }
+            if let data = try? JSONEncoder().encode(trace) { try? data.write(to: traceURL, options: .atomic) }
         }
         if sync { write() } else { saveQueue.async(execute: write) }
+    }
+
+    /// Réglage « Journal détaillé ». Coupé, les lignes détaillées déjà là
+    /// restent lisibles (et partent avec l'export) jusqu'à « Effacer ».
+    func setDetailed(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: Self.detailedKey)
+        Self.detailedFlag.value = on
+        DispatchQueue.main.async { self.detailed = on }
+        info("APP", on ? "Journal détaillé activé" : "Journal détaillé coupé")
+        if on { trace("APP", "Appareil", Self.deviceSummary()) }
+    }
+
+    /// Ligne du journal détaillé. Réglage coupé : rien, pas même le texte
+    /// construit (arguments évalués seulement s'il est actif).
+    func trace(_ category: String, _ message: @autoclosure () -> String, _ detail: @autoclosure () -> String? = nil) {
+        guard Self.isDetailed else { return }
+        let m = message()
+        if Thread.isMainThread { MainThreadWatch.shared.note("\(category) · \(m)") }
+        addTrace(category, m, detail())
+    }
+
+    /// Étape du fil principal qui peut le bloquer (élément du lecteur,
+    /// session audio…) : retenue pour la ligne « Fil principal bloqué »
+    /// même réglage coupé, notée au journal détaillé s'il est actif.
+    func step(_ category: String, _ message: String, _ detail: String? = nil) {
+        if Thread.isMainThread { MainThreadWatch.shared.note("\(category) · \(message)") }
+        guard Self.isDetailed else { return }
+        addTrace(category, message, detail)
+    }
+
+    private func addTrace(_ category: String, _ message: String, _ detail: String?) {
+        let timestamp = Self.stampFormatters[ClockFormat.uses12h()]?.string(from: Date()) ?? ""
+        DispatchQueue.main.async {
+            let entry = LogEntry(id: self.counter, timestamp: timestamp, level: .debug,
+                                 category: category, message: message, detail: detail)
+            self.counter += 1
+            self.traceLogs.insert(entry, at: 0)
+            if self.traceLogs.count > self.maxTrace {
+                self.traceLogs.removeLast(self.traceLogs.count - self.maxTrace)
+            }
+            self.scheduleSave()
+        }
+    }
+
+    /// Lignes normales et détaillées mêlées, de la plus récente à la plus
+    /// ancienne (même compteur pour les deux).
+    func mergedLogs() -> [LogEntry] {
+        guard !traceLogs.isEmpty else { return logs }
+        return (logs + traceLogs).sorted { $0.id > $1.id }
+    }
+
+    /// Journal joint à un signalement ou à une réponse, réglage actif : les
+    /// `limit` dernières lignes, normales et détaillées, de la plus ancienne
+    /// à la plus récente, telles qu'écrites (français), jetons et signatures
+    /// retirés (LogScrub ; le Worker refait ce tri). Vide réglage coupé. Fil
+    /// principal.
+    func journalForReport(limit: Int = 400) -> [String] {
+        guard detailed else { return [] }
+        return mergedLogs().prefix(limit).reversed().map { e in
+            let line = "\(e.level.icon) \(e.timestamp) · \(e.category) · \(e.message)"
+                + (e.detail.map { " — \($0)" } ?? "") + (e.repeats > 1 ? " ×\(e.repeats)" : "")
+            return LogScrub.clean(line.replacingOccurrences(of: "\n", with: " "))
+        }
+    }
+
+    /// Modèle exact, système, mémoire de l'appli, chauffe et économie
+    /// d'énergie : tête du journal détaillé.
+    static func deviceSummary() -> String {
+        var info = utsname()
+        uname(&info)
+        let model = withUnsafeBytes(of: &info.machine) { raw in
+            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }
+        let p = ProcessInfo.processInfo
+        return "\(model) · \(UIDevice.current.systemName) \(UIDevice.current.systemVersion) · \(memoryFootprint())"
+            + " · chauffe \(thermalName(p.thermalState)) · économie d'énergie \(p.isLowPowerModeEnabled ? "activée" : "coupée")"
+    }
+
+    /// Mémoire occupée par l'app (« 412 Mo »), comme la compte iOS.
+    static func memoryFootprint() -> String {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let kr = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard kr == KERN_SUCCESS else { return "mémoire ?" }
+        return "mémoire \(info.phys_footprint / 1_048_576) Mo"
+    }
+
+    static func thermalName(_ s: ProcessInfo.ThermalState) -> String {
+        switch s {
+        case .nominal:  return "normale"
+        case .fair:     return "tiède"
+        case .serious:  return "élevée"
+        case .critical: return "critique"
+        @unknown default: return "?"
+        }
     }
 
     /// Une écriture au plus toutes les 10 s pendant que le journal se remplit.
@@ -198,7 +342,7 @@ final class AppLogger: ObservableObject {
     func warn   (_ c: String, _ m: String, _ d: String? = nil) { add(.warn,    c, m, d) }
     func error  (_ c: String, _ m: String, _ d: String? = nil) { add(.error,   c, m, d) }
     func debug  (_ c: String, _ m: String, _ d: String? = nil) { add(.debug,   c, m, d) }
-    func clear() { DispatchQueue.main.async { self.logs = []; self.saveNow() } }
+    func clear() { DispatchQueue.main.async { self.logs = []; self.traceLogs = []; self.saveNow() } }
 
     // ─── Session ─────────────────────────────────────────────────
     /// Début d'une session : date complète (le journal garde plusieurs
@@ -296,6 +440,92 @@ final class AppLogger: ObservableObject {
 
 let logger = AppLogger.shared
 
+/// Booléen lu et écrit de plusieurs fils.
+final class AtomicFlag {
+    private let lock = NSLock()
+    private var stored: Bool
+    init(_ value: Bool) { stored = value }
+    var value: Bool {
+        get { lock.lock(); defer { lock.unlock() }; return stored }
+        set { lock.lock(); stored = newValue; lock.unlock() }
+    }
+}
+
+/// Jetons, signatures et en-têtes d'autorisation retirés d'une ligne du
+/// journal avant qu'elle ne parte avec un signalement (le Worker refait ce
+/// tri) : paramètres d'adresse (`token`, `sig` d'usher, `auth`…) et
+/// « OAuth … » / « Bearer … ».
+enum LogScrub {
+    static func clean(_ line: String) -> String {
+        line
+            .replacingOccurrences(of: #"([?&;](?:token|sig|signature|auth|access_token|oauth_token|refresh_token|client_secret|password|pwd|apikey|api_key)=)[^&\s"']+"#,
+                                  with: "$1…", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: #"\b(OAuth|Bearer)\s+[A-Za-z0-9._~+/-]{8,}=*"#,
+                                  with: "$1 …", options: [.regularExpression, .caseInsensitive])
+    }
+}
+
+// MARK: – Réseau au journal détaillé
+/// Une requête vue par le journal détaillé : méthode, hôte et chemin (sans
+/// les paramètres, où passent jetons et signatures), opération GQL, code,
+/// durée et taille ; ou l'erreur d'iOS.
+enum NetTrace {
+    static func log(_ request: URLRequest, response: URLResponse?, bytes: Int, start: Date, error: Error?) {
+        let ms = Int(Date().timeIntervalSince(start) * 1000)
+        let method = request.httpMethod ?? "GET"
+        let url = request.url
+        // Morceaux de chemin trop longs remplacés : une playlist de Twitch
+        // porte sa signature dans le chemin (/v1/playlist/<signée>.m3u8).
+        let path = (url?.path ?? "").split(separator: "/", omittingEmptySubsequences: false)
+            .map { $0.count > 40 ? "…" : String($0) }.joined(separator: "/")
+        var target = (url?.host ?? "?") + path
+        if target.count > 120 { target = String(target.prefix(119)) + "…" }
+        if let op = operationName(request) { target += " (\(op))" }
+        if let error {
+            let ns = error as NSError
+            logger.trace("RÉSEAU", "\(method) \(target) en échec", "\(ms) ms · \(ns.domain) \(ns.code)")
+            return
+        }
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let size = bytes >= 10_240 ? "\(bytes / 1024) Ko" : "\(bytes) o"
+        logger.trace("RÉSEAU", "\(method) \(target) → \(code)", "\(ms) ms · \(size)")
+    }
+
+    /// Nom de l'opération d'une requête GQL (« PlaybackAccessToken »).
+    private static func operationName(_ request: URLRequest) -> String? {
+        guard request.url?.host == "gql.twitch.tv", let body = request.httpBody, body.count < 32_768,
+              let text = String(data: body, encoding: .utf8),
+              let key = text.range(of: "\"operationName\"") else { return nil }
+        let rest = text[key.upperBound...].drop { $0 == " " || $0 == ":" }
+        guard rest.first == "\"" else { return nil }
+        let name = rest.dropFirst().prefix { $0 != "\"" }
+        return name.isEmpty || name.count > 60 ? nil : String(name)
+    }
+}
+
+extension URLSession {
+    /// `data(for:)` noté au journal détaillé (NetTrace). Réglage coupé :
+    /// `data(for:)` tel quel, sans rien de plus.
+    func tracedData(for request: URLRequest) async throws -> (Data, URLResponse) {
+        guard AppLogger.isDetailed else { return try await self.data(for: request) }
+        let start = Date()
+        do {
+            let (body, response) = try await self.data(for: request)
+            NetTrace.log(request, response: response, bytes: body.count, start: start, error: nil)
+            return (body, response)
+        } catch {
+            NetTrace.log(request, response: nil, bytes: 0, start: start, error: error)
+            throw error
+        }
+    }
+
+    /// `data(from:)` noté au journal détaillé.
+    func tracedData(from url: URL) async throws -> (Data, URLResponse) {
+        guard AppLogger.isDetailed else { return try await self.data(from: url) }
+        return try await tracedData(for: URLRequest(url: url))
+    }
+}
+
 // MARK: – Fil principal bloqué
 /// L'app gèle (le fil principal ne répond plus) et finit fermée de force, ce
 /// que le journal prenait pour un plantage (fb_mwy5ueg4 : « App just freezes
@@ -308,12 +538,27 @@ private final class MainThreadWatch {
     static let shared = MainThreadWatch()
     static let startKey = "log_hang_start"
     static let lastKey = "log_hang_last"
+    /// Dernière étape notée par le fil principal avant un blocage en cours
+    /// (AppLogger.step / trace), pour le lancement suivant s'il finit fermé.
+    static let stepKey = "log_hang_step"
     /// Blocage noté à partir de 3 s.
     private static let threshold: TimeInterval = 3
 
     private let lock = NSLock()
     // Sous `lock`.
     private var lastPong = Date()
+    /// Dernière étape notée par le fil principal, et quand.
+    private var lastStep: (what: String, at: Date)?
+    /// Étape en cours au début du blocage noté (retenue par `tick`) : lue
+    /// au déblocage, avant que le fil principal n'en note d'autres.
+    private var blockedStep: String?
+
+    /// Fil principal : étape qui commence (changement d'élément du lecteur…).
+    func note(_ what: String) {
+        lock.lock()
+        lastStep = (String(what.prefix(160)), Date())
+        lock.unlock()
+    }
     /// Premier plan depuis ; nil hors du premier plan (l'app suspendue en
     /// arrière-plan ne répond pas non plus, sans être bloquée).
     private var activeSince: Date?
@@ -363,6 +608,15 @@ private final class MainThreadWatch {
             let start = now.addingTimeInterval(-since)
             hangStart = start
             ud.set(start.timeIntervalSince1970, forKey: Self.startKey)
+            // Le fil principal est bloqué : aucune étape notée depuis. Celle-ci
+            // est donc la dernière avant le blocage (avec son avance sur lui).
+            lock.lock()
+            let step = lastStep.map { s in
+                "\(s.what) (\(String(format: "%.1f", max(0, start.timeIntervalSince(s.at)))) s avant)"
+            }
+            blockedStep = step
+            lock.unlock()
+            if let step { ud.set(step, forKey: Self.stepKey) } else { ud.removeObject(forKey: Self.stepKey) }
         }
         ud.set(now.timeIntervalSince1970, forKey: Self.lastKey)
     }
@@ -375,14 +629,20 @@ private final class MainThreadWatch {
         // Attente commencée au premier plan : pas une suspension de l'app.
         let counted = activeSince.map { lastPong >= $0 } ?? false
         lastPong = now
+        let step = blockedStep
+        blockedStep = nil
         lock.unlock()
         queue.async { [weak self] in
             guard let self, self.hangStart != nil else { return }
             self.hangStart = nil
             UserDefaults.standard.removeObject(forKey: Self.startKey)
             UserDefaults.standard.removeObject(forKey: Self.lastKey)
+            UserDefaults.standard.removeObject(forKey: Self.stepKey)
         }
         guard counted, gap >= Self.threshold else { return }
-        logger.warn("APP", "Fil principal bloqué", String(format: "%.1f s", gap))
+        // La dernière étape notée dit sur quoi il a bloqué (avec son avance
+        // sur le blocage : longue, elle n'y est peut-être pour rien).
+        logger.warn("APP", "Fil principal bloqué",
+                    String(format: "%.1f s", gap) + (step.map { " · dernière étape : \($0)" } ?? ""))
     }
 }

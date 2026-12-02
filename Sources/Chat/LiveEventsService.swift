@@ -518,7 +518,7 @@ final class LiveEventsService: ObservableObject {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let token { req.setValue("OAuth \(token)", forHTTPHeaderField: "Authorization") }
         req.httpBody = body
-        guard let (data, _) = try? await URLSession.shared.data(for: req),
+        guard let (data, _) = try? await URLSession.shared.tracedData(for: req),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         return json["data"] as? [String: Any]
     }

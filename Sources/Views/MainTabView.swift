@@ -493,6 +493,7 @@ struct MainTabView: View {
                 variants: qualityVariants,
                 qualityNote: menuQualityNote,
                 onSelectQuality: { q in
+                    logger.step("LECTEUR", "Qualité choisie dans le menu", "\(currentQuality(qualityLinks ?? [:])) → \(q)")
                     // Toucher la qualité déjà cochée ne change pas la préférence.
                     if q != currentQuality(qualityLinks ?? [:]) {
                         store.rememberQualityChoice(q, among: Array((qualityLinks ?? [:]).keys), variants: qualityVariants)
@@ -2494,6 +2495,14 @@ struct MainTabView: View {
     /// résout, au lieu d'être démonté et remplacé par un écran d'attente.
     /// `keepVisibility` : voir playVod.
     private func startPlayback(_ mode: PlayerMode, soft: Bool = false, keepVisibility: Bool = false) {
+        let what: String
+        switch mode {
+        case .live(let channel):     what = "direct \(channel)"
+        case .vod(let id, _, _, _):  what = "VOD \(id)"
+        case .clip(let slug, _):     what = "clip \(slug)"
+        case .recovered(let rec):    what = "VOD retrouvée \(rec.streamID)"
+        }
+        logger.step("LECTEUR", "Lecture lancée", what + (soft ? " · en douce" : ""))
         // Plus d'aperçu de Découvrir sous le lecteur (son en double).
         DiscoverGate.shared.blocked = true
         // Referme le clavier s'il était ouvert (recherche en cours) : sinon il

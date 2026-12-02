@@ -47,7 +47,7 @@ final class TwitchGQL {
         req.setValue(Self.webUA,          forHTTPHeaderField: "User-Agent")
         if let t = token { req.setValue("OAuth \(t)", forHTTPHeaderField: "Authorization") }
         req.httpBody = payload
-        guard let (data, _) = try? await URLSession.shared.data(for: req),
+        guard let (data, _) = try? await URLSession.shared.tracedData(for: req),
               let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return nil }
         return arr.first
     }
@@ -102,7 +102,7 @@ final class TwitchGQL {
         req.setValue(Self.webUA,                 forHTTPHeaderField: "User-Agent")
         req.setValue("text/plain;charset=UTF-8", forHTTPHeaderField: "Content-Type")
         req.httpBody = payload
-        guard let (data, _) = try? await URLSession.shared.data(for: req),
+        guard let (data, _) = try? await URLSession.shared.tracedData(for: req),
               let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
               let first = arr.first else { return nil }
         if let errors = first["errors"] as? [[String: Any]], !errors.isEmpty {

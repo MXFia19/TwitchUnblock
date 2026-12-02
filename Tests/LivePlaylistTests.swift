@@ -150,6 +150,12 @@ enum LivePlaylistTests {
         let relayMaster = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\n" + relay720
         let relayChildren = LivePlaylistRewriter.wrappedChildren(in: LivePlaylistRewriter.rewrite(relayMaster, base: URL(string: relay480)!, lowLatency: true))
         expect(relayChildren.map(\.absoluteString) == [relay720], "Auto variants are found back without the marker")
+        // Same marker for the VOD loader (tuunmute://…/api/proxy?url=…&isVod=true).
+        let workerVod = "https://worker.example/api/proxy?url=https%3A%2F%2Fcdn.example%2F720p30%2Findex-dvr.m3u8&isVod=true"
+        let markedVod = LivePlaylistRewriter.markPath(workerVod)
+        expect(markedVod.hasPrefix("https://worker.example/api/proxy/__tu") && markedVod.contains(".m3u8?url="), "VOD proxy path gets the marker")
+        expect(LivePlaylistRewriter.unmarkPath(markedVod) == workerVod, "VOD proxy address comes back unchanged")
+        expect(LivePlaylistRewriter.markPath("https://cdn.example/720p30/index-dvr.m3u8") == "https://cdn.example/720p30/index-dvr.m3u8", "CDN playlists keep their address")
         expect(TwitchAdPlaylist.attribute(ad + ",X-TV-TWITCH-AD-POD-FILLED-DURATION=90", "DURATION") == "4", "Duration does not match a vendor attribute suffix")
         expect(TwitchAdPlaylist(mixed.replacingOccurrences(of: "DURATION=4", with: "DURATION=999999")).breaks[0].end.timeIntervalSince(clock) == 202, "Bound malformed long ranges")
         for value in ["nan", "inf", "-3", "bad"] {

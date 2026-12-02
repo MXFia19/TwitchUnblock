@@ -77,9 +77,13 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
         links.mapValues { wrapped(unwrap($0), mutedScheme) }
     }
 
+    /// Adresse emballée ; un chemin sans .m3u8 (Worker : `/api/proxy?url=…`
+    /// pour toutes les qualités) reçoit le marqueur de LivePlaylistRewriter,
+    /// retiré par `unwrap` : une adresse maison au même chemin, sans
+    /// extension, gelait iOS (VOD récente à passages coupés, Dani974, 02/12).
     private static func wrapped(_ link: String, _ scheme: String) -> String {
         guard link.hasPrefix("https://") else { return link }
-        return scheme + "://" + link.dropFirst("https://".count)
+        return scheme + "://" + LivePlaylistRewriter.markPath(link).dropFirst("https://".count)
     }
 
     /// VOD relancée après un arrêt : réécrite sur l'appareil, sans Worker (une
@@ -109,12 +113,12 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
 
     static func unwrap(_ url: URL) -> URL? {
         guard let s = url.scheme, s == scheme || s == mutedScheme else { return url }
-        return URL(string: "https://" + url.absoluteString.dropFirst(s.count + 3))
+        return URL(string: LivePlaylistRewriter.unmarkPath("https://" + url.absoluteString.dropFirst(s.count + 3)))
     }
 
     static func unwrap(_ link: String) -> String {
         for s in [scheme, mutedScheme] where link.hasPrefix(s + "://") {
-            return "https://" + link.dropFirst(s.count + 3)
+            return LivePlaylistRewriter.unmarkPath("https://" + link.dropFirst(s.count + 3))
         }
         return link
     }

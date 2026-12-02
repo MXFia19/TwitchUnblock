@@ -252,7 +252,10 @@ iPhone apps.
   playlist address without `.m3u8` (relay, backup Worker, custom sources)
   now gets a path of its own when it goes to the player
   (`…/api/proxy/__tu<8 hex>.m3u8?url=…`), removed again before the
-  request (`LivePlaylistRewriter`). The public proxies (Luminous,
+  request (`LivePlaylistRewriter`). Same for a recent VOD with muted parts,
+  read through the app's own loader (`tuunmute://`) when the Worker serves
+  its playlists: it froze the same way, a VOD played straight over https
+  never did. The public proxies (Luminous,
   PerfProd, nadeko/TTV.LOL) were removed: they let hundreds of ads a day
   through. An order saved with them goes back to the default one (My source
   and My proxy kept, at the top).

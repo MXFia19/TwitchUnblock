@@ -252,31 +252,42 @@ enum LivePlaylistRewriter {
     /// toutes, sans extension, faisait geler iOS au changement de qualité :
     /// services média bloqués 16 s puis redémarrés (-11819), avec le relais
     /// seulement, jamais avec Twitch officiel (fb_mx68b5n8, essai du 02/12).
-    /// `unwrap` le retire : le relais reçoit l'adresse d'origine.
+    /// `unwrap` le retire : le relais reçoit l'adresse d'origine. Même
+    /// marqueur pour les VODs à passages coupés (VodUnmuteLoader,
+    /// `tuunmute://…/api/proxy?url=…` du Worker) : même gel chez Dani974 sur
+    /// les VODs récentes à passages coupés, rien sur une VOD lue en https.
     static let marker = "/__tu"
 
     static func wrap(_ link: String, lowLatency: Bool) -> String {
         guard let url = URL(string: link) else { return link }
         let plain = unwrap(url).absoluteString
         guard plain.hasPrefix("https://") else { return link }
-        // Chemin (avant « ? » ou « # ») sans .m3u8 : morceau propre à
-        // l'adresse entière (paramètres compris), donc à chaque qualité.
-        let end = plain.firstIndex(where: { $0 == "?" || $0 == "#" }) ?? plain.endIndex
-        var path = String(plain[..<end])
-        if !path.lowercased().hasSuffix(".m3u8") {
-            if path.hasSuffix("/") { path.removeLast() }
-            path += "\(marker)\(digest(plain)).m3u8"
-        }
-        return (lowLatency ? scheme : bufferedScheme) + "://" + path.dropFirst(8) + plain[end...]
+        return (lowLatency ? scheme : bufferedScheme) + "://" + markPath(plain).dropFirst(8)
     }
 
     static func unwrap(_ url: URL) -> URL {
         guard isWrapped(url), let s = url.scheme else { return url }
-        var plain = "https://" + url.absoluteString.dropFirst(s.count + 3)
+        return URL(string: unmarkPath("https://" + url.absoluteString.dropFirst(s.count + 3))) ?? url
+    }
+
+    /// Adresse https dont le chemin (avant « ? » ou « # ») ne finit pas par
+    /// .m3u8 : morceau `/__tu<empreinte>.m3u8` ajouté, propre à l'adresse
+    /// entière (paramètres compris), donc à chaque qualité. Sinon telle quelle.
+    static func markPath(_ plain: String) -> String {
+        let end = plain.firstIndex(where: { $0 == "?" || $0 == "#" }) ?? plain.endIndex
+        var path = String(plain[..<end])
+        guard !path.lowercased().hasSuffix(".m3u8") else { return plain }
+        if path.hasSuffix("/") { path.removeLast() }
+        return path + "\(marker)\(digest(plain)).m3u8" + plain[end...]
+    }
+
+    /// markPath défait : l'adresse d'origine, à demander au serveur.
+    static func unmarkPath(_ marked: String) -> String {
+        var plain = marked
         if let r = plain.range(of: #"/__tu[0-9a-f]{8}\.m3u8(?=$|[?#])"#, options: .regularExpression) {
             plain.removeSubrange(r)
         }
-        return URL(string: plain) ?? url
+        return plain
     }
 
     /// Empreinte courte et stable d'une adresse (FNV-1a, 8 chiffres

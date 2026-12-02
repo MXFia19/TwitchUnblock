@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.78",
+          "buildVersion": "449",
+          "date": "2026-12-02T16:46:43Z",
+          "localizedDescription": "- Switching quality on the Bulgaria source no longer freezes the app: each quality now gets an address of its own, like official Twitch.\n- Detailed log: images (badges, emotes) no longer fill the network lines, and \"Main thread blocked\" names the player step it was waiting on.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-449/TwitchUnblock.ipa",
+          "size": 5093200,
+          "commit": "757336eecb69ddd0a4faa269396f0394914a32e9"
+        },
+        {
           "version": "1.7.77",
           "buildVersion": "448",
           "date": "2026-12-02T15:41:27Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-418/TwitchUnblock.ipa",
           "size": 4817415,
           "commit": "719f8b7c24a5d91f171164e0d40acb281549814d"
-        },
-        {
-          "version": "1.7.45",
-          "buildVersion": "417",
-          "date": "2026-11-18T19:50:54Z",
-          "localizedDescription": "- Connect an LG TV: Settings → Twitch Account → Connect an LG TV scans the QR code shown by the TwitchUnblock app on an LG TV and, after you confirm, sends it your Twitch web session, encrypted end to end, so the TV watches with your account (ad-free subs, followed channels). Only TwitchUnblock's Workers (or your own Worker) can receive it.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-417/TwitchUnblock.ipa",
-          "size": 4800349,
-          "commit": "bb272b6de899ec97716740da43c64e9fa9c4524f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.77",
-      "versionDate": "2026-12-02T15:41:27Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-448/TwitchUnblock.ipa",
-      "size": 5092205
+      "version": "1.7.78",
+      "versionDate": "2026-12-02T16:46:43Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-449/TwitchUnblock.ipa",
+      "size": 5093200
     }
   ],
   "news": []

@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.66",
+          "buildVersion": "66",
+          "date": "2026-12-02T07:29:34Z",
+          "localizedDescription": "- The usage sharing description also mentions the ad breaks.\n- A channel page no longer opens twice, categories refresh after 5 minutes, watch progress keeps the most recent videos, and a channel's delay is only reset once the new video loads.\n- A live or VOD stopped by an error now starts again on its own, and when the network comes back. The multi-live uses your preferred quality, and Top and categories say when they couldn't load.\n- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-66/TwitchUnblockTV.ipa",
+          "size": 3027326,
+          "commit": "d9b06a4ee5422006fdbc8954ae1dba03ccc1718e"
+        },
+        {
           "version": "0.1.57",
           "buildVersion": "57",
           "date": "2026-11-25",
@@ -61,10 +70,10 @@
           "commit": "31361aace31427663ca25a06adabd44206b8dd28"
         }
       ],
-      "version": "0.1.57",
-      "versionDate": "2026-11-25",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-57/TwitchUnblockTV.ipa",
-      "size": 2978165
+      "version": "0.1.66",
+      "versionDate": "2026-12-02T07:29:34Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-66/TwitchUnblockTV.ipa",
+      "size": 3027326
     }
   ]
 }

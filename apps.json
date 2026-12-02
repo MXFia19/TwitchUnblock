@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.79",
+          "buildVersion": "450",
+          "date": "2026-12-02T17:29:21Z",
+          "localizedDescription": "- Chat: opening the emote panel, the keyboard or coming back from Picture in Picture no longer empties the chat for a second or makes the screen jump (iPad in portrait).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
+          "size": 5096199,
+          "commit": "7006f63f5bd2c341b25eb43d1092861ecb21d5f7"
+        },
+        {
           "version": "1.7.78",
           "buildVersion": "449",
           "date": "2026-12-02T16:46:43Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
           "size": 4979815,
           "commit": "9631fcd0aebc816764429881fc1df9140cbb53da"
-        },
-        {
-          "version": "1.7.69",
-          "buildVersion": "439",
-          "date": "2026-11-29T19:27:58Z",
-          "localizedDescription": "- Continue watching: Remove from the list now also forgets the position on your account, so your other devices and the website no longer bring the old position back.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
-          "size": 4976501,
-          "commit": "d51dffa64ce0000139e1b50f85a215a8e2045792"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.78",
-      "versionDate": "2026-12-02T16:46:43Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-449/TwitchUnblock.ipa",
-      "size": 5093200
+      "version": "1.7.79",
+      "versionDate": "2026-12-02T17:29:21Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
+      "size": 5096199
     }
   ],
   "news": []

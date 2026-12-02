@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.77",
+          "buildVersion": "448",
+          "date": "2026-12-02T15:41:27Z",
+          "localizedDescription": "- New setting \"Detailed log\" at the top of the log screen (off by default): the app records much more (each playback and quality change step, network requests, what iOS says of the stream, audio, chat rate, memory) to understand a bug, kept apart from the normal log.\n- With \"Detailed log\" on, a bug report or a reply carries its last 400 lines (without tokens or signatures), and the form says so before sending.\n- \"Main thread blocked\" now says what the app was doing when it froze.\n- Apple TV: Settings → Recent errors has the \"Detailed log\" switch and \"Send the log to the developer\".",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-448/TwitchUnblock.ipa",
+          "size": 5092205,
+          "commit": "9fc85ee0918e385b82682d9f7b6dc192e9acb246"
+        },
+        {
           "version": "1.7.76",
           "buildVersion": "446",
           "date": "2026-12-01T20:57:03Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-417/TwitchUnblock.ipa",
           "size": 4800349,
           "commit": "bb272b6de899ec97716740da43c64e9fa9c4524f"
-        },
-        {
-          "version": "1.7.44",
-          "buildVersion": "416",
-          "date": "2026-11-18T17:08:29Z",
-          "localizedDescription": "- New live source \"My proxy\" (Settings → Player): your own HTTP proxy (host:port, optional username and password, e.g. a TTV LOL PRO proxy). The playback token and the stream's playlists go through it while the video still comes straight from Twitch; if it can't be reached or refuses the credentials, the next source takes over and Settings says why.\n- Following a category while your Twitch web session is connected now also follows it on your Twitch account; if Twitch refuses, it stays followed in the app.\n- Player: new setting \"Volume and brightness by swiping\" (Settings → Player, off by default) — in landscape, swipe up or down on the right third of the picture for the volume, on the left third for the brightness, with a small indicator; the middle keeps the swipe down that minimizes the player.\n- Settings → Backup: \"Send my settings to TU Test\" (or \"to TwitchUnblock\" from TU Test), shown when the other app is installed, opens it with your channels, settings and Continue watching; it asks Everything / Channels only before importing. Large backups go through the clipboard (Import from clipboard).\n- Channel VODs: a game filter (All games by default) next to the keyword filter shows only the VODs of the game you pick, with the number of VODs per game, and loads older VODs when few are found.\n- Player: in landscape, drag the chat over the picture by the small handle at its top — when you let go, it snaps to the nearest corner or edge (the six places of Settings → Chat → Chat on the video), to keep it clear of the facecam.\n- Chat: new \"Hide gifted subs\" setting (Settings → Chat, off by default) hides the \"X gifted a sub to Y\" lines that flood the chat when someone gifts a batch, including the ones already shown; the batch message stays. Synced with the website and kept in the backup.\n- Multi-live: the tile you hear can switch to audio only (🎧 on the tile) — a plain background replaces the picture, for less data and battery; the same button brings the picture back.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-416/TwitchUnblock.ipa",
-          "size": 4742202,
-          "commit": "2526a3381794a5164a045c3dcf30be884c396a41"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.76",
-      "versionDate": "2026-12-01T20:57:03Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-446/TwitchUnblock.ipa",
-      "size": 5059617
+      "version": "1.7.77",
+      "versionDate": "2026-12-02T15:41:27Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-448/TwitchUnblock.ipa",
+      "size": 5092205
     }
   ],
   "news": []

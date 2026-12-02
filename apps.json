@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.78",
+          "buildVersion": "449",
+          "date": "2026-12-02T16:46:43Z",
+          "localizedDescription": "- Switching quality on the Bulgaria source no longer freezes the app: each quality now gets an address of its own, like official Twitch.\n- Detailed log: images (badges, emotes) no longer fill the network lines, and \"Main thread blocked\" names the player step it was waiting on.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-449/TwitchUnblock.ipa",
+          "size": 5093200,
+          "commit": "757336eecb69ddd0a4faa269396f0394914a32e9"
+        },
+        {
           "version": "1.7.77",
           "buildVersion": "448",
           "date": "2026-12-02T15:41:27Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
           "size": 4976501,
           "commit": "d51dffa64ce0000139e1b50f85a215a8e2045792"
-        },
-        {
-          "version": "1.7.68",
-          "buildVersion": "438",
-          "date": "2026-11-29T18:50:26Z",
-          "localizedDescription": "- Live: changing the speed during a live no longer changes the VOD speed setting.\n- Chat: links followed by a period or a parenthesis open correctly, deleted or banned messages stay hidden in the loaded history, the chat rules are asked before a reply, and a refused account now says so in the message field.\n- Chat: the bot commands list shows an error with Retry when it can't load, and the username color sheet shows your current color.\n- Channel points: the bonus chest is claimed without holding up the rest, and a refused integrity check is explained when redeeming a reward.\n- Downloads: a VOD whose playlist can't be reached shows a network error, asking for the chat of an already downloaded VOD now fetches it, and background retries are spaced out.\n- Notifications: the channel list keeps your local follows when the account can't be read.\n- Hidden content: the list no longer says nothing is hidden when only tags are, and a hidden category keeps its picture.\n- Search: a network error is shown instead of an empty result.\n- Settings sync: after switching to another account, its own saved settings are loaded instead of being replaced by this device's.\n- Apple TV: a channel page no longer opens twice, categories refresh after 5 minutes, watch progress keeps the most recent videos, and a channel's delay is only reset once the new video loads.\n- Mac: counted as a Mac in the usage statistics.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-438/TwitchUnblock.ipa",
-          "size": 4972606,
-          "commit": "ef5204c11434f271803a3df598b51e81ea9b1faf"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.77",
-      "versionDate": "2026-12-02T15:41:27Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-448/TwitchUnblock.ipa",
-      "size": 5092205
+      "version": "1.7.78",
+      "versionDate": "2026-12-02T16:46:43Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-449/TwitchUnblock.ipa",
+      "size": 5093200
     }
   ],
   "news": []

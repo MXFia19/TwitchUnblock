@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.68",
+          "buildVersion": "68",
+          "date": "2026-12-02T16:06:12Z",
+          "localizedDescription": "- Settings → Recent errors has the \"Detailed log\" switch and \"Send the log to the developer\".",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-68/TwitchUnblockTV.ipa",
+          "size": 3073040,
+          "commit": "2fe5561e0b67bd9767a3e211e9def8b91da016f9"
+        },
+        {
           "version": "0.1.65",
           "buildVersion": "65",
           "date": "2026-12-01T21:10:47Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-45/TwitchUnblockTV.ipa",
           "size": 2892287,
           "commit": "7613bf3d829d0ce23ea17418aaeaccff3df33c85"
-        },
-        {
-          "version": "0.1.44",
-          "buildVersion": "44",
-          "date": "2026-11-07T10:38:11Z",
-          "localizedDescription": "- Multi-live — up to 4 lives side by side; press and hold a live's card to add it, then open Multi-live from the bar at the top of the list. The sound follows the selected tile, Select makes it full screen",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-44/TwitchUnblockTV.ipa",
-          "size": 2890812,
-          "commit": "f5bddf30560694a8444d75b044dbf3cb9c70fe0c"
         }
       ],
-      "version": "0.1.65",
-      "versionDate": "2026-12-01T21:10:47Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-65/TwitchUnblockTV.ipa",
-      "size": 3027326
+      "version": "0.1.68",
+      "versionDate": "2026-12-02T16:06:12Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-68/TwitchUnblockTV.ipa",
+      "size": 3073040
     }
   ]
 }

@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.80",
+          "buildVersion": "451",
+          "date": "2026-12-02T18:32:36Z",
+          "localizedDescription": "- Recent VODs with muted parts no longer freeze the app when they start or change quality.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
+          "size": 5096815,
+          "commit": "55a7b6d3c1b7390547b5b5a68ba08cf82884c3d2"
+        },
+        {
           "version": "1.7.79",
           "buildVersion": "450",
           "date": "2026-12-02T17:29:21Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
           "size": 5015741,
           "commit": "08df7eb06ee16b07c1ca43da848ea6099b59e5b0"
-        },
-        {
-          "version": "1.7.70",
-          "buildVersion": "440",
-          "date": "2026-11-29T20:45:17Z",
-          "localizedDescription": "- Usage sharing: the description now says the ad breaks you see are sent too.\n- Ad breaks: with the web session connected but “Watch ad-free with my sub” off, the tip now tells you to turn that setting on.\n- Downloads: the −1 min and +1 min buttons are translated.\n- Logs: the multi-live resume line only appears when tiles were really restarted and is translated; stream and video titles in the log are no longer partly translated.\n- Apple TV: the usage sharing description also mentions the ad breaks.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
-          "size": 4979815,
-          "commit": "9631fcd0aebc816764429881fc1df9140cbb53da"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.79",
-      "versionDate": "2026-12-02T17:29:21Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
-      "size": 5096199
+      "version": "1.7.80",
+      "versionDate": "2026-12-02T18:32:36Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
+      "size": 5096815
     }
   ],
   "news": []

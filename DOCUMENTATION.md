@@ -541,7 +541,13 @@ iPhone apps.
   keyboard or a return from Picture in Picture animated it, the last message
   slipped off screen for an instant and the list was rebuilt for nothing —
   the chat went blank for a second and the screen jumped (iPad in
-  portrait). During Picture in Picture (shown, or asked for when leaving the
+  portrait). And before rebuilding, the app first scrolls the list back to
+  the bottom: the lazy list has often only lost its place (a line made wider
+  by an emote loaded after it, wider than the square kept for it), and a
+  rebuild made the chat blink. It rebuilds only if that didn't bring the
+  last message back. The detailed log notes each missed check: chat height,
+  where the bottom was, number of messages, how long the size had been
+  stable, and what was done. During Picture in Picture (shown, or asked for when leaving the
   player), the chat now stays connected like in fullscreen: it was taken
   down 0.6 s after PiP started, then reconnected and reloaded its history on
   the way back, which made the screen flicker (`PlayerPiP.keepsPlayerAlive`).

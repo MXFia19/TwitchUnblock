@@ -594,6 +594,7 @@ struct ChatView: View {
                                 // … mais ne jugera qu'une taille stable (checkBottomShown).
                                 bottomProbe.height = h
                                 bottomProbe.sizeChangedAt = Date()
+                                bottomProbe.rescrollTried = false
                                 guard autoScroll else { return }
                                 DispatchQueue.main.async { proxy.scrollTo(bottomAnchor, anchor: .bottom) }
                             }
@@ -603,6 +604,9 @@ struct ChatView: View {
                                 // Liste (re)dessinée : sa mise en page se pose.
                                 bottomProbe.height = geo.size.height
                                 bottomProbe.sizeChangedAt = Date()
+                                // Recalage du garde-fou (checkBottomShown) : par
+                                // le lecteur de défilement de cette liste-ci.
+                                bottomProbe.scrollToBottom = { proxy.scrollTo(bottomAnchor, anchor: .bottom) }
                                 guard autoScroll else { return }
                                 DispatchQueue.main.async { proxy.scrollTo(bottomAnchor, anchor: .bottom) }
                             }
@@ -959,13 +963,41 @@ struct ChatView: View {
             }
             let y = bottomProbe.y
             let shown = y.map { $0 > -40 && $0 < height + 40 } ?? false
-            if shown { rebuildStreak = 0; return }
+            if shown {
+                if bottomProbe.rescrollTried {
+                    bottomProbe.rescrollTried = false
+                    logger.trace("CHAT", "Bas du chat retrouvé par un recalage", "liste gardée, pas reconstruite")
+                }
+                rebuildStreak = 0
+                return
+            }
+            // Journal détaillé : de quoi dire pourquoi le bas manquait.
+            let state = "hauteur \(Int(height)) pt · bas à \(y.map { String(format: "%.0f pt", $0) } ?? "sentinelle absente")"
+                + " · \(chat.messages.count) messages · taille stable depuis \(String(format: "%.1f", since)) s"
+            // D'abord un recalage tout en bas, sans reconstruire : la liste
+            // paresseuse s'est souvent seulement trompée de position (une ligne
+            // élargie par une emote chargée après coup, plus large que le
+            // carré réservé). Reconstruite, elle se vidait une image et
+            // l'affichage sautait (Dani974, iPad en portrait, 02/12).
+            if !bottomProbe.rescrollTried, let rescroll = bottomProbe.scrollToBottom {
+                bottomProbe.rescrollTried = true
+                logger.trace("CHAT", "Bas du chat hors de l'écran : recalage tout en bas", state)
+                rescroll()
+                checkBottomShown(height: height)
+                return
+            }
+            bottomProbe.rescrollTried = false
             let waits = Self.rebuildWaits
             guard rebuildStreak < waits.count,
-                  Date().timeIntervalSince(lastListRebuild) > waits[rebuildStreak] else { return }
+                  Date().timeIntervalSince(lastListRebuild) > waits[rebuildStreak] else {
+                logger.trace("CHAT", "Bas du chat hors de l'écran : rien fait",
+                             state + (rebuildStreak < waits.count ? " · garde-fou en attente" : " · garde-fou en pause"))
+                return
+            }
             rebuildStreak += 1
             lastListRebuild = Date()
             listID += 1
+            logger.trace("CHAT", "Bas du chat hors de l'écran : liste reconstruite (n° \(rebuildStreak))", state)
             if rebuildStreak == 1 {
                 logger.warn("CHAT", "Bas du chat hors de l'écran : liste reconstruite",
                             y.map { String(format: "%.0f pt", $0) } ?? "sentinelle absente")
@@ -1831,6 +1863,10 @@ private final class ChatBottomProbe {
     var sizeChangedAt = Date.distantPast
     /// Vérification déjà reportée à la fin d'un changement de taille.
     var recheckPending = false
+    /// Recalage tout en bas de la liste en place (posé à son apparition).
+    var scrollToBottom: (() -> Void)?
+    /// Bas manquant : recalage déjà tenté, la prochaine fois on reconstruit.
+    var rescrollTried = false
 }
 
 /// Haut de la sentinelle de bas de liste dans la zone visible du chat.

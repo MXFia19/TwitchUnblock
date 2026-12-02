@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.79",
+          "buildVersion": "450",
+          "date": "2026-12-02T17:29:21Z",
+          "localizedDescription": "- Chat: opening the emote panel, the keyboard or coming back from Picture in Picture no longer empties the chat for a second or makes the screen jump (iPad in portrait).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
+          "size": 5096199,
+          "commit": "7006f63f5bd2c341b25eb43d1092861ecb21d5f7"
+        },
+        {
           "version": "1.7.78",
           "buildVersion": "449",
           "date": "2026-12-02T16:46:43Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-419/TwitchUnblock.ipa",
           "size": 4839696,
           "commit": "900924dfa3f08b886767d3b9c6d409535252aa0e"
-        },
-        {
-          "version": "1.7.46",
-          "buildVersion": "418",
-          "date": "2026-11-19T08:50:31Z",
-          "localizedDescription": "- Landscape chat: when the chat kept following the live but showed an empty area (it only came back after rotating the phone), the list now rebuilds itself.\n- BetterTTV, FFZ and 7TV emotes that load after the chat has connected now also show in the messages already on screen; a service that didn't answer is tried again when you reopen the chat instead of never until the app restarts, and its failure is written to the log.\n- Live rewind at 2×: with Low latency on, the catch-up speed was undone every second and the player got stuck; it now plays at the chosen speed up to the live edge.\n- Channel ad break while subscribed: if an ad break comes although your account watches that channel ad-free, the app checks your account again and reloads the live through it; logged in without the web session, it tells you once how to watch ad-free with your sub.\n- Viewer counts past a million now read 1.2M instead of 1234.6k.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-418/TwitchUnblock.ipa",
-          "size": 4817415,
-          "commit": "719f8b7c24a5d91f171164e0d40acb281549814d"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.78",
-      "versionDate": "2026-12-02T16:46:43Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-449/TwitchUnblock.ipa",
-      "size": 5093200
+      "version": "1.7.79",
+      "versionDate": "2026-12-02T17:29:21Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
+      "size": 5096199
     }
   ],
   "news": []

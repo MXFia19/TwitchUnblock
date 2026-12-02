@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.82",
+          "buildVersion": "453",
+          "date": "2026-12-02T19:43:06Z",
+          "localizedDescription": "- Chat: when the last message slips off screen, the chat scrolls back to the bottom before rebuilding its list, so it no longer blinks or jumps to older messages (iPad in portrait).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-453/TwitchUnblock.ipa",
+          "size": 5099254,
+          "commit": "ef4433ef2ab060c37e7accfe78783d05fb172082"
+        },
+        {
           "version": "1.7.81",
           "buildVersion": "452",
           "date": "2026-12-02T18:42:03Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-422/TwitchUnblock.ipa",
           "size": 4844579,
           "commit": "78273a873ba92218db527cce6cd12247c5a73704"
-        },
-        {
-          "version": "1.7.49",
-          "buildVersion": "421",
-          "date": "2026-11-21T21:27:05Z",
-          "localizedDescription": "- The website moved to twitchunblock-web.pages.dev: the app's links to it now open the new address",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-421/TwitchUnblock.ipa",
-          "size": 4840121,
-          "commit": "277fe0ab7586ecd102a9bdac8ed11f60fb636f48"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.81",
-      "versionDate": "2026-12-02T18:42:03Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-452/TwitchUnblock.ipa",
-      "size": 5097066
+      "version": "1.7.82",
+      "versionDate": "2026-12-02T19:43:06Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-453/TwitchUnblock.ipa",
+      "size": 5099254
     }
   ],
   "news": []

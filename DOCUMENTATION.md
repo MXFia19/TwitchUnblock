@@ -533,7 +533,12 @@ iPhone apps.
   would. A rebuild that doesn't bring the last message back is only tried
   again after 30 s, then 2 minutes, then not until you scroll or the chat
   changes size: in 1.7.2 it could repeat every 5 seconds without end, which
-  made the chat jump and could end up freezing the app.
+  made the chat jump and could end up freezing the app. The check now waits
+  until the chat's size hasn't changed for 1.5 s: while the emote panel, the
+  keyboard or a return from Picture in Picture animated it, the last message
+  slipped off screen for an instant and the list was rebuilt for nothing —
+  the chat went blank for a second and the screen jumped (iPad in
+  portrait).
 * 🚫 **Banned from a chat? Still readable** — when Twitch refuses your account
   in a channel's chat (banned), the chat keeps going read-only without your
   account, with a banner in place of the message box and a **Retry with my

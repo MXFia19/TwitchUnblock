@@ -589,14 +589,20 @@ struct ChatView: View {
                             // La zone du chat change de hauteur (clavier, rotation…) : on
                             // reste calé en bas si on suivait, sinon
                             // le bas sort de l'écran et le suivi semble s'arrêter.
-                            .onChange(of: geo.size.height) { _ in
+                            .onChange(of: geo.size.height) { h in
                                 rebuildStreak = 0   // autre taille : le garde-fou repart
+                                // … mais ne jugera qu'une taille stable (checkBottomShown).
+                                bottomProbe.height = h
+                                bottomProbe.sizeChangedAt = Date()
                                 guard autoScroll else { return }
                                 DispatchQueue.main.async { proxy.scrollTo(bottomAnchor, anchor: .bottom) }
                             }
                             // Recréée à la fermeture du sélecteur d'emotes : elle
                             // repartait du haut (les plus vieux messages).
                             .onAppear {
+                                // Liste (re)dessinée : sa mise en page se pose.
+                                bottomProbe.height = geo.size.height
+                                bottomProbe.sizeChangedAt = Date()
                                 guard autoScroll else { return }
                                 DispatchQueue.main.async { proxy.scrollTo(bottomAnchor, anchor: .bottom) }
                             }
@@ -920,9 +926,30 @@ struct ChatView: View {
     /// sous iOS 27, chat qui saute, app qui finissait par geler.
     private static let rebuildWaits: [TimeInterval] = [5, 30, 120]
 
+    /// Taille de la zone du chat stable depuis au moins ce temps avant de
+    /// juger que le bas a disparu. Pendant une animation (panneau des emotes,
+    /// clavier, retour de l'image dans l'image, rotation), chaque image
+    /// changeait la hauteur, relançait le garde-fou, et la sentinelle passait
+    /// un instant hors champ : liste reconstruite pour rien, chat vide une
+    /// seconde et affichage qui saute (Dani974, iPad en portrait, vidéos du
+    /// 02/12 ; « liste reconstruite » une douzaine de fois par heure).
+    private static let stableSize: TimeInterval = 1.5
+
     private func checkBottomShown(height: CGFloat) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             guard autoScroll, !isDragging, height > 40 else { return }
+            // Taille qui change encore, ou changée depuis l'appel : jugée une
+            // fois stable (une seule vérification reportée à la fois).
+            let since = Date().timeIntervalSince(bottomProbe.sizeChangedAt)
+            if since < Self.stableSize || abs(bottomProbe.height - height) > 1 {
+                guard !bottomProbe.recheckPending else { return }
+                bottomProbe.recheckPending = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + max(0.1, Self.stableSize - since)) {
+                    bottomProbe.recheckPending = false
+                    checkBottomShown(height: bottomProbe.height)
+                }
+                return
+            }
             let y = bottomProbe.y
             let shown = y.map { $0 > -40 && $0 < height + 40 } ?? false
             if shown { rebuildStreak = 0; return }
@@ -1788,9 +1815,15 @@ struct MessageFlowLayout: Layout {
 }
 
 /// Haut de la sentinelle de bas de liste dans la zone visible du chat (nil :
-/// pas dessinée, loin de l'écran).
+/// pas dessinée, loin de l'écran). Avec la dernière hauteur de la zone du
+/// chat et l'heure de son dernier changement : le garde-fou de
+/// checkBottomShown ne juge qu'une taille stable.
 private final class ChatBottomProbe {
     var y: CGFloat?
+    var height: CGFloat = 0
+    var sizeChangedAt = Date.distantPast
+    /// Vérification déjà reportée à la fin d'un changement de taille.
+    var recheckPending = false
 }
 
 /// Haut de la sentinelle de bas de liste dans la zone visible du chat.

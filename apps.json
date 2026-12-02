@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.81",
+          "buildVersion": "452",
+          "date": "2026-12-02T18:42:03Z",
+          "localizedDescription": "- Coming back from Picture in Picture no longer makes the screen flicker: the chat stays connected meanwhile, like in fullscreen.\n- Recent VODs with muted parts no longer freeze the app when they start or change quality.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-452/TwitchUnblock.ipa",
+          "size": 5097066,
+          "commit": "4bdb09d895846c76618db79d47810425d22eda34"
+        },
+        {
           "version": "1.7.80",
           "buildVersion": "451",
           "date": "2026-12-02T18:32:36Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-442/TwitchUnblock.ipa",
           "size": 5028773,
           "commit": "ddc38d832043d7c80477962df5880112c33f00da"
-        },
-        {
-          "version": "1.7.71",
-          "buildVersion": "441",
-          "date": "2026-11-29T22:02:10Z",
-          "localizedDescription": "- Chat: the chat now starts points, pinned messages, drops, follow, events and raids even when it opens without the channel id, and a reply is sent only once.\n- Channel points: an unknown balance is no longer shown as 0, and a resolved prediction waits for its winner.\n- Multi-live: a tile that plays briefly then fails no longer restarts forever, and audio resumes for every tile after a call.\n- Accounts: tokens are read again after the first unlock of the device, and the clip sheet says why a web sign-in was refused.\n- Various fixes: VOD lengths kept between launches, invalid channel names reported in multi-live, Discover previews that fail say so.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-441/TwitchUnblock.ipa",
-          "size": 5015741,
-          "commit": "08df7eb06ee16b07c1ca43da848ea6099b59e5b0"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.80",
-      "versionDate": "2026-12-02T18:32:36Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
-      "size": 5096815
+      "version": "1.7.81",
+      "versionDate": "2026-12-02T18:42:03Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-452/TwitchUnblock.ipa",
+      "size": 5097066
     }
   ],
   "news": []

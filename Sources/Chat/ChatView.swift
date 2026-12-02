@@ -889,7 +889,14 @@ struct ChatView: View {
     /// gardait IRC, points et minuteries jusqu'à la fermeture de l'app.
     private func scheduleTeardown(after delay: Double, fullscreenSeen: Bool = false) {
         let work = DispatchWorkItem {
-            if PlayerFullscreen.isActive { scheduleTeardown(after: 1, fullscreenSeen: true); return }
+            // Plein écran ou image dans l'image (montrée, ou demandée en
+            // quittant le lecteur) : rien n'est coupé tant qu'ils durent. Le
+            // PiP n'était pas vérifié : 0,6 s après son départ, le chat était
+            // démonté, puis se reconnectait et rechargeait son historique au
+            // retour — l'écran « clignotait » (fb_mx6aeaqa, iPad en portrait).
+            if PlayerFullscreen.isActive || PlayerPiP.shared.keepsPlayerAlive {
+                scheduleTeardown(after: 1, fullscreenSeen: true); return
+            }
             // Plein écran fini : une vue qui revient réapparaît d'abord
             // (onAppear annule ce démontage) — on lui en laisse le temps.
             if fullscreenSeen { scheduleTeardown(after: 0.8); return }

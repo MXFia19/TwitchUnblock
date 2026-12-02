@@ -541,7 +541,10 @@ iPhone apps.
   keyboard or a return from Picture in Picture animated it, the last message
   slipped off screen for an instant and the list was rebuilt for nothing —
   the chat went blank for a second and the screen jumped (iPad in
-  portrait).
+  portrait). During Picture in Picture (shown, or asked for when leaving the
+  player), the chat now stays connected like in fullscreen: it was taken
+  down 0.6 s after PiP started, then reconnected and reloaded its history on
+  the way back, which made the screen flicker (`PlayerPiP.keepsPlayerAlive`).
 * 🚫 **Banned from a chat? Still readable** — when Twitch refuses your account
   in a channel's chat (banned), the chat keeps going read-only without your
   account, with a banner in place of the message box and a **Retry with my

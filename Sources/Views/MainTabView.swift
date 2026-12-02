@@ -1054,7 +1054,16 @@ struct MainTabView: View {
         // En paysage, la vidéo et le chat se partagent la largeur : empiler
         // verticalement ne laisserait qu'un timbre-poste à l'image.
         GeometryReader { geo in
-            let landscape = geo.size.width > geo.size.height
+            // Paysage jugé sur la zone entière (taille + marges), que ni le
+            // clavier ni la barre d'état ne changent. Sur la seule zone libre,
+            // un iPad en portrait clavier ouvert (820 × 820 pt sur un iPad Air
+            // 11 pouces) passait pour du paysage : barre d'état masquée, 24 pt
+            // rendus en hauteur, retour au portrait, barre réaffichée… en
+            // boucle. Le clavier s'ouvrait et se refermait, le chat se vidait
+            // (Dani974, iPad, TU Test 1.7.82).
+            let insets = geo.safeAreaInsets
+            let landscape = geo.size.width + insets.leading + insets.trailing
+                > geo.size.height + insets.top + insets.bottom
 
             ZStack(alignment: .top) {
                 Color.tDark.ignoresSafeArea()
@@ -1065,7 +1074,12 @@ struct MainTabView: View {
                         refreshNotchSide()
                     }
                     .onChange(of: geo.size.height) { pull.height = $0 }
-                    .onChange(of: landscape) { _ in refreshNotchSide() }
+                    .onChange(of: landscape) { on in
+                        refreshNotchSide()
+                        logger.trace("LECTEUR", on ? "Disposition paysage" : "Disposition portrait",
+                                     "zone \(Int(geo.size.width))×\(Int(geo.size.height)) · marges "
+                                     + "\(Int(insets.top))/\(Int(insets.bottom))/\(Int(insets.leading))/\(Int(insets.trailing))")
+                    }
                     // Demi-tour d'un paysage à l'autre : ni la taille ni les
                     // marges ne changent. L'interface tourne après l'appareil,
                     // d'où la relecture une fois l'animation passée.

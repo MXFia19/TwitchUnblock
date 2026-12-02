@@ -53,7 +53,13 @@ iPhone apps.
   Twitch does it. Play/pause, scrubbing, quality, refresh, a speaker button to
   mute the stream, orientation. On iPhone the app stays in portrait;
   landscape is for the player opened full size and multi-live, and closing
-  or shrinking the player in landscape brings the app back to portrait. Apple's
+  or shrinking the player in landscape brings the app back to portrait. The
+  player (and multi-live) picks its landscape layout from the whole window,
+  margins included, never from the space the keyboard leaves: on an iPad in
+  portrait, the chat keyboard left a square space that passed for landscape,
+  the player hid the status bar, got 24 pt back, returned to portrait and
+  showed the bar again — in a loop, the keyboard opening and closing and the
+  chat going blank. Apple's
   native player stays available as a fallback in Settings. Changing quality
   keeps your place, in Apple's player too (a live you rewound keeps its delay);
   a VOD you had finished starts over from the beginning; when the stream drops for good, the
@@ -1145,7 +1151,9 @@ iPhone apps.
   (segments, ad breaks, size), every network request but images — badges,
   emotes, thumbnails — (method, host and path without its parameters,
   GraphQL operation, status, time, size), the chat's
-  message rate, memory warnings, device temperature and Low Power Mode. The
+  message rate, each switch of the player between portrait and landscape
+  layouts (with its area and margins), memory warnings, device temperature
+  and Low Power Mode. The
   "Detail" filter shows these lines mixed with the others, and sharing or
   exporting the log includes them. A bug report, or a reply in its
   conversation, then carries the last 400 lines (the form says so before

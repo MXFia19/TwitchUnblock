@@ -669,6 +669,7 @@ enum LogTranslator {
         "Retour dans l'app après une interruption (": ["Back in the app after an interruption (", "Vuelta a la app tras una interrupción (", "Возврат в приложение после прерывания ("],
         "Retour envoyé": ["Report sent", "Comentario enviado", "Отзыв отправлен"],
         "Retour refusé": ["Report refused", "Comentario rechazado", "Отзыв отклонён"],
+        "Retours du compte retrouvés": ["Account reports recovered", "Comentarios de la cuenta recuperados", "Отзывы аккаунта восстановлены"],
         "Retrait du comptage demandé": ["Removal from the count requested", "Retirada del recuento solicitada", "Запрошено исключение из подсчёта"],
         "Retrait du comptage pas encore confirmé": ["Removal from the count not confirmed yet", "Retirada del recuento aún sin confirmar", "Исключение из подсчёта ещё не подтверждено"],
         "Réveil en arrière-plan refusé par iOS": ["Background wake-up refused by iOS", "Despertar en segundo plano rechazado por iOS", "Фоновое пробуждение отклонено iOS"],

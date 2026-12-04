@@ -26,7 +26,14 @@ final class AppStore: ObservableObject {
             // Historique et progression d'ici rattachés à ce compte : ceux
             // d'un autre compte ne partent jamais sur le sien. Pas avant
             // qu'init ait lu ces données (il s'en charge lui-même).
-            if syncLoaded, let id = twitchUserId, !id.isEmpty, id != oldValue { adoptSyncOwner(id) }
+            if syncLoaded, let id = twitchUserId, !id.isEmpty, id != oldValue {
+                adoptSyncOwner(id)
+                // Connexion, autre compte : ses retours signés (site, autre
+                // appareil, avant une réinstallation) reviennent dans « Mes
+                // signalements ».
+                let token = twitchToken
+                Task { @MainActor in await FeedbackStore.shared.recoverFromAccount(token: token, userId: id) }
+            }
             // Compte de l'app connu ou changé : la session web doit être la sienne.
             if let id = twitchUserId, id != oldValue, twitchWebToken != nil {
                 Task { @MainActor [weak self] in await self?.validateWebSession() }

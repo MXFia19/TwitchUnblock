@@ -253,7 +253,12 @@ struct FeedbackSheet: View {
         }
         .background(Color.tDark.ignoresSafeArea())
         .onAppear { messageFocused = true }
-        .task { await inbox.refresh() }
+        .task {
+            // Retours signés ailleurs avec le compte : le bouton « Mes
+            // signalements » apparaît s'il y en a.
+            await inbox.recoverFromAccount(token: store.twitchToken, userId: store.twitchUserId)
+            await inbox.refresh()
+        }
         .sheet(isPresented: $showMine) {
             NavigationStack { MyFeedbackList() }
                 .environmentObject(store)
@@ -282,6 +287,12 @@ struct FeedbackSheet: View {
         if let name = signedName {
             body["name"] = name.value
             body["nameSource"] = name.source
+            // Signé avec le compte : son jeton OAuth part avec (jamais la
+            // session web), le Worker vérifie le login et rattache le retour
+            // au compte — retrouvé après une réinstallation, ou ailleurs.
+            if name.source == "twitch", let token = store.twitchToken, !token.isEmpty {
+                req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            }
         }
         // Réglage « Journal détaillé » actif : ses 400 dernières lignes (dit
         // dans le résumé ci-dessous, avant l'envoi).

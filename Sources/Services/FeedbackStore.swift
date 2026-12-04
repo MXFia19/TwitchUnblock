@@ -9,7 +9,9 @@ import UserNotifications
 //  À l'envoi, le Worker rend un jeton secret : l'app le garde (avec le
 //  dernier état connu) et s'en sert pour relire la discussion, voir où en est
 //  le retour (reçu, accepté, en cours, fait, refusé) et répondre. Sans
-//  compte : désinstaller l'app perd le suivi, pas le retour.
+//  compte : désinstaller l'app perd le suivi, pas le retour. Signé avec le
+//  compte Twitch : le Worker le rattache au compte, et l'app le retrouve en
+//  s'y reconnectant (recoverFromAccount), sur cet appareil ou un autre.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /// Un message de la discussion — ou un changement d'état (`s`).
@@ -80,6 +82,21 @@ private struct FeedbackState: Decodable {
     var full: Bool? = nil
 }
 private struct ThreadsResponse: Decodable { let items: [FeedbackState] }
+/// Retour rattaché au compte, tel que /api/feedback/mine le rend : son état,
+/// et un jeton d'accès propre au compte.
+private struct AccountFeedback: Decodable {
+    let id: String
+    let token: String
+    var at: Double? = nil
+    var kind: String? = nil
+    var status: String? = nil
+    var updatedAt: Double? = nil
+    var lastFrom: String? = nil
+    var thread: [FeedbackMessage]? = nil
+    var closed: Bool? = nil
+    var full: Bool? = nil
+}
+private struct AccountFeedbackResponse: Decodable { let items: [AccountFeedback] }
 private struct ReplyResponse: Decodable { let item: FeedbackState? }
 /// Réponse refusée : discussion fermée (403) ou pleine (409).
 private struct ReplyRefusal: Decodable { var closed: Bool? = nil; var full: Bool? = nil }
@@ -100,6 +117,12 @@ final class FeedbackStore: ObservableObject {
     /// voit déjà, pas de bandeau par-dessus.
     var inboxViewers = 0
     private var foregroundChecks: Task<Void, Never>?
+    /// Dernière demande des retours du compte, par compte : une toutes les
+    /// 10 min au plus sans geste (lancement, connexion, liste ouverte).
+    private var accountCheckedAt: [String: Date] = [:]
+    /// Worker sans la route (pas encore à jour, Worker personnel ancien) :
+    /// plus redemandé avant le prochain lancement.
+    private var accountRouteMissing: Set<String> = []
 
     private init() {
         if let data = UserDefaults.standard.data(forKey: key),
@@ -138,6 +161,42 @@ final class FeedbackStore: ObservableObject {
         reports.insert(MyFeedback(id: id, token: token, at: now, kind: kind,
                                   text: String(text.prefix(200)), updatedAt: now, seen: 0, base: base), at: 0)
         save()
+    }
+
+    /// Retours signés avec le compte Twitch connecté — envoyés d'un autre
+    /// appareil, du site, ou avant une réinstallation — ajoutés à la liste
+    /// avec leur jeton de compte (Worker, /api/feedback/mine), marqués lus :
+    /// la liste revient, sans une pastille par ancien retour. Seul le jeton
+    /// OAuth de l'app part au Worker, jamais la session web. Au plus toutes
+    /// les 10 min par compte sans `force`.
+    func recoverFromAccount(token: String?, userId: String?, force: Bool = false) async {
+        guard let token, !token.isEmpty, let userId, !userId.isEmpty else { return }
+        let base = APIConfig.base
+        guard !accountRouteMissing.contains(base) else { return }
+        if !force, let last = accountCheckedAt[userId], Date().timeIntervalSince(last) < 600 { return }
+        accountCheckedAt[userId] = Date()
+        let (answer, status) = await send("/api/feedback/mine", [:], base: base, bearer: token)
+        if status == 404 { accountRouteMissing.insert(base); return }
+        // Déconnexion ou autre compte pendant la requête (AppStore garde le
+        // compte sous « twitch_user_id ») : rien n'est ajouté.
+        guard UserDefaults.standard.string(forKey: "twitch_user_id") == userId,
+              status == 200, let data = answer,
+              let items = try? JSONDecoder().decode(AccountFeedbackResponse.self, from: data).items else { return }
+        let known = Set(reports.map(\.id))
+        let added: [MyFeedback] = items.filter { !$0.token.isEmpty && !known.contains($0.id) }.map { it in
+            let first = it.thread?.first { !$0.fromTeam && !($0.m ?? "").isEmpty }
+            let at = it.at ?? it.thread?.first?.at ?? it.updatedAt ?? Date().timeIntervalSince1970 * 1000
+            let updated = it.updatedAt ?? at
+            return MyFeedback(id: it.id, token: it.token, at: at, kind: it.kind ?? "other",
+                              text: String((first?.m ?? "").prefix(200)), status: it.status ?? "new",
+                              updatedAt: updated, lastFrom: it.lastFrom ?? "u", seen: updated,
+                              thread: it.thread, base: base,
+                              blocked: it.closed == true ? true : nil, full: it.full == true ? true : nil)
+        }
+        guard !added.isEmpty else { return }
+        reports = (reports + added).sorted { $0.at > $1.at }
+        save()
+        logger.success("FEEDBACK", "Retours du compte retrouvés", "\(added.count)")
     }
 
     func markSeen(_ id: String) {
@@ -303,12 +362,15 @@ final class FeedbackStore: ObservableObject {
     }
 
     /// Corps et code HTTP de la réponse (nil, nil : pas de réponse).
-    private func send(_ path: String, _ body: [String: Any], base: String = APIConfig.base) async -> (Data?, Int?) {
+    /// `bearer` : jeton Twitch du compte (retours rattachés au compte).
+    private func send(_ path: String, _ body: [String: Any], base: String = APIConfig.base,
+                      bearer: String? = nil) async -> (Data?, Int?) {
         guard let url = URL(string: base + path),
               let payload = try? JSONSerialization.data(withJSONObject: body) else { return (nil, nil) }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let bearer { req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization") }
         req.cachePolicy = .reloadIgnoringLocalCacheData
         req.httpBody = payload
         guard let (data, resp) = try? await URLSession.shared.tracedData(for: req),

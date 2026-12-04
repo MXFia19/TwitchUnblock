@@ -2022,16 +2022,7 @@ struct ImmersivePlayer: View {
             // « Double appui en direct : ±10 s » (liveDoubleTapSeek), ±10 s
             // aussi, dans la fenêtre du direct (seek s'arrête avant le bord).
             // Toujours une zone : elle porte aussi l'appui long (2×).
-            if !isLive || store.liveDoubleTapSeek {
-                HStack(spacing: 0) {
-                    tapZone(.back)
-                    tapZone(.forward)
-                }
-            } else if isLandscape || verticalLayout {
-                tapZone(.chat)
-            } else {
-                tapZone(.plain)
-            }
+            tapZones
 
             // Appui long en cours : « 2× » en haut de l'image, comme YouTube.
             if model.boostFrom != nil {
@@ -3008,13 +2999,22 @@ struct ImmersivePlayer: View {
         .transition(.opacity)
     }
 
-    /// Touchers du voile des commandes : mêmes zones que sur l'image (±10 s en
-    /// VOD, ou en direct avec liveDoubleTapSeek ; sinon chat en paysage
-    /// pendant un direct), voir `tap`.
-    @ViewBuilder private var controlsTapLayer: some View {
+    /// Touchers du voile des commandes : mêmes zones que sur l'image, voir
+    /// `tapZones` et `tap`.
+    private var controlsTapLayer: some View { tapZones }
+
+    /// Zones du double-tap, sur l'image comme sur le voile des commandes.
+    /// ±10 s en VOD, ou en direct avec liveDoubleTapSeek : tiers gauche
+    /// −10 s, tiers droit +10 s ; en paysage (ou image verticale), le tiers
+    /// du milieu garde la bascule du chat (suggestion du 03/12 : avec le
+    /// réglage, plus aucun double-tap ne la faisait). En portrait, deux
+    /// moitiés : le chat est sous l'image. Sinon, en direct : le chat en
+    /// paysage, rien en portrait.
+    @ViewBuilder private var tapZones: some View {
         if !isLive || store.liveDoubleTapSeek {
             HStack(spacing: 0) {
                 tapZone(.back)
+                if isLandscape || verticalLayout { tapZone(.chat) }
                 tapZone(.forward)
             }
         } else {

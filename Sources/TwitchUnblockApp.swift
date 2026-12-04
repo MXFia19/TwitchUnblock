@@ -31,6 +31,9 @@ struct TwitchUnblockApp: App {
                 // puis relues toutes les minutes tant que l'app est ouverte.
                 .task {
                     FeedbackStore.shared.startForegroundChecks()
+                    // Retours signés avec le compte ailleurs (site, autre
+                    // appareil, avant une réinstallation) : ajoutés d'abord.
+                    await FeedbackStore.shared.recoverFromAccount(token: store.twitchToken, userId: store.twitchUserId)
                     await FeedbackStore.shared.refresh(force: true)
                 }
                 // Notifications ntfy retirées : le Worker oublie le sujet, et

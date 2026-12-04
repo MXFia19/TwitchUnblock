@@ -440,11 +440,14 @@ struct SearchView: View {
                 .autocapitalization(.none)
                 .submitLabel(.search)
                 .onSubmit { queryFocused = false; Task { await submit() } }
-                .onChange(of: query) { suggest($0) }
+                .onChange(of: query) { text in
+                    suggest(text)
+                    if text.trimmingCharacters(in: .whitespaces).isEmpty { backToStart() }
+                }
 
             if !query.isEmpty {
                 Button {
-                    query = ""; suggestions = []
+                    query = ""; backToStart()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.tSystem(size: 15)).foregroundColor(.tMuted)
@@ -1314,6 +1317,19 @@ struct SearchView: View {
         searchedName = ""; liveData = nil; schedule = nil
         errorMsg = nil; retryLogin = nil
         follow.reset(); confirmUnfollow = false
+    }
+
+    /// Champ vidé (✕, ou texte effacé jusqu'au bout) : retour à l'écran de
+    /// départ (recherches et chaînes récentes). La page de la chaîne, une
+    /// catégorie ou les résultats restaient affichés sous un champ vide
+    /// (suggestion du 03/12, TU Test 1.7.83).
+    @MainActor private func backToStart() {
+        suggestTask?.cancel()
+        suggestions = []
+        guard initialChannel == nil else { return }
+        closeChannel()
+        openedCategory = nil
+        found.clear()
     }
 
     @MainActor private func openVod(_ raw: String) async {

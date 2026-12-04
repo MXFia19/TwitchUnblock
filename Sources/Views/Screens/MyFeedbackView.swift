@@ -106,6 +106,9 @@ struct MyFeedbackList: View {
         // Liste à jour toute seule : état et réponses arrivent sans tirer
         // pour rafraîchir. Arrêté dès que la liste n'est plus affichée.
         .task {
+            // Retours signés ailleurs avec le compte (autre appareil, site,
+            // avant une réinstallation) : ajoutés d'abord.
+            await inbox.recoverFromAccount(token: store.twitchToken, userId: store.twitchUserId)
             while !Task.isCancelled {
                 await inbox.refresh(force: true)
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
@@ -114,8 +117,12 @@ struct MyFeedbackList: View {
         // À l'écran, une réponse s'y voit : pas de bandeau par-dessus.
         .onAppear { inbox.inboxViewers += 1 }
         .onDisappear { inbox.inboxViewers -= 1 }
-        // Tirer pour rafraîchir relit tout, retours terminés compris.
-        .refreshable { await inbox.refresh(force: true, including: Set(inbox.reports.map(\.id))) }
+        // Tirer pour rafraîchir relit tout, retours terminés compris, et
+        // redemande ceux du compte.
+        .refreshable {
+            await inbox.recoverFromAccount(token: store.twitchToken, userId: store.twitchUserId, force: true)
+            await inbox.refresh(force: true, including: Set(inbox.reports.map(\.id)))
+        }
     }
 
     @ViewBuilder

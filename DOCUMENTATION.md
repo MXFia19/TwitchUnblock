@@ -88,11 +88,14 @@ iPhone apps.
   announced and shown as it really plays, for the current video only. No
   faster than 2×: Twitch publishes no I-frame playlists, and iOS doesn't play
   its streams above 2× (2.25× to 3× were tried in TU Test and removed).
-* ⏩ **Double-tap to skip ±10 s** — consecutive taps add up, so three taps read
-  "+30 s" instead of three separate "+10 s". On a live, double-tap shows or
-  hides the chat in landscape instead — unless **Double-tap ±10 s on lives**
-  is on (Settings → Player, off by default): it then skips ±10 s like on a
-  VOD, within what the live keeps, never past its edge. Once
+* ⏩ **Double-tap to skip ±10 s** — on the left or right of the picture;
+  consecutive taps add up, so three taps read "+30 s" instead of three
+  separate "+10 s". In landscape (and in the vertical layout), double-tapping
+  the middle of the picture shows or hides the chat, on a VOD too. On a live,
+  double-tapping anywhere shows or hides the chat in landscape instead —
+  unless **Double-tap ±10 s on lives** is on (Settings → Player, off by
+  default): the sides then skip ±10 s like on a VOD (the middle still toggles
+  the chat), within what the live keeps, never past its edge. Once
   you fall behind (pause, network drop) a red **Live** button with the delay
   brings you back to the edge. Double-tapping works with the controls shown
   too. With **Show latency** on (Settings → Player), tapping the delay brings
@@ -851,7 +854,9 @@ iPhone apps.
   link (or `@name`), a VOD link or ID (a `?t=` link starts at that time) or
   a clip link still opens directly. The last 10 searches are kept on the
   device under the field, each removable, or **Clear** them all (also
-  cleared with the history in Settings). On a channel, the VOD keyword
+  cleared with the history in Settings). Emptying the field (✕, or erasing
+  the text) goes back to that start screen, from results, a category or a
+  channel. On a channel, the VOD keyword
   filter can also look through older VODs (**Search older VODs**). Next to
   it, a game filter (**All games** by default) lists the games of the
   loaded VODs with their count — every game played in a VOD, read from its
@@ -1070,7 +1075,14 @@ iPhone apps.
   background (without permission, the banner waits until you come back); tap it
   to open **My reports**. A report that's done or declined, with the developer
   having the last word, is no longer checked (opening it still looks once);
-  answering it brings it back.
+  answering it brings it back. A report signed with your Twitch account is
+  linked to it (the app sends its Twitch token along, never the web session,
+  and the Worker checks the login): after reinstalling the app, or on another
+  device or the website, signing in with that account brings it back to
+  **My reports** with its conversation (checked at launch, at sign-in and when
+  the list opens, at most every 10 minutes; pulling the list down asks again).
+  A report signed with a nickname, or not signed, stays on the device that
+  sent it.
 * 📣 **Developer announcements** — a card at the top of Home (published from
   /stats or Discord, same as on the website and Android), with reactions.
   It can carry **Report a bug** and **Suggest an idea** buttons, which open

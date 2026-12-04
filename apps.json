@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.84",
+          "buildVersion": "455",
+          "date": "2026-12-04T13:01:37Z",
+          "localizedDescription": "- Bug reports signed with your Twitch account are now linked to it: they come back in \"My reports\" after a reinstall, on another device or from the website\n- Player: double-tapping the middle of the video shows or hides the chat in landscape again when double-tap seeking is on, on VODs too\n- Search: clearing the field (✕ or erasing the text) goes back to the start screen",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-455/TwitchUnblock.ipa",
+          "size": 5113030,
+          "commit": "eaecd8aa7b4bcd7de5524f87ce01dcff7e9d2256"
+        },
+        {
           "version": "1.7.83",
           "buildVersion": "454",
           "date": "2026-12-02T20:31:16Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-445/TwitchUnblock.ipa",
           "size": 5046081,
           "commit": "68b34ea7a927c3037c9171b68a415d4acf4e115f"
-        },
-        {
-          "version": "1.7.74",
-          "buildVersion": "444",
-          "date": "2026-11-30T20:09:33Z",
-          "localizedDescription": "- Player: in portrait, a VOD's bottom bar stays on one line again, so the progress bar no longer sits on the play button.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-444/TwitchUnblock.ipa",
-          "size": 5037204,
-          "commit": "843026d1318ac19ea91741cf05449f7bd0bd69bc"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.83",
-      "versionDate": "2026-12-02T20:31:16Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-454/TwitchUnblock.ipa",
-      "size": 5102144
+      "version": "1.7.84",
+      "versionDate": "2026-12-04T13:01:37Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-455/TwitchUnblock.ipa",
+      "size": 5113030
     }
   ],
   "news": []

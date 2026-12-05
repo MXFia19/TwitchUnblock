@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.90",
+          "buildVersion": "461",
+          "date": "2026-12-05T15:15:26Z",
+          "localizedDescription": "- Discord and Ko-fi header buttons now ask before opening, so a stray tap opens nothing.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-461/TwitchUnblock.ipa",
+          "size": 5141300,
+          "commit": "0a33e46c2b76ae19fabd38745748c0b18e7c03e6"
+        },
+        {
           "version": "1.7.89",
           "buildVersion": "460",
           "date": "2026-12-05T14:14:24Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-452/TwitchUnblock.ipa",
           "size": 5097066,
           "commit": "4bdb09d895846c76618db79d47810425d22eda34"
-        },
-        {
-          "version": "1.7.80",
-          "buildVersion": "451",
-          "date": "2026-12-02T18:32:36Z",
-          "localizedDescription": "- Recent VODs with muted parts no longer freeze the app when they start or change quality.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
-          "size": 5096815,
-          "commit": "55a7b6d3c1b7390547b5b5a68ba08cf82884c3d2"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.89",
-      "versionDate": "2026-12-05T14:14:24Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-460/TwitchUnblock.ipa",
-      "size": 5137700
+      "version": "1.7.90",
+      "versionDate": "2026-12-05T15:15:26Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-461/TwitchUnblock.ipa",
+      "size": 5141300
     }
   ],
   "news": []

@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.86",
+          "buildVersion": "457",
+          "date": "2026-12-05T12:08:11Z",
+          "localizedDescription": "- Picture in Picture: the player now fades out where it is while the picture flies into the window, instead of sliding down as a big black box.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-457/TwitchUnblock.ipa",
+          "size": 5126566,
+          "commit": "ce3a676fe29841c0d6216d98bbb8f43e872730de"
+        },
+        {
           "version": "1.7.85",
           "buildVersion": "456",
           "date": "2026-12-05T11:10:56Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-426/TwitchUnblock.ipa",
           "size": 4892988,
           "commit": "49120ad734e1abb2ef51b02983b8b9092aeaa07c"
-        },
-        {
-          "version": "1.7.53",
-          "buildVersion": "425",
-          "date": "2026-11-24T03:19:36Z",
-          "localizedDescription": "- Chat identity: also pick the badge shown on the channel you're watching (subscription, bits…), next to the global one",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-425/TwitchUnblock.ipa",
-          "size": 4892105,
-          "commit": "3429ac416f45f1b5410d1d1d02a8ef0593ab12f2"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.85",
-      "versionDate": "2026-12-05T11:10:56Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-456/TwitchUnblock.ipa",
-      "size": 5121951
+      "version": "1.7.86",
+      "versionDate": "2026-12-05T12:08:11Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-457/TwitchUnblock.ipa",
+      "size": 5126566
     }
   ],
   "news": []

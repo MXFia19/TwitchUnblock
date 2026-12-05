@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.87",
+          "buildVersion": "458",
+          "date": "2026-12-05T12:48:17Z",
+          "localizedDescription": "- Settings → About: a \"Support me on Ko-fi\" link under the Discord one.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-458/TwitchUnblock.ipa",
+          "size": 5126843,
+          "commit": "86e55f300877c4a4d13a034bf954334da7ceb1ed"
+        },
+        {
           "version": "1.7.86",
           "buildVersion": "457",
           "date": "2026-12-05T12:08:11Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-427/TwitchUnblock.ipa",
           "size": 4898625,
           "commit": "18598b9d0a93122ffce62c2d5f7b526d965f9388"
-        },
-        {
-          "version": "1.7.54",
-          "buildVersion": "426",
-          "date": "2026-11-24T03:39:36Z",
-          "localizedDescription": "- Fix: picking a chat badge failed (\"operation not found\")",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-426/TwitchUnblock.ipa",
-          "size": 4892988,
-          "commit": "49120ad734e1abb2ef51b02983b8b9092aeaa07c"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.86",
-      "versionDate": "2026-12-05T12:08:11Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-457/TwitchUnblock.ipa",
-      "size": 5126566
+      "version": "1.7.87",
+      "versionDate": "2026-12-05T12:48:17Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-458/TwitchUnblock.ipa",
+      "size": 5126843
     }
   ],
   "news": []

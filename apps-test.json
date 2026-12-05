@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.90",
+          "buildVersion": "461",
+          "date": "2026-12-05T15:15:26Z",
+          "localizedDescription": "- Discord and Ko-fi header buttons now ask before opening, so a stray tap opens nothing.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-461/TwitchUnblock.ipa",
+          "size": 5141300,
+          "commit": "0a33e46c2b76ae19fabd38745748c0b18e7c03e6"
+        },
+        {
           "version": "1.7.89",
           "buildVersion": "460",
           "date": "2026-12-05T14:14:24Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-431/TwitchUnblock.ipa",
           "size": 4914786,
           "commit": "1b3ba286c46651ee97ee0b7a9efda69018c1751e"
-        },
-        {
-          "version": "1.7.57",
-          "buildVersion": "430",
-          "date": "2026-11-27T17:53:52Z",
-          "localizedDescription": "- Chat: in landscape, the chat no longer rebuilds itself every few seconds when it can't find its last message — it made the chat jump and could end up freezing the app\n- Channel points: iOS 27.0 refuses Twitch's statistics address, so the watched minutes now go through the TwitchUnblock server right away, and the log no longer shows an error when they did\n- Logs: a frozen app is now told apart from a crash, and playback errors show iOS's error code, to find what freezes the app when switching quality\n- After iOS restarts its media services, the audio session is set up again, so the next playback isn't silent",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-430/TwitchUnblock.ipa",
-          "size": 4906498,
-          "commit": "f4be64a47b1c3e4f062f3e1f80fdf2e49312c80e"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.89",
-      "versionDate": "2026-12-05T14:14:24Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-460/TwitchUnblock.ipa",
-      "size": 5137700
+      "version": "1.7.90",
+      "versionDate": "2026-12-05T15:15:26Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-461/TwitchUnblock.ipa",
+      "size": 5141300
     }
   ],
   "news": []

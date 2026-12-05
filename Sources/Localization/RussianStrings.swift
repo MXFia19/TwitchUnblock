@@ -280,6 +280,7 @@ let kRussianStrings: [String: String] = [
     "update_none": "У вас последняя версия",
     "version_label": "Версия",
     "discord_join": "Присоединиться к Discord",
+    "kofi_support": "Поддержать меня на Ko-fi",
     "discord_title": "Присоединяйтесь к Discord",
     "discord_msg": "Новости, баги, идеи: сообщество TwitchUnblock — в Discord. Его также можно найти позже в разделе Настройки → О приложении.",
     "update_msg_short": "Доступна новая версия TwitchUnblock. Установите её через Feather, SideStore или AltStore.",

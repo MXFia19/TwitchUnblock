@@ -2423,6 +2423,9 @@ struct SettingsView: View {
                 creditLink(icon: "bubble.left.and.bubble.right.fill",
                            title: store.t("discord_join"),
                            url: kDiscordURL)
+                creditLink(icon: "cup.and.saucer.fill",
+                           title: store.t("kofi_support"),
+                           url: kKofiURL)
 
                 // ── Contributeurs (liste : Contributor.all, en bas du fichier) ──
                 VStack(alignment: .leading, spacing: 6) {

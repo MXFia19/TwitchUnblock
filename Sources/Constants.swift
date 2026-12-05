@@ -3,6 +3,8 @@ import SwiftUI
 // MARK: – API
 let kAPIURL          = "https://test2.kurzmathis4.workers.dev"
 let kDiscordURL      = "https://discord.gg/cEsMRdxsVq"
+/// Ko-fi : me soutenir (Réglages → À propos, sous Discord).
+let kKofiURL         = "https://ko-fi.com/mxfia19"
 /// Notifications de live instantanées : le site installé en web app (à la
 /// place de ntfy). Ce lien ouvre ses étapes d'installation et d'activation.
 let kNotifInstallURL = URL(string: "https://twitchunblock-web.pages.dev/?install=notifications")!
@@ -532,7 +534,7 @@ private let translations: [Lang: [String: String]] = [
         "chapters": "Chapitres", "close": "Fermer",
         "made_by": "Fait par", "source_ios": "Code source de l'app", "web_version": "Version web", "credits_thanks": "Merci à BetterTTV, FrankerFaceZ, 7TV, recent-messages et Luminous.", "not_affiliated": "Projet indépendant, non affilié à Twitch.",
         "credits_contributors": "Contributeurs", "credits_contrib_it": "Traduction italienne", "credits_contrib_ja": "Traduction japonaise", "credits_contrib_zhHant": "Traduction en chinois traditionnel", "credits_contrib_swipe": "Glissé vers le bas du lecteur plus réactif", "credits_contrib_ads": "Filtrage des pubs dans les directs",
-        "update_title": "Mise à jour disponible", "update_msg": "La version {v} est sortie (tu as la {c}). Mets-la à jour depuis Feather, SideStore ou AltStore.", "update_whats_new": "Voici ce qui a changé depuis ta version :", "update_open": "Mettre à jour", "later": "Plus tard", "update_available": "Mise à jour disponible : {v}", "update_check": "Vérifier les mises à jour", "update_none": "L'app est à jour", "version_label": "Version", "discord_join": "Rejoindre le Discord",
+        "update_title": "Mise à jour disponible", "update_msg": "La version {v} est sortie (tu as la {c}). Mets-la à jour depuis Feather, SideStore ou AltStore.", "update_whats_new": "Voici ce qui a changé depuis ta version :", "update_open": "Mettre à jour", "later": "Plus tard", "update_available": "Mise à jour disponible : {v}", "update_check": "Vérifier les mises à jour", "update_none": "L'app est à jour", "version_label": "Version", "discord_join": "Rejoindre le Discord", "kofi_support": "Me soutenir sur Ko-fi",
         "discord_title": "Rejoins le Discord", "discord_msg": "Nouveautés, bugs, idées : la communauté TwitchUnblock est sur Discord. Tu peux aussi le retrouver plus tard dans Réglages → À propos.",
         "update_msg_short": "Une nouvelle version de TwitchUnblock est disponible. Installe-la depuis Feather, SideStore ou AltStore.",
         "see_channel": "Voir la chaîne", "highlight_words": "Mots surlignés", "highlight_words_sub": "Séparés par des virgules. Les messages qui les contiennent (ou qui te mentionnent) sont mis en avant.",
@@ -1420,7 +1422,7 @@ private let translations: [Lang: [String: String]] = [
         "chapters": "Chapters", "close": "Close",
         "made_by": "Made by", "source_ios": "App source code", "web_version": "Web version", "credits_thanks": "Thanks to BetterTTV, FrankerFaceZ, 7TV, recent-messages and Luminous.", "not_affiliated": "Independent project, not affiliated with Twitch.",
         "credits_contributors": "Contributors", "credits_contrib_it": "Italian translation", "credits_contrib_ja": "Japanese translation", "credits_contrib_zhHant": "Traditional Chinese translation", "credits_contrib_swipe": "More responsive swipe-down on the player", "credits_contrib_ads": "Ad filtering on lives",
-        "update_title": "Update available", "update_msg": "Version {v} is out (you have {c}). Update it from Feather, SideStore or AltStore.", "update_whats_new": "Here’s what’s new since your version:", "update_open": "Update", "later": "Later", "update_available": "Update available: {v}", "update_check": "Check for updates", "update_none": "The app is up to date", "version_label": "Version", "discord_join": "Join the Discord",
+        "update_title": "Update available", "update_msg": "Version {v} is out (you have {c}). Update it from Feather, SideStore or AltStore.", "update_whats_new": "Here’s what’s new since your version:", "update_open": "Update", "later": "Later", "update_available": "Update available: {v}", "update_check": "Check for updates", "update_none": "The app is up to date", "version_label": "Version", "discord_join": "Join the Discord", "kofi_support": "Support me on Ko-fi",
         "discord_title": "Join the Discord", "discord_msg": "News, bugs, ideas: the TwitchUnblock community is on Discord. You can also find it later in Settings → About.",
         "update_msg_short": "A new version of TwitchUnblock is available. Install it from Feather, SideStore or AltStore.",
         "see_channel": "See channel", "highlight_words": "Highlighted words", "highlight_words_sub": "Comma-separated. Messages containing them (or mentioning you) stand out.",
@@ -2308,7 +2310,7 @@ private let translations: [Lang: [String: String]] = [
         "chapters": "Capítulos", "close": "Cerrar",
         "made_by": "Hecho por", "source_ios": "Código fuente de la app", "web_version": "Versión web", "credits_thanks": "Gracias a BetterTTV, FrankerFaceZ, 7TV, recent-messages y Luminous.", "not_affiliated": "Proyecto independiente, no afiliado a Twitch.",
         "credits_contributors": "Colaboradores", "credits_contrib_it": "Traducción al italiano", "credits_contrib_ja": "Traducción al japonés", "credits_contrib_zhHant": "Traducción al chino tradicional", "credits_contrib_swipe": "Gesto de deslizar hacia abajo del reproductor más ágil", "credits_contrib_ads": "Filtrado de anuncios en los directos",
-        "update_title": "Actualización disponible", "update_msg": "Ya salió la versión {v} (tienes la {c}). Actualízala desde Feather, SideStore o AltStore.", "update_whats_new": "Esto es lo nuevo desde tu versión:", "update_open": "Actualizar", "later": "Más tarde", "update_available": "Actualización disponible: {v}", "update_check": "Buscar actualizaciones", "update_none": "La app está al día", "version_label": "Versión", "discord_join": "Unirse al Discord",
+        "update_title": "Actualización disponible", "update_msg": "Ya salió la versión {v} (tienes la {c}). Actualízala desde Feather, SideStore o AltStore.", "update_whats_new": "Esto es lo nuevo desde tu versión:", "update_open": "Actualizar", "later": "Más tarde", "update_available": "Actualización disponible: {v}", "update_check": "Buscar actualizaciones", "update_none": "La app está al día", "version_label": "Versión", "discord_join": "Unirse al Discord", "kofi_support": "Apóyame en Ko-fi",
         "discord_title": "Únete al Discord", "discord_msg": "Novedades, bugs, ideas: la comunidad de TwitchUnblock está en Discord. También lo encontrarás en Ajustes → Acerca de.",
         "update_msg_short": "Hay una nueva versión de TwitchUnblock. Instálala desde Feather, SideStore o AltStore.",
         "see_channel": "Ver canal", "highlight_words": "Palabras resaltadas", "highlight_words_sub": "Separadas por comas. Los mensajes que las contienen (o te mencionan) se destacan.",

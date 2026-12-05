@@ -323,6 +323,7 @@ let kJapaneseStrings: [String: String] = [
     "update_none": "アプリは最新です",
     "version_label": "バージョン",
     "discord_join": "Discord に参加",
+    "kofi_support": "Ko-fi で応援する",
     "discord_title": "Discord に参加",
     "discord_msg": "ニュース、不具合、アイデアは TwitchUnblock のコミュニティ (Discord) で扱っています。後から「設定」→「情報」からも開けます。",
     "update_msg_short": "TwitchUnblock の新しいバージョンがあります。Feather、SideStore、AltStore からインストールしてください。",

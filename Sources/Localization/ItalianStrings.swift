@@ -322,6 +322,7 @@ let kItalianStrings: [String: String] = [
     "update_none": "L’app è aggiornata",
     "version_label": "Versione",
     "discord_join": "Entra nel Discord",
+    "kofi_support": "Sostienimi su Ko-fi",
     "discord_title": "Entra nel Discord",
     "discord_msg": "Novità, problemi, idee: la community di TwitchUnblock è su Discord. Trovi il link anche in Impostazioni → Informazioni.",
     "update_msg_short": "È disponibile una nuova versione di TwitchUnblock. Installala tramite Feather, SideStore o AltStore.",

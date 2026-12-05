@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.91",
+          "buildVersion": "462",
+          "date": "2026-12-05T20:13:48Z",
+          "localizedDescription": "- Scrolling up in the chat now reliably pauses it until you tap Follow or scroll back down, instead of jumping back to the newest messages.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-462/TwitchUnblock.ipa",
+          "size": 5143704,
+          "commit": "86c973ea36a3710acf3fbeed0217f71bf54f00de"
+        },
+        {
           "version": "1.7.90",
           "buildVersion": "461",
           "date": "2026-12-05T15:15:26Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-453/TwitchUnblock.ipa",
           "size": 5099254,
           "commit": "ef4433ef2ab060c37e7accfe78783d05fb172082"
-        },
-        {
-          "version": "1.7.81",
-          "buildVersion": "452",
-          "date": "2026-12-02T18:42:03Z",
-          "localizedDescription": "- Coming back from Picture in Picture no longer makes the screen flicker: the chat stays connected meanwhile, like in fullscreen.\n- Recent VODs with muted parts no longer freeze the app when they start or change quality.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-452/TwitchUnblock.ipa",
-          "size": 5097066,
-          "commit": "4bdb09d895846c76618db79d47810425d22eda34"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.90",
-      "versionDate": "2026-12-05T15:15:26Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-461/TwitchUnblock.ipa",
-      "size": 5141300
+      "version": "1.7.91",
+      "versionDate": "2026-12-05T20:13:48Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-462/TwitchUnblock.ipa",
+      "size": 5143704
     }
   ],
   "news": []

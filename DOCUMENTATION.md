@@ -114,7 +114,7 @@ iPhone apps.
   (no button, no automatic start, a line under « PiP when leaving the
   player ») — that mode runs the app inside an app extension, which the app
   reads from its process's real executable; single-app mode keeps it.
-  Starting it shrinks the player out of the way, so you can browse the app right away (no more black full-size player to close). The mini player bar stays hidden while the window is open (the window brings you back and closes the video), and comes back when it closes if the player is still reduced.
+  Starting it shrinks the player out of the way, so you can browse the app right away (no more black full-size player to close). The player fades out where it is while the picture flies into the window, instead of staying black until the window settled and then sliding down as a big black box. The mini player bar stays hidden while the window is open (the window brings you back and closes the video), and comes back when it closes if the player is still reduced.
   The PiP window's expand button brings the player back full size on the same video, without reloading.
   On iOS 16, the app's player removes its controls a moment before it shrinks into the mini player: its seek bar used to stay drawn over the app. Once shrunk, it now moves behind the app: invisible, its video and chat could still take every touch, and the app stopped responding.
   A followed raid or the next VOD of **Play all** keeps playing in the same window: the player only changes what it plays (the window used to close while the sound went on).

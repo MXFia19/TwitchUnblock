@@ -299,6 +299,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// PiP démarré : le parent réduit le lecteur ; bouton « agrandir » de la
     /// fenêtre : il le rend en grand (MainTabView, voir PlayerPiP).
     private let onPiPStart: () -> Void
+    /// PiP sur le point de démarrer : le parent efface déjà le lecteur, pendant
+    /// que l'image file vers la fenêtre.
+    private let onPiPWillStart: () -> Void
     private let onPiPRestore: () -> Void
     /// Retour au lecteur demandé par la fenêtre PiP, en cours : AVKit arrête
     /// lui-même le PiP, rien à arrêter de plus (stopPiPForPlayer).
@@ -336,12 +339,14 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
          onProgress: @escaping (Double) -> Void,
          onLatency:  @escaping (Double?) -> Void,
          onBehind:   @escaping (Double?) -> Void = { _ in },
+         onPiPWillStart: @escaping () -> Void = {},
          onPiPStart: @escaping () -> Void = {},
          onPiPRestore: @escaping () -> Void = {}) {
         self.isLive     = isLive
         self.onProgress = onProgress
         self.onLatency  = onLatency
         self.onBehind   = onBehind
+        self.onPiPWillStart = onPiPWillStart
         self.onPiPStart = onPiPStart
         self.onPiPRestore = onPiPRestore
         super.init()
@@ -1547,6 +1552,15 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
 }
 
 extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
+    /// L'image part vers la fenêtre : le lecteur s'efface déjà (MainTabView),
+    /// comme AVPlayerViewController. Il restait en grand, noir sous la
+    /// vignette « lu en PiP », jusqu'à l'arrivée de l'image, puis filait vers
+    /// le bas (fb_mx81145u).
+    func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) {
+        guard !tornDown else { return }
+        onPiPWillStart()
+    }
+
     func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) {
         logger.trace("LECTEUR", "PiP démarré")
         // Lecteur fermé pendant que le PiP démarrait : il n'a plus rien à
@@ -1884,6 +1898,7 @@ struct ImmersivePlayer: View {
          verticalOn: Bool = false,
          onAdBreak: @escaping (Int?) -> Void = { _ in },
          onFailed: @escaping (Bool) -> Void = { _ in },
+         onPiPWillStart: @escaping () -> Void = {},
          onPiPStart: @escaping () -> Void = {},
          onPiPRestore: @escaping () -> Void = {},
          isPresented: Bool = true) {
@@ -1922,7 +1937,7 @@ struct ImmersivePlayer: View {
         _model = StateObject(wrappedValue: ImmersivePlayerModel(
             url: url, isLive: isLive, savedTime: savedTime,
             onProgress: onProgress, onLatency: onLatency, onBehind: onBehind,
-            onPiPStart: onPiPStart, onPiPRestore: onPiPRestore))
+            onPiPWillStart: onPiPWillStart, onPiPStart: onPiPStart, onPiPRestore: onPiPRestore))
     }
 
     /// Un direct sans DVR n'est pas rembobinable : la barre reste décorative.

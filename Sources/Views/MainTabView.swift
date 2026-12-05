@@ -30,6 +30,13 @@ struct MainTabView: View {
     /// iOS 16 : lecteur réduit et effacé, rangé derrière l'app (zIndex) ; remis
     /// à faux dès qu'il revient. Voir l'onChange de playerVisible.
     @State private var playerTucked = false
+    /// PiP du lecteur immersif en train de démarrer : le lecteur s'efface sur
+    /// place pendant que l'image file vers la fenêtre (pipStarting). Remis à
+    /// faux quand il se réduit, revient, ou qu'une autre lecture démarre.
+    @State private var pipFading = false
+    /// Demande de PiP en cours : le délai de secours d'une précédente n'y
+    /// touche pas.
+    @State private var pipFadeRequest = 0
     @State private var loading = false
     @State private var errorMsg: String? = nil
     /// Relance prévue au retour du réseau, lecteur resté sur son erreur.
@@ -452,8 +459,8 @@ struct MainTabView: View {
                 playerOverlay
                     // Glissé vers le bas : le lecteur suit le doigt.
                     .modifier(PlayerPullEffect(pull: pull))
-                    .opacity(playerVisible ? 1 : 0)
-                    .allowsHitTesting(playerVisible)
+                    .opacity(playerVisible && !pipFading ? 1 : 0)
+                    .allowsHitTesting(playerVisible && !pipFading)
                     // Glissé depuis le bord gauche : ferme le lecteur, comme ✕
                     // (réglage, coupé d'office).
                     .background(EdgeSwipeCloser(enabled: store.edgeSwipeClose && playerVisible && !closingPlayer) {
@@ -899,6 +906,8 @@ struct MainTabView: View {
         // Rouvert en grand (mini-barre, notification…) pendant un PiP :
         // l'image revient dans le lecteur, qui restait noir sinon.
         .onChange(of: playerVisible) { visible in
+            // Réduit (PiP parti) ou revenu : plus d'effacement en cours.
+            pipFading = false
             guard !visible else {
                 playerControlsAway = false
                 PlayerPiP.shared.playerShown()
@@ -1580,6 +1589,7 @@ struct MainTabView: View {
                 // du flux du compte (voir adBreakChanged).
                 onAdBreak: { adBreakChanged($0) },
                 onFailed: { refused in if !(refused && vodQualityFailed()) { hqStreamFailed() } },
+                onPiPWillStart: { pipStarting() },
                 onPiPStart: { pipStarted() },
                 onPiPRestore: { pipRestore() },
                 // Réduction sous iOS 16 : le lecteur retire d'abord ses
@@ -1866,11 +1876,12 @@ struct MainTabView: View {
 
     /// Réduit le lecteur en mini-barre (flèche, ou glissé vers le bas) : il
     /// file jusqu'en bas en s'effaçant, comme dans l'app Twitch. Avec
-    /// « Réduire les animations », un simple fondu.
-    private func reducePlayer() {
+    /// « Réduire les animations », ou `inPlace` (PiP parti : l'image n'y est
+    /// plus), un simple fondu.
+    private func reducePlayer(inPlace: Bool = false) {
         guard playerVisible, !closingPlayer else { return }
         let lead: Double
-        if reduceMotion {
+        if reduceMotion || inPlace {
             lead = hidePlayer(.easeOut(duration: 0.15)) { playerVisible = false }
         } else {
             lead = hidePlayer(.spring(response: 0.35, dampingFraction: 1)) {
@@ -1940,10 +1951,30 @@ struct MainTabView: View {
         return !isAudioQuality(currentQuality(links))
     }
 
+    /// L'image du lecteur immersif part vers la fenêtre PiP : il s'efface sur
+    /// place pendant qu'elle file, comme AVPlayerViewController. Il restait
+    /// en grand, noir sous la vignette « lu en PiP », jusqu'à l'arrivée de
+    /// l'image, puis filait vers le bas (fb_mx81145u). Seule l'opacité
+    /// change : la réduction attend le départ (pipStarted), elle rend le
+    /// portrait à l'iPhone. PiP refusé après coup, ou lecteur remplacé : il
+    /// réapparaît au bout de 2,5 s (le glissé vers le bas, lui, se replie
+    /// sur le mini-lecteur au bout de 2 s, voir PlayerPiP).
+    private func pipStarting() {
+        guard playerVisible, !closingPlayer, !pipFading else { return }
+        pipFadeRequest += 1
+        let request = pipFadeRequest
+        withAnimation(.easeOut(duration: 0.2)) { pipFading = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            guard pipFading, pipFadeRequest == request else { return }
+            withAnimation(.easeOut(duration: 0.2)) { pipFading = false }
+        }
+    }
+
     /// PiP démarré (bouton, app en arrière-plan, lecteur quitté) : le lecteur
     /// se réduit pour laisser naviguer dans l'app, comme dans les apps vidéo.
     /// Il restait en grand, noir (l'image partie dans la fenêtre), et il
-    /// fallait le fermer à la main.
+    /// fallait le fermer à la main. Sur place, en fondu : il ne file plus
+    /// vers le bas, rectangle noir, une fois l'image dans la fenêtre.
     private func pipStarted() {
         // Paysage du bouton de rotation : la réduction le perd (retour au
         // portrait), pipRestore le remet. Rien à remettre pour un lecteur
@@ -1951,7 +1982,7 @@ struct MainTabView: View {
         PlayerOrientation.landscapeBeforePiP = playerVisible && !closingPlayer
             && PlayerOrientation.forcedLandscape
         guard playerVisible, !closingPlayer else { return }
-        reducePlayer()
+        reducePlayer(inPlace: true)
     }
 
     /// Bouton « agrandir » de la fenêtre PiP, ou PiP arrêté pour rouvrir le
@@ -2550,6 +2581,8 @@ struct MainTabView: View {
         slowNetworkNotice = nil
         playerMode    = mode
         if !keepVisibility { playerVisible = true }
+        // Lancée pendant que le PiP de la précédente démarrait : elle se voit.
+        pipFading     = false
         noticesSeenAtStart = store.seenNotices
         // Une fermeture en plein fondu est remplacée par cette lecture (voir
         // stopPlayer).

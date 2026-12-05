@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.88",
+          "buildVersion": "459",
+          "date": "2026-12-05T13:08:20Z",
+          "localizedDescription": "- Discord and Ko-fi buttons in the header, next to the bug report button.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-459/TwitchUnblock.ipa",
+          "size": 5131713,
+          "commit": "5fdd3e49fc6aac16629eb0805733c05641dc99c9"
+        },
+        {
           "version": "1.7.87",
           "buildVersion": "458",
           "date": "2026-12-05T12:48:17Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
           "size": 5096199,
           "commit": "7006f63f5bd2c341b25eb43d1092861ecb21d5f7"
-        },
-        {
-          "version": "1.7.78",
-          "buildVersion": "449",
-          "date": "2026-12-02T16:46:43Z",
-          "localizedDescription": "- Switching quality on the Bulgaria source no longer freezes the app: each quality now gets an address of its own, like official Twitch.\n- Detailed log: images (badges, emotes) no longer fill the network lines, and \"Main thread blocked\" names the player step it was waiting on.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-449/TwitchUnblock.ipa",
-          "size": 5093200,
-          "commit": "757336eecb69ddd0a4faa269396f0394914a32e9"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.87",
-      "versionDate": "2026-12-05T12:48:17Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-458/TwitchUnblock.ipa",
-      "size": 5126843
+      "version": "1.7.88",
+      "versionDate": "2026-12-05T13:08:20Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-459/TwitchUnblock.ipa",
+      "size": 5131713
     }
   ],
   "news": []

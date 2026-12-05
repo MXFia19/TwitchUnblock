@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.85",
+          "buildVersion": "456",
+          "date": "2026-12-05T11:10:56Z",
+          "localizedDescription": "- Chat: alternating line background (Settings → Chat, off by default), every other line tinted in gray or a color, synced with the website and Android\n- Update alert: \"Later\" now keeps that version quiet for 3 days, and a new \"Update alerts\" setting (Settings → About) turns the alert off",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-456/TwitchUnblock.ipa",
+          "size": 5121951,
+          "commit": "390b5b041902f8b28f57ca7f7313ff8df82913d6"
+        },
+        {
           "version": "1.7.84",
           "buildVersion": "455",
           "date": "2026-12-04T13:01:37Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-446/TwitchUnblock.ipa",
           "size": 5059617,
           "commit": "44f20e5c60fe48e75e9258e8279d2d696e569e6f"
-        },
-        {
-          "version": "1.7.75",
-          "buildVersion": "445",
-          "date": "2026-12-01T19:35:31Z",
-          "localizedDescription": "- Announcements can now show \"Report a bug\" and \"Suggest an idea\" buttons that open the report form directly.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-445/TwitchUnblock.ipa",
-          "size": 5046081,
-          "commit": "68b34ea7a927c3037c9171b68a415d4acf4e115f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.84",
-      "versionDate": "2026-12-04T13:01:37Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-455/TwitchUnblock.ipa",
-      "size": 5113030
+      "version": "1.7.85",
+      "versionDate": "2026-12-05T11:10:56Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-456/TwitchUnblock.ipa",
+      "size": 5121951
     }
   ],
   "news": []

@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.85",
+          "buildVersion": "456",
+          "date": "2026-12-05T11:10:56Z",
+          "localizedDescription": "- Chat: alternating line background (Settings → Chat, off by default), every other line tinted in gray or a color, synced with the website and Android\n- Update alert: \"Later\" now keeps that version quiet for 3 days, and a new \"Update alerts\" setting (Settings → About) turns the alert off",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-456/TwitchUnblock.ipa",
+          "size": 5121951,
+          "commit": "390b5b041902f8b28f57ca7f7313ff8df82913d6"
+        },
+        {
           "version": "1.7.84",
           "buildVersion": "455",
           "date": "2026-12-04T13:01:37Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-425/TwitchUnblock.ipa",
           "size": 4892105,
           "commit": "3429ac416f45f1b5410d1d1d02a8ef0593ab12f2"
-        },
-        {
-          "version": "1.7.52",
-          "buildVersion": "424",
-          "date": "2026-11-24T02:17:31Z",
-          "localizedDescription": "- Settings → Chat → Chat identity: pick the global badge shown next to your name in every chat (web session)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-424/TwitchUnblock.ipa",
-          "size": 4880505,
-          "commit": "3e8915648034b62335204fd3cdc6a9e687cf286e"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.84",
-      "versionDate": "2026-12-04T13:01:37Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-455/TwitchUnblock.ipa",
-      "size": 5113030
+      "version": "1.7.85",
+      "versionDate": "2026-12-05T11:10:56Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-456/TwitchUnblock.ipa",
+      "size": 5121951
     }
   ],
   "news": []

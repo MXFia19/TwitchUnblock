@@ -137,6 +137,7 @@ enum LogTranslator {
         "AirPlay : filtrage local des pubs indisponible": ["AirPlay: local ad filtering unavailable", "AirPlay: filtrado local de anuncios no disponible", "AirPlay: локальная фильтрация рекламы недоступна"],
         "AirPlay : retour à la playlist d'origine": ["AirPlay: back to the original playlist", "AirPlay: vuelta a la lista original", "AirPlay: возврат к исходному плейлисту"],
         "AirPlay : VOD téléchargée gardée sur l'appareil": ["AirPlay: downloaded VOD kept on the device", "AirPlay: VOD descargado mantenido en el dispositivo", "AirPlay: загруженное VOD остаётся на устройстве"],
+        "Alertes de mise à jour": ["Update alerts", "Avisos de actualización", "Уведомления об обновлениях"],
         "alphabétique": ["alphabetical", "alfabético", "по алфавиту"],
         "Ancien build installé sous le numéro de la dernière version": ["Old build installed under the latest version's number", "Compilación antigua instalada con el número de la última versión", "Старая сборка установлена под номером последней версии"],
         "appel en cours : reprise à la fin de l'interruption": ["call in progress: resuming when the interruption ends", "llamada en curso: se reanudará al terminar la interrupción", "идёт звонок: продолжение после окончания прерывания"],

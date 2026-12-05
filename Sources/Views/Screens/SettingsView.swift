@@ -1331,6 +1331,26 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                 }
+                // Fond alterné : une ligne sur deux teintée (réglage partagé
+                // avec le site et Android).
+                HStack(alignment: .center, spacing: TSpace.sm) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(store.t("cfg_chat_alt")).font(.tCardTitle).foregroundColor(.tText)
+                        Text(store.t("cfg_chat_alt_sub"))
+                            .font(.tMeta).foregroundColor(.tMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer()
+                    Picker("", selection: $store.chatAltBg) {
+                        Text(store.t("chat_alt_off")).tag(String?.none)
+                        ForEach(ChatStyle.altKeys, id: \.self) { key in
+                            Text(store.t("chat_alt_" + key)).tag(String?.some(key))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .tint(.tPrimary)
+                }
                 Divider().background(Color.tBorder)
 
                 // Mêmes bornes que l'import d'une sauvegarde (AppStore).
@@ -1383,6 +1403,7 @@ struct SettingsView: View {
                     store.chatWidthRatio = 0.32
                     store.chatOverlayLayout = ChatOverlayLayout()
                     store.chatTimestamps = true
+                    store.chatAltBg = nil
                 } label: {
                     Text(store.t("reset_defaults"))
                         .font(.tLabel).foregroundColor(.tPrimary)
@@ -2363,6 +2384,12 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                     .disabled(checkingUpdate)
                 }
+                // Fenêtre « Mise à jour disponible » : à couper (fb_mx7gn8gb) ;
+                // la version disponible reste affichée ici.
+                if !UpdateChecker.isTestFlightBuild {
+                    toggleRow(store.t("cfg_update_alerts"), store.t("cfg_update_alerts_sub"),
+                              $store.updateAlerts, log: "Alertes de mise à jour")
+                }
                 Text(store.t("about_desc"))
                     .font(.tMeta)
                     .foregroundColor(.tMuted)
@@ -2624,8 +2651,9 @@ struct SettingsView: View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Self.previewMessages) { msg in
+                    // Fond alterné : la 2e ligne teintée, comme dans le chat.
                     ChatMessageRow(message: msg, availableWidth: geo.size.width,
-                                   style: style)
+                                   style: style, stripe: msg.id == "p2" ? style.altTint : nil)
                 }
             }
             .frame(width: geo.size.width, alignment: .leading)

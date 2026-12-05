@@ -161,6 +161,7 @@ enum Backup {
             "ios_showDiscoverTab": store.showDiscoverTab,
             "ios_customization": customization,
             "timestamps": store.chatTimestamps,
+            "chatAltBg": store.chatAltBg.map { $0 as Any } ?? NSNull(),
             "timeFormat": store.timeFormat,
             "keepDeleted": store.chatShowDeleted,
             "loadHistory": store.chatLoadRecent,
@@ -483,6 +484,9 @@ enum Backup {
         if let v = s["themeBg"] as? String, let b = BackgroundTheme(rawValue: v) { store.background = b; ok("themeBg") }
         bool("ios_liquidGlass") { store.liquidGlass = $0 }
         bool("timestamps") { store.chatTimestamps = $0 }
+        // Fond alterné (nom du site) : null ou "" = coupé, sinon une couleur connue.
+        if s["chatAltBg"] is NSNull || s["chatAltBg"] as? String == "" { store.chatAltBg = nil; ok("chatAltBg") }
+        else if let v = s["chatAltBg"] as? String, ChatStyle.altKeys.contains(v) { store.chatAltBg = v; ok("chatAltBg") }
         if let v = s["timeFormat"] as? String, ["auto", "12", "24"].contains(v) { store.timeFormat = v; ok("timeFormat") }
         bool("keepDeleted") { store.chatShowDeleted = $0 }
         bool("loadHistory") { store.chatLoadRecent = $0 }

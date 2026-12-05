@@ -48,11 +48,12 @@ enum SettingsSync {
     /// « hiddenEmotes » : emotes masquées, codes exacts (200 au plus) ;
     /// « favoriteEmotes » : emotes favorites, codes exacts (100 au plus) ;
     /// « hideGiftSubs » : subs offerts masqués dans le chat (coupé par défaut) ;
-    /// « hiddenTags » : tags masqués des listes de découverte (100 au plus).
+    /// « hiddenTags » : tags masqués des listes de découverte (100 au plus) ;
+    /// « chatAltBg » : fond alterné des lignes du chat (null = coupé).
     static let commonKeys = ["topLang", "showRecent", "timestamps", "timeFormat", "keepDeleted",
                              "loadHistory", "hideBots", "hideCommands", "mutedWords", "blockedUsers",
                              "highlightWords", "vodSpeed", "hiddenEmotes", "favoriteEmotes", "hideGiftSubs",
-                             "hiddenTags"]
+                             "hiddenTags", "chatAltBg"]
 
     /// Propres à l'app : la personnalisation (onglets, accueil, boutons du
     /// lecteur, bandeaux du chat) et ce qui suit le compte plutôt que
@@ -166,6 +167,7 @@ enum SettingsSync {
         if name == "common" {
             for key in ["hiddenEmotes", "favoriteEmotes", "hiddenTags"] where (dict[key] as? [Any])?.isEmpty == true { dict[key] = nil }
             if dict["hideGiftSubs"] as? Bool == false { dict["hideGiftSubs"] = nil }
+            if dict["chatAltBg"] is NSNull { dict["chatAltBg"] = nil }
         }
         if name == "ios" {
             for key in iosLateDefaultOn where dict[key] as? Bool == true { dict[key] = nil }
@@ -460,7 +462,7 @@ extension AppStore {
                 && !chatShowDeleted && chatLoadRecent && !chatHideBots && !chatHideCommands
                 && chatMutedWords.isEmpty && chatBlockedUsers.isEmpty && chatHighlightWords.isEmpty
                 && vodSpeed == 1 && hiddenEmotes.isEmpty && favoriteEmotes.isEmpty && !chatHideGiftSubs
-                && hiddenTags.isEmpty
+                && hiddenTags.isEmpty && chatAltBg == nil
         }
     }
 

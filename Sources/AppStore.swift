@@ -585,6 +585,11 @@ final class AppStore: ObservableObject {
     @Published var chatTimestamps: Bool = true {
         didSet { UserDefaults.standard.set(chatTimestamps, forKey: "cfg_chat_time") }
     }
+    /// Fond alterné des lignes du chat : nil (coupé) ou un nom de
+    /// ChatStyle.altKeys. Réglage commun « chatAltBg » (site, Android).
+    @Published var chatAltBg: String? = nil {
+        didSet { UserDefaults.standard.set(chatAltBg, forKey: "cfg_chat_alt") }
+    }
     /// Heure du chat et du journal : « auto » (celle de l'appareil), « 12 » ou « 24 ».
     @Published var timeFormat: String = "auto" {
         didSet { UserDefaults.standard.set(timeFormat, forKey: ClockFormat.key) }
@@ -651,7 +656,10 @@ final class AppStore: ObservableObject {
                   rowPadding: CGFloat(chatSpacing) / 2,
                   badgeScale: CGFloat(chatBadgeScale),
                   emoteScale: CGFloat(chatEmoteScale),
-                  translucent: translucent)
+                  translucent: translucent,
+                  // Pas sur l'image (chat posé sur la vidéo) : des bandes
+                  // teintées la couvriraient, le texte y est déjà ombré.
+                  altTint: translucent ? nil : ChatStyle.altTint(chatAltBg))
     }
 
     // MARK: – Comptage d'utilisation
@@ -660,6 +668,15 @@ final class AppStore: ObservableObject {
     @Published var shareUsage: Bool = true {
         didSet { UserDefaults.standard.set(shareUsage, forKey: "cfg_share_usage") }
     }
+
+    /// Fenêtre « Mise à jour disponible » (activée par défaut) : coupée,
+    /// Réglages → À propos montre toujours la version disponible. Propre à
+    /// cet appareil, ni sauvegardé ni synchronisé.
+    @Published var updateAlerts: Bool = true {
+        didSet { UserDefaults.standard.set(updateAlerts, forKey: Self.updateAlertsKey) }
+    }
+    /// Lu aussi par UpdateChecker, avant toute fenêtre.
+    static let updateAlertsKey = "cfg_update_alerts"
 
     // MARK: – Synchro des réglages
     /// Synchroniser mes réglages avec le compte connecté (site, autres
@@ -1224,6 +1241,7 @@ final class AppStore: ObservableObject {
         chatBadgeScale     = Self.clamped(ud.object(forKey: "cfg_chat_badge")   as? Double ?? 1, to: Self.chatScaleRange)
         chatEmoteScale     = Self.clamped(ud.object(forKey: "cfg_chat_emote")   as? Double ?? 1, to: Self.chatScaleRange)
         chatTimestamps     = ud.object(forKey: "cfg_chat_time")    as? Bool   ?? true
+        chatAltBg          = ud.string(forKey: "cfg_chat_alt").flatMap { ChatStyle.altKeys.contains($0) ? $0 : nil }
         timeFormat         = ["auto", "12", "24"].contains(ud.string(forKey: ClockFormat.key) ?? "") ? ud.string(forKey: ClockFormat.key)! : "auto"
         chatWidthRatio     = Self.clamped(ud.object(forKey: "cfg_chat_width")   as? Double ?? 0.32, to: Self.chatWidthRange)
         chatLoadRecent     = ud.object(forKey: "cfg_chat_recent")       as? Bool ?? true
@@ -1233,6 +1251,7 @@ final class AppStore: ObservableObject {
         chatShowDeleted    = ud.object(forKey: "cfg_chat_deleted")      as? Bool ?? false
         chatShowInput      = ud.object(forKey: "cfg_chat_input")        as? Bool ?? true
         shareUsage         = ud.object(forKey: "cfg_share_usage") as? Bool ?? true
+        updateAlerts       = ud.object(forKey: Self.updateAlertsKey) as? Bool ?? true
         syncSettings       = ud.object(forKey: "cfg_sync_settings") as? Bool ?? true
         // « zh_hk » importé du site par une version d'avant : ramené à « zh-hk ».
         topLang            = ud.string(forKey: "cfg_top_lang")

@@ -678,6 +678,12 @@ iPhone apps.
   someone gifts a batch; the batch message stays, and the lines already in
   the chat go too. Synced with the website (`hideGiftSubs`) and kept in the
   backup.
+* 🦓 **Alternating line background** (Settings → Chat, off by default) —
+  every other line on a tinted background, gray or a color (purple, blue,
+  green, orange, red), to follow a busy chat. Only the lines actually shown
+  count (hidden ones don't break the pattern); not on the video when the chat
+  sits on it. Synced with the website and Android (`chatAltBg`) and kept in
+  the backup.
 * 🤖 **Bot commands** — a channel's Nightbot, StreamElements, Fossabot and
   Moobot commands without typing `!commands`: from the chat's ⋯ menu, or from
   the channel page, live or offline (tap one to copy it).
@@ -934,7 +940,10 @@ iPhone apps.
   install tools (Feather, SideStore, AltStore…) rewrite the app's
   entitlements, so a shared App Group wouldn't be reliable.
 * ⬆️ **Update check** — the app tells you when a new version is out on the
-  source, with a shortcut to Feather / SideStore / AltStore.
+  source, with a shortcut to Feather / SideStore / AltStore. **Later** keeps
+  that version quiet for 3 days, app restarts included (a newer build alerts
+  right away), and **Update alerts** (Settings → About, on by default) turns
+  the alert off: the available version still shows in Settings → About.
 * 🔢 **Build number** — Settings → About shows the version and its build
   (“Version 1.6.0 (build 352)”); a tap copies them, for a bug report.
 * 🩹 **Botched installs spotted** — when an install tool puts an old build under

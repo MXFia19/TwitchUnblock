@@ -92,6 +92,9 @@ final class ChatService: NSObject, ObservableObject {
     /// Garder à l'écran les messages supprimés par la modération, barrés, au
     /// lieu de les faire disparaître. Piloté par les réglages.
     var keepDeleted = false
+    /// Fond alterné : ce message s'affiche-t-il (filtres des réglages) ?
+    /// L'alternance ne compte que les lignes visibles. Fourni par ChatView.
+    var isShown: (ChatMessage) -> Bool = { _ in true }
     /// Charger au démarrage les derniers messages du canal (API tierce).
     var loadRecent = false
 
@@ -199,6 +202,8 @@ final class ChatService: NSObject, ObservableObject {
     private func insert(_ batch: [ChatMessage]) {
         var list = messages
         var added = false
+        // Fond alterné : chaque ligne visible prend l'inverse de la précédente.
+        var lastAlt = list.first(where: isShown)?.alt ?? true
         for var message in batch {
             // Déjà affiché (historique rejoué, puis le même message sorti de la
             // file de synchro) : pas deux fois.
@@ -213,6 +218,7 @@ final class ChatService: NSObject, ObservableObject {
             // d'arrivée. Sorti après un message à nous (jamais retardé), un
             // message s'affiche dessous, quand l'image le rejoint ; rangé à son
             // heure d'envoi, il se glissait au-dessus, hors de vue.
+            if isShown(message) { message.alt = !lastAlt; lastAlt = message.alt }
             list.insert(message, at: 0)
             added = true
         }
@@ -1029,7 +1035,7 @@ final class ChatService: NSObject, ObservableObject {
     }
 
     private func insertSystemMessage(_ text: String) {
-        messages.insert(ChatMessage(
+        var message = ChatMessage(
             id: UUID().uuidString,
             userId: "system", userName: "system",
             displayName: "⚠️ " + translate("chat_system", lang),
@@ -1037,7 +1043,9 @@ final class ChatService: NSObject, ObservableObject {
             tokens: [.text(text)], timestamp: Date(),
             isAction: false, isHighlight: false,
             isFirstMessage: false, replyTo: nil, replyBody: nil
-        ), at: 0)
+        )
+        if isShown(message) { message.alt = !(messages.first(where: isShown)?.alt ?? true) }
+        messages.insert(message, at: 0)
     }
 
     // MARK: – Tokenizer
@@ -1211,8 +1219,17 @@ final class ChatService: NSObject, ObservableObject {
         // La liste va du plus récent au plus ancien ; on fusionne puis on retrie
         // plutôt que d'insérer un par un, l'ordre d'arrivée n'étant pas garanti.
         let known = Set(messages.map(\.id))
-        messages.append(contentsOf: older.filter { !known.contains($0.id) })
-        messages.sort { $0.timestamp > $1.timestamp }
+        var list = messages + older.filter { !known.contains($0.id) }
+        list.sort { $0.timestamp > $1.timestamp }
+        // Fond alterné : la ligne visible la plus récente garde le sien, les
+        // plus anciennes alternent à partir d'elle. L'historique étant plus
+        // ancien que ce qui est déjà affiché, rien ne s'inverse à l'écran.
+        var next: Bool?
+        for i in list.indices where isShown(list[i]) {
+            if let n = next { list[i].alt = n }
+            next = !list[i].alt
+        }
+        messages = list
         trimIfNeeded()
         logger.success("CHAT", "Historique chargé", "\(older.count) messages")
     }

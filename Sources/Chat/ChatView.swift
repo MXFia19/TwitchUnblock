@@ -512,7 +512,8 @@ struct ChatView: View {
                                             message: msg,
                                             availableWidth: geo.size.width,
                                             style: style,
-                                            onOpenChannel: onJoinChannel ?? { _ in }
+                                            onOpenChannel: onJoinChannel ?? { _ in },
+                                            stripe: msg.alt ? style.altTint : nil
                                         )
                                         // « En réponse à @untel » : l'historique de la conversation.
                                         .environment(\.chatReplyAction, openConversation)
@@ -1056,6 +1057,8 @@ struct ChatView: View {
         // l'historique, et la modération peut frapper dès les premières secondes.
         chat.loadRecent  = store.chatLoadRecent
         chat.keepDeleted = store.chatShowDeleted
+        // Fond alterné : seules les lignes affichées comptent (filtres).
+        chat.isShown = { [weak store] m in !(store?.isChatFiltered(m) ?? false) }
         chat.connect(channel: channelName, token: token, login: login)
         // Id de la chaîne inconnu à l'ouverture : la suite part à l'arrivée
         // du ROOMSTATE de l'IRC (onChange de chat.channelId).
@@ -1573,7 +1576,20 @@ struct ChatMessageRow: View {
     @Environment(\.chatReplyAction) private var replyAction
     /// Raid entrant : ouvrir la chaîne d'où vient le raid.
     var onOpenChannel: (String) -> Void = { _ in }
+    /// Fond alterné : teinte posée par la liste (une ligne sur deux), nil
+    /// ailleurs (conversation, fiche d'un message).
+    var stripe: Color? = nil
     @EnvironmentObject private var store: AppStore
+
+    /// Fond de la ligne : annonce, mention, message mis en avant, premier
+    /// message ; sinon la teinte du fond alterné.
+    private var rowBackground: Color {
+        if let accent = message.accent { return accent.opacity(0.16) }
+        if isMention { return Color.tPrimary.opacity(0.14) }
+        if message.isHighlight { return Color.tWarning.opacity(0.08) }
+        if message.isFirstMessage { return Color.tPrimary.opacity(0.05) }
+        return stripe ?? .clear
+    }
 
     /// Mentionné (avec ou sans @) ou mot surveillé (réglages) : surligné.
     private var isMention: Bool {
@@ -1720,13 +1736,7 @@ struct ChatMessageRow: View {
             }
         }
         .frame(width: availableWidth, alignment: .leading)
-        .background(
-            message.accent != nil  ? (message.accent ?? .clear).opacity(0.16) :
-            isMention              ? Color.tPrimary.opacity(0.14) :
-            message.isHighlight    ? Color.tWarning.opacity(0.08) :
-            message.isFirstMessage ? Color.tPrimary.opacity(0.05) :
-                                     Color.clear
-        )
+        .background(rowBackground)
         // Supprimé mais conservé : barré et estompé. Le texte reste lisible —
         // c'est tout l'intérêt du réglage — mais on voit qu'il a été retiré.
         .strikethrough(message.isDeleted, color: .tDanger.opacity(0.8))

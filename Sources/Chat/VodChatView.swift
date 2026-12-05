@@ -62,7 +62,8 @@ struct VodChatView: View {
                             LazyVStack(alignment: .leading, spacing: 0) {
                                 // Mêmes filtres que le chat du direct (mots, pseudos masqués).
                                 ForEach(vod.messages.reversed().filter { !store.isChatFiltered($0) }) { msg in
-                                    ChatMessageRow(message: msg, availableWidth: geo.size.width, style: style)
+                                    ChatMessageRow(message: msg, availableWidth: geo.size.width, style: style,
+                                                   stripe: msg.alt ? style.altTint : nil)
                                         .id(msg.id)
                                 }
                                 Color.clear
@@ -145,6 +146,8 @@ struct VodChatView: View {
             }
         }
         .task(id: videoId) {
+            // Fond alterné : seules les lignes affichées comptent.
+            vod.isShown = { [weak store] m in !(store?.isChatFiltered(m) ?? false) }
             if let offlineFile { await vod.startOffline(file: offlineFile) }
             else { await vod.start(videoId: videoId) }
         }

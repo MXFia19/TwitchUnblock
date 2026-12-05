@@ -54,7 +54,7 @@ final class UpdateChecker: ObservableObject {
 
     /// Version plus récente que celle installée, sinon nil.
     @Published private(set) var available: Update? = nil
-    /// Afficher l'alerte : une seule fois par version.
+    /// Afficher l'alerte : réglage activé, et pas pendant un « Plus tard ».
     @Published var showAlert = false
 
     /// Canal écrit par le CI : « test » pour les builds de la branche de test
@@ -77,7 +77,13 @@ final class UpdateChecker: ObservableObject {
     }
     private let lastCheckKey = "update_last_check"
     private let dismissedKey = "update_dismissed_build"
+    /// Moment du dernier « Plus tard » (ou « Mettre à jour »).
+    private let dismissedAtKey = "update_dismissed_at"
     private let minInterval: TimeInterval = 6 * 3600
+    /// « Plus tard » fait taire l'alerte 3 jours pour ce build, lancements
+    /// compris (fb_mx7gn8gb : elle revenait à chaque ouverture) ; un build
+    /// plus récent prévient tout de suite.
+    private let snooze: TimeInterval = 3 * 86400
 
     /// Version installée (« 1.0.198 ») et son numéro de build.
     static var installedVersion: String {
@@ -95,13 +101,13 @@ final class UpdateChecker: ObservableObject {
     /// « À jour » hors ligne (un échec ne se distinguait pas).
     enum Outcome { case upToDate, available, failed, skipped }
 
-    /// `atLaunch` : au lancement, on vérifie toujours et on reprévient même si
-    /// « Plus tard » a été choisi lors d'un lancement précédent.
+    /// `atLaunch` : au lancement, on vérifie toujours, sans attendre les 6 h.
+    /// L'alerte, elle, attend la fin du « Plus tard » (`snooze`), et jamais
+    /// quand le réglage « Alertes de mise à jour » est coupé.
     @discardableResult
     func checkIfDue(force: Bool = false, atLaunch: Bool = false) async -> Outcome {
         guard !Self.isTestFlightBuild else { return .skipped }
         let force = force || atLaunch
-        if atLaunch { UserDefaults.standard.removeObject(forKey: dismissedKey) }
         let ud = UserDefaults.standard
         let last = ud.double(forKey: lastCheckKey)
         guard force || Date().timeIntervalSince1970 - last > minInterval else { return .skipped }
@@ -139,7 +145,10 @@ final class UpdateChecker: ObservableObject {
         } else {
             logger.info("UPDATE", "Mise à jour disponible", "\(Self.installedVersion) → \(update.version)")
         }
-        if ud.integer(forKey: dismissedKey) < build { showAlert = true }
+        let snoozed = ud.integer(forKey: dismissedKey) >= build
+            && Date().timeIntervalSince1970 - ud.double(forKey: dismissedAtKey) < snooze
+        let alertsOn = ud.object(forKey: AppStore.updateAlertsKey) as? Bool ?? true
+        if alertsOn && !snoozed { showAlert = true }
         return .available
     }
 
@@ -193,9 +202,13 @@ final class UpdateChecker: ObservableObject {
         UIApplication.shared.open(target)
     }
 
-    /// « Plus tard » : on ne reprévient pas pour cette version.
+    /// « Plus tard » : on ne reprévient pas pour cette version avant 3 jours
+    /// (`snooze`).
     func dismiss() {
-        if let b = available?.build { UserDefaults.standard.set(b, forKey: dismissedKey) }
+        if let b = available?.build {
+            UserDefaults.standard.set(b, forKey: dismissedKey)
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: dismissedAtKey)
+        }
         showAlert = false
     }
 }

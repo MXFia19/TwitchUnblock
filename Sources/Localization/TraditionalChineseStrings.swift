@@ -318,6 +318,8 @@ let kTraditionalChineseStrings: [String: String] = [
     "discord_join": "加入 Discord",
     "kofi_support": "在 Ko-fi 上支持我",
     "went_live": "{c} 正在直播",
+    "open_link_confirm": "要開啟 {c} 嗎？",
+    "open_link_go": "開啟",
     "discord_title": "加入 Discord",
     "discord_msg": "消息、問題回報、想法：TwitchUnblock 社群在 Discord 上。之後也可以從設定 → 關於找到。",
     "update_msg_short": "TwitchUnblock 有新版本。請從 Feather、SideStore 或 AltStore 安裝。",

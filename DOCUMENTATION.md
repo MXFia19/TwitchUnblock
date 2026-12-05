@@ -952,7 +952,8 @@ iPhone apps.
 * ☕ **Discord and Ko-fi** — two round buttons in the header, next to the bug
   button (on every tab, like the website's top bar), and a *Support me on
   Ko-fi* link under the Discord one in Settings → About
-  (https://ko-fi.com/mxfia19).
+  (https://ko-fi.com/mxfia19). The header buttons ask first (“Open
+  Discord?”, with where the link goes), so a stray tap opens nothing.
 * 🩹 **Botched installs spotted** — when an install tool puts an old build under
   the latest version's number, the update alert explains it (old build N
   installed as X: delete the app and reinstall it from GitHub, after exporting

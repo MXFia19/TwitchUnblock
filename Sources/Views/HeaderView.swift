@@ -19,6 +19,14 @@ struct HeaderView: View {
     var safeTop: CGFloat = HeaderView.windowSafeTop
 
     @EnvironmentObject private var store: AppStore
+    @Environment(\.openURL) private var openURL
+
+    /// Discord ou Ko-fi en attente de confirmation : un toucher par mégarde
+    /// (pastilles collées au bouton bug et à l'avatar) n'ouvre plus rien.
+    /// Gardé après la fermeture, pour que le titre ne se vide pas pendant
+    /// l'animation.
+    @State private var confirmLink: (name: String, url: URL)?
+    @State private var confirmShown = false
 
     /// Marge haute de la fenêtre, lue dans UIKit (repli : 47).
     static var windowSafeTop: CGFloat {
@@ -40,13 +48,13 @@ struct HeaderView: View {
             HStack(spacing: TSpace.sm) {
                 // Discord et Ko-fi à côté de « Signaler un bug », comme dans la
                 // barre du haut du site.
-                headerLink(kDiscordURL, label: store.t("discord_join")) {
+                headerLink(kDiscordURL, name: "Discord", label: store.t("discord_join")) {
                     DiscordGlyph()
                         .stroke(Color.tPrimary,
                                 style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
                         .frame(width: 18, height: 18)
                 }
-                headerLink(kKofiURL, label: store.t("kofi_support")) {
+                headerLink(kKofiURL, name: "Ko-fi", label: store.t("kofi_support")) {
                     Image(systemName: "cup.and.saucer.fill")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(.tPrimary)
@@ -82,13 +90,27 @@ struct HeaderView: View {
         .padding(.top, max(safeTop, 20) + 4)
         .padding(.bottom, TSpace.md)
         .background(Color.tDark)
+        .alert(store.t("open_link_confirm").replacingOccurrences(of: "{c}", with: confirmLink?.name ?? ""),
+               isPresented: $confirmShown) {
+            Button(store.t("open_link_go")) {
+                if let url = confirmLink?.url { openURL(url) }
+            }
+            Button(store.t("cancel"), role: .cancel) {}
+        } message: {
+            // Où mène le lien (discord.gg/…, ko-fi.com/…).
+            Text(confirmLink.map { ($0.url.host ?? "") + $0.url.path } ?? "")
+        }
     }
 
     /// Lien rond de l'en-tête (Discord, Ko-fi) : même pastille que le bouton
-    /// « Signaler un bug ».
-    private func headerLink<Icon: View>(_ url: String, label: String,
+    /// « Signaler un bug ». Demande confirmation avant d'ouvrir.
+    private func headerLink<Icon: View>(_ url: String, name: String, label: String,
                                         @ViewBuilder icon: () -> Icon) -> some View {
-        Link(destination: URL(string: url)!) {
+        Button {
+            guard let parsed = URL(string: url) else { return }
+            confirmLink = (name, parsed)
+            confirmShown = true
+        } label: {
             icon()
                 .frame(width: 34, height: 34)
                 .tGlass(in: Circle(), fallback: Color.tPrimary.opacity(0.15))

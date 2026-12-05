@@ -745,7 +745,8 @@ struct SearchView: View {
             if !channelName.isEmpty {
                 HStack(spacing: TSpace.sm) {
                     if live.error != nil {
-                        OfflineChatButton(channelName: channelName, channelId: live.userId)
+                        OfflineChatButton(channelName: channelName, channelId: live.userId,
+                                          onWatch: { leaveRecovery(); onPlayLive(channelName) })
                     }
                     BotCommandsButton(channelName: channelName)
                 }

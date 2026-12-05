@@ -689,7 +689,10 @@ iPhone apps.
   the channel page, live or offline (tap one to copy it).
 * 💬 **Chat of an offline channel** — an offline channel's page has a Chat
   button: Twitch keeps its chat open between streams, so you read and write
-  there as during a live (no points without a live).
+  there as during a live (no points without a live). When the channel goes
+  live meanwhile (checked every 30 s while the chat is open), a “… is live”
+  banner with a **Watch** button closes the chat and starts the live — not
+  on its own, you may be typing.
 * 🔥 **Watch streak** and a **follow / unfollow** button. Unfollowing, from the
   player or a channel page, asks for confirmation first; from the player, the
   same dialog can hide the button (Settings → Chat → Customization → Follow

@@ -556,7 +556,17 @@ iPhone apps.
   rebuild made the chat blink. It rebuilds only if that didn't bring the
   last message back. The detailed log notes each missed check: chat height,
   where the bottom was, number of messages, how long the size had been
-  stable, and what was done. During Picture in Picture (shown, or asked for when leaving the
+  stable, and what was done. Scrolling up to read older messages now always
+  pauses the chat until **Follow** or until you scroll back to the very
+  bottom, in the VOD chat too: the pause waited for the list's invisible last
+  line to leave the screen, but the lazy list keeps it drawn a little below
+  the edge, so scrolling up a little, or with a quick flick, left the chat
+  following — each new message pulled it back down, and the check above
+  rebuilt it every few seconds. It now goes by where the bottom really is,
+  like the site: more than 40 pt below the screen while your finger pulls
+  toward older messages, or while a flick's momentum carries the list there.
+  A burst of messages under a still finger doesn't pause it, nor does the
+  swipe that closes the keyboard. During Picture in Picture (shown, or asked for when leaving the
   player), the chat now stays connected like in fullscreen: it was taken
   down 0.6 s after PiP started, then reconnected and reloaded its history on
   the way back, which made the screen flicker (`PlayerPiP.keepsPlayerAlive`).

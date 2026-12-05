@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.88",
+          "buildVersion": "459",
+          "date": "2026-12-05T13:08:20Z",
+          "localizedDescription": "- Discord and Ko-fi buttons in the header, next to the bug report button.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-459/TwitchUnblock.ipa",
+          "size": 5131713,
+          "commit": "5fdd3e49fc6aac16629eb0805733c05641dc99c9"
+        },
+        {
           "version": "1.7.87",
           "buildVersion": "458",
           "date": "2026-12-05T12:48:17Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-429/TwitchUnblock.ipa",
           "size": 4899301,
           "commit": "eb6f7b5c96bcc9047649e0516afdf072bcf4a56f"
-        },
-        {
-          "version": "1.7.55",
-          "buildVersion": "427",
-          "date": "2026-11-25T14:49:19Z",
-          "localizedDescription": "- VODs by game: the filter now finds VODs where the game was played mid-stream, not only the one they started with",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-427/TwitchUnblock.ipa",
-          "size": 4898625,
-          "commit": "18598b9d0a93122ffce62c2d5f7b526d965f9388"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.87",
-      "versionDate": "2026-12-05T12:48:17Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-458/TwitchUnblock.ipa",
-      "size": 5126843
+      "version": "1.7.88",
+      "versionDate": "2026-12-05T13:08:20Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-459/TwitchUnblock.ipa",
+      "size": 5131713
     }
   ],
   "news": []

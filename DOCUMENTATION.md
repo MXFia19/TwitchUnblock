@@ -777,9 +777,11 @@ iPhone apps.
   to the nearest of its six places (the four corners, or the middle of the
   left or right edge at full height), shown while you drag. The place is kept,
   the same as in Settings → Chat → Chat on the video.
-* 🔠 **Sizing** — font size, message spacing, badge and emote scale,
-  timestamps, with a live preview. The time shows in 12 h or 24 h: Auto
-  follows the device, or pick one (Settings → Chat; the log follows it too).
+* 🔠 **Sizing** (Settings → Chat, *Chat sizing* card) — font size, message
+  spacing, badge and emote scale, with a live preview.
+* 🕒 **Timestamps** (same card, on by default) — the time in front of each
+  message: turn it off to hide it. **Time format**: 12 h or 24 h, Auto
+  follows the device, or pick one (the log follows it too).
 * 🙈 **Hide the message box** (Settings → Chat → Show the message box, on by
   default) — for those who only read: the room goes to the messages, in
   portrait, landscape and multi-live; channel points and the chat's ⋯ menu

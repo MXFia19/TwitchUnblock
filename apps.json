@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.89",
+          "buildVersion": "460",
+          "date": "2026-12-05T14:14:24Z",
+          "localizedDescription": "- Chat of an offline channel: when the channel goes live, a banner tells you, with a Watch button that starts the live.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-460/TwitchUnblock.ipa",
+          "size": 5137700,
+          "commit": "25802bee43842ccc7702b9a78822b6068e1eae96"
+        },
+        {
           "version": "1.7.88",
           "buildVersion": "459",
           "date": "2026-12-05T13:08:20Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
           "size": 5096815,
           "commit": "55a7b6d3c1b7390547b5b5a68ba08cf82884c3d2"
-        },
-        {
-          "version": "1.7.79",
-          "buildVersion": "450",
-          "date": "2026-12-02T17:29:21Z",
-          "localizedDescription": "- Chat: opening the emote panel, the keyboard or coming back from Picture in Picture no longer empties the chat for a second or makes the screen jump (iPad in portrait).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
-          "size": 5096199,
-          "commit": "7006f63f5bd2c341b25eb43d1092861ecb21d5f7"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.88",
-      "versionDate": "2026-12-05T13:08:20Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-459/TwitchUnblock.ipa",
-      "size": 5131713
+      "version": "1.7.89",
+      "versionDate": "2026-12-05T14:14:24Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-460/TwitchUnblock.ipa",
+      "size": 5137700
     }
   ],
   "news": []

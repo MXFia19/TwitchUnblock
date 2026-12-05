@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.86",
+          "buildVersion": "457",
+          "date": "2026-12-05T12:08:11Z",
+          "localizedDescription": "- Picture in Picture: the player now fades out where it is while the picture flies into the window, instead of sliding down as a big black box.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-457/TwitchUnblock.ipa",
+          "size": 5126566,
+          "commit": "ce3a676fe29841c0d6216d98bbb8f43e872730de"
+        },
+        {
           "version": "1.7.85",
           "buildVersion": "456",
           "date": "2026-12-05T11:10:56Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-448/TwitchUnblock.ipa",
           "size": 5092205,
           "commit": "9fc85ee0918e385b82682d9f7b6dc192e9acb246"
-        },
-        {
-          "version": "1.7.76",
-          "buildVersion": "446",
-          "date": "2026-12-01T20:57:03Z",
-          "localizedDescription": "- Settings → Player: add up to five \"My source\" and five \"My proxy\" entries, each with its own place in the source order.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-446/TwitchUnblock.ipa",
-          "size": 5059617,
-          "commit": "44f20e5c60fe48e75e9258e8279d2d696e569e6f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.85",
-      "versionDate": "2026-12-05T11:10:56Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-456/TwitchUnblock.ipa",
-      "size": 5121951
+      "version": "1.7.86",
+      "versionDate": "2026-12-05T12:08:11Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-457/TwitchUnblock.ipa",
+      "size": 5126566
     }
   ],
   "news": []

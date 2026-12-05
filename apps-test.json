@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.91",
+          "buildVersion": "462",
+          "date": "2026-12-05T20:13:48Z",
+          "localizedDescription": "- Scrolling up in the chat now reliably pauses it until you tap Follow or scroll back down, instead of jumping back to the newest messages.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-462/TwitchUnblock.ipa",
+          "size": 5143704,
+          "commit": "86c973ea36a3710acf3fbeed0217f71bf54f00de"
+        },
+        {
           "version": "1.7.90",
           "buildVersion": "461",
           "date": "2026-12-05T15:15:26Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-432/TwitchUnblock.ipa",
           "size": 4920434,
           "commit": "e2aca3ee2b0e7570ceeb7a9bbb363201be5bc377"
-        },
-        {
-          "version": "1.7.60",
-          "buildVersion": "431",
-          "date": "2026-11-28T16:24:52Z",
-          "localizedDescription": "- New setting (Settings → Features in testing): \"Show live player bar\" — turn it off to hide the bottom bar while a minimized live plays; the sound goes on, and tapping the same channel (or the PiP window) brings the player back. Contributed by dwojc6\n- Live notifications: the background check now uses the identifier the installed app allows, so install tools that rewrite it no longer get it refused; when iOS still refuses it (some install tools, like SideStore), Settings says plainly that live notifications can't arrive while the app is closed\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-431/TwitchUnblock.ipa",
-          "size": 4914786,
-          "commit": "1b3ba286c46651ee97ee0b7a9efda69018c1751e"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.90",
-      "versionDate": "2026-12-05T15:15:26Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-461/TwitchUnblock.ipa",
-      "size": 5141300
+      "version": "1.7.91",
+      "versionDate": "2026-12-05T20:13:48Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-462/TwitchUnblock.ipa",
+      "size": 5143704
     }
   ],
   "news": []

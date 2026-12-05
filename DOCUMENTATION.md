@@ -946,8 +946,10 @@ iPhone apps.
   the alert off: the available version still shows in Settings → About.
 * 🔢 **Build number** — Settings → About shows the version and its build
   (“Version 1.6.0 (build 352)”); a tap copies them, for a bug report.
-* ☕ **Ko-fi** — Settings → About has a *Support me on Ko-fi* link under the
-  Discord one (https://ko-fi.com/mxfia19), like the website.
+* ☕ **Discord and Ko-fi** — two round buttons in the header, next to the bug
+  button (on every tab, like the website's top bar), and a *Support me on
+  Ko-fi* link under the Discord one in Settings → About
+  (https://ko-fi.com/mxfia19).
 * 🩹 **Botched installs spotted** — when an install tool puts an old build under
   the latest version's number, the update alert explains it (old build N
   installed as X: delete the app and reinstall it from GitHub, after exporting

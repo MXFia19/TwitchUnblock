@@ -869,8 +869,8 @@ iPhone apps.
   device and in the backup file (same format as the website).
 * 🏷 **Hidden tags** — in the same list (Settings → General → **Hidden channels and
   categories**, whose button only shows once a channel or category is
-  hidden; “N hidden here · Manage” under Top, a category or search results
-  opens it too), type
+  hidden — always, with the tags counted, in the 🧪 test builds; “N hidden
+  here · Manage” under Top, a category or search results opens it too), type
   the tags whose streams you don't want to see (« vtuber », for example),
   separated by commas, or long-press a stream → **Hide the "…" tag** (its
   tags, five at most). Streams carrying one leave Top, category pages and
@@ -973,8 +973,8 @@ iPhone apps.
 * 💾 **Backup & restore** — Settings → General → Backup: **Export** saves your
   channels (followed, pinned, hidden), followed categories, nearly every
   setting (language, qualities, chat, player, appearance, notifications,
-  downloads; not the app icon, background playback, native tabs or your own
-  Worker),
+  downloads; not the app icon, native tabs or your own Worker, nor background
+  playback outside the 🧪 test builds),
   the customization and Continue watching to a file — never your Twitch
   sign-ins, tokens or install ID. **Import** asks **Everything** or **Channels
   only**, adds without removing anything, then lists what it restored
@@ -1326,8 +1326,8 @@ This page is hidden, like Drops and Channel points, while “No Twitch account�
 
 #### Hidden channels and categories
 
-- **Channels (n) · Categories (n)** (*Chaînes (n) · Catégories (n)*) — nothing hidden by default · Hidden channels and categories no longer show up in Top or in categories; search still finds them, and what you follow is never hidden. Tap **Show again** (*Réafficher*) next to one, or **Show all again** (*Tout réafficher*, after “Confirm?”). To hide one, long-press a stream or a category → Hide. While nothing is hidden, the card only says so and has no button. The same list also opens from “{n} hidden here · Manage” under Top, a category or search results. Synced with your Twitch account (Sync my settings).
-- **Hidden tags** (*Tags masqués*) — empty by default · Tags separated by commas (e.g. “vtuber, asmr”): streams with one of them leave Top, categories and search. Up to 100. You can also long-press a stream → Hide the “…” tag. The field sits in the same list, so in Settings you only reach it once a channel or category is hidden. Synced with your Twitch account (Sync my settings).
+- **Channels (n) · Categories (n)** (*Chaînes (n) · Catégories (n)*) — nothing hidden by default · Hidden channels and categories no longer show up in Top or in categories; search still finds them, and what you follow is never hidden. Tap **Show again** (*Réafficher*) next to one, or **Show all again** (*Tout réafficher*, after “Confirm?”). To hide one, long-press a stream or a category → Hide. While no channel or category is hidden, the card only says so and has no button, even with hidden tags. The same list also opens from “{n} hidden here · Manage” under Top, a category or search results. Synced with your Twitch account (Sync my settings). The button always there (**Hidden tags**, *Tags masqués*, while nothing is hidden), with **· Tags (n)** added once tags are hidden: 🧪 Test builds only for now.
+- **Hidden tags** (*Tags masqués*) — empty by default · Tags separated by commas (e.g. “vtuber, asmr”): streams with one of them leave Top, categories and search. Up to 100. You can also long-press a stream → Hide the “…” tag. The field sits in the same list, so in Settings you only reach it once a channel or category is hidden. Synced with your Twitch account (Sync my settings). Reaching it from Settings any time: 🧪 Test builds only for now.
 
 #### Appearance
 
@@ -1424,8 +1424,8 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **PiP when leaving the player** (*PiP en quittant le lecteur*) — off by default · Minimizing a live or VOD while it plays (swipe down, back arrow) opens it in Picture in Picture instead of the mini player. Immersive player only. In LiveContainer's multitasking mode, Picture in Picture is off and the row says to use single-app mode.
 - **Swipe from the edge to close** (*Fermer en glissant depuis le bord*) — off by default · Swipe in from the left edge of the screen to close the player, like ✕.
 - **Double-tap ±10 s on lives** (*Double appui en direct : ±10 s*) — off by default · On a live, double-tap the left or right of the picture to go back or forward 10 s, like on a VOD. Turned off, double-tapping a live in landscape shows or hides the chat. With it on, double-tapping the middle third in landscape still shows or hides the chat: 🧪 Test builds only for now.
-- **Volume and brightness by swiping** (*Volume et luminosité en glissant*) — off by default · In landscape, in the immersive player: swipe up or down on the right third of the picture for the volume, on the left third for the brightness. In the middle, swiping down still minimizes the player. Not offered when the iPhone app runs on a Mac (PlayCover).
-- **Background playback** (*Lecture en arrière-plan*) — default: Keep playing · What happens with the screen locked or in another app, without PiP: **Keep playing**, **Audio only** (less data) or **Pause** (*Continuer / Son seul / Pause*). Not in the backup file.
+- **Volume and brightness by swiping** (*Volume et luminosité en glissant*) — off by default · In landscape, in the immersive player: swipe up or down on the right third of the picture for the volume, on the left third for the brightness. In the middle, swiping down still minimizes the player. Not offered on a Mac: the iPhone app through PlayCover, or the Mac app from its next build.
+- **Background playback** (*Lecture en arrière-plan*) — default: Keep playing · What happens with the screen locked or in another app, without PiP: **Keep playing**, **Audio only** (less data) or **Pause** (*Continuer / Son seul / Pause*). Not in the backup file; saved in it: 🧪 Test builds only for now.
 - **Low latency mode** (*Mode faible latence*) — on by default · Stays as close to live as possible, like on Twitch. It may buffer a bit more on a slow connection. Applies to the next stream you open.
 - **Watch ad-free with my sub** (*Regarder sans pub avec mon abonnement*) — on by default · If you're subscribed to the channel (or have Turbo), the stream goes through your Twitch account: no ad breaks, just like on Twitch, and Twitch sees your account watching. Needs the web session. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
 - **Higher qualities (if the channel offers them)** (*Qualités supérieures (si la chaîne les propose)*) — off by default · 1440p and above, sometimes in HEVC or AV1, on channels using Enhanced Broadcasting; they go through your account (web session). Without a sub or Turbo, playback drops to 1080p without ads during Twitch ad breaks, then comes back. The row shows what this device can decode. Greyed out while “Watch ad-free with my sub” is off, and hidden while “No Twitch account” is on. Applies to the next stream you open.
@@ -1440,7 +1440,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Download on Wi-Fi only** (*Télécharger en Wi-Fi seulement*) — off by default · Nothing downloads over cellular data: a download waits for Wi-Fi, then resumes on its own. It's the same switch as in the download sheet.
 - **Chat in multi-live** (*Chat dans le multi-live*) — on by default · The chat of the video you hear (replayed for a VOD), next to the mosaic, or below it on an iPhone in portrait. Its tabs show another video's chat. The mosaic's chat button switches it too.
 - **Spatial audio (AirPods)** (*Audio spatial (AirPods)*) — default: Automatic · **Off** (*Désactivé*) turns spatial audio, and with it head tracking, off in the app. iOS doesn't let an app pick “Fixed”: use Control Center → touch and hold the volume → Spatial Audio, or turn off “Follow iPhone” in the AirPods Accessibility settings for every app.
-- **Live Activity** (*Activité en direct*) — on by default · Shows what's playing (channel, title, playback) on the Lock Screen and in the Dynamic Island. Turned off, it goes away right away. iOS 16.2 or later; no effect on Mac.
+- **Live Activity** (*Activité en direct*) — on by default · Shows what's playing (channel, title, playback) on the Lock Screen and in the Dynamic Island. Turned off, it goes away right away. iOS 16.2 or later. It does nothing on a Mac, where it's hidden from the Mac app's next build.
 - **Show latency** (*Afficher la latence*) — off by default · A player badge showing how far behind live you are, in seconds.
 
 ### Settings → Chat
@@ -1459,7 +1459,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Chat synced with the video** (*Chat synchronisé avec la vidéo*) — on by default · Live messages wait for the video to catch up, and the delay follows the player (stalls, back to live). Your own messages show right away. The ⏱ badge above the chat turns it off or on.
 - **Sync adjustment** (*Ajustement de la synchro*) — default: 0 s (−20 to +20 s) · Chat still ahead of the video? Add a few seconds. Behind? Take some off. A long-press on the ⏱ badge above the chat does it too. Shown while “Chat synced with the video” is on.
 - **Muted words** (*Mots masqués*) — empty by default · Words separated by commas: messages containing them are not shown. Up to 50. Synced with your Twitch account (Sync my settings).
-- **{n} hidden user(s)** (*{n} personne(s) masquée(s)*) — nobody by default · The people you hid in the chat (message card → **Hide in chat**). **Clear** shows them all again, without asking. Only shown once someone is hidden. Synced with your Twitch account (Sync my settings).
+- **{n} hidden user(s)** (*{n} personne(s) masquée(s)*) — nobody by default · The people you hid in the chat (message card → **Hide in chat**). **Clear** shows them all again, without asking. Only shown once someone is hidden. Synced with your Twitch account (Sync my settings). Asking “Confirm?” (*Confirmer ?*) before clearing: 🧪 Test builds only for now.
 - **Hidden emotes** (*Emotes masquées*) — none by default · Emotes you hid show as the typed word; this list shows them again one by one or all at once. To hide one, long-press it in the chat, or open its card → **Hide this emote** (*Masquer cette emote*). Up to 200. Synced with your Twitch account (Sync my settings).
 - **Chat identity** (*Identité dans le chat*) — button · The badge next to your name, everywhere (global badge) or on one channel. Like on twitch.tv, the badge you pick shows in every chat, on Twitch too. Needs the web session.
 - **Highlighted words** (*Mots surlignés*) — empty by default · Words separated by commas: messages containing them, or mentioning you, stand out. Up to 30. Synced with your Twitch account (Sync my settings).

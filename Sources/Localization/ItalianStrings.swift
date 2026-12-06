@@ -1039,6 +1039,7 @@ let kItalianStrings: [String: String] = [
     "hidden_sub": "Non compaiono più nelle dirette più seguite o nelle categorie. La ricerca continua a trovarli e i canali che segui non vengono mai nascosti.",
     "hidden_channels_n": "Canali ({n})",
     "hidden_categories_n": "Categorie ({n})",
+    "hidden_tags_n": "Tag ({n})",
     "hidden_tags": "Tag nascosti",
     "hidden_tags_sub": "Le dirette con uno di questi tag spariscono dalla top, dalle categorie e dalla ricerca. Separali con delle virgole.",
     "hide_tag": "Nascondi il tag «{t}»",

@@ -1016,6 +1016,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "hidden_sub": "它們不會再出現在熱門或分類中。搜尋仍找得到，而你追隨的內容永遠不會被隱藏。",
     "hidden_channels_n": "頻道（{n}）",
     "hidden_categories_n": "分類（{n}）",
+    "hidden_tags_n": "標籤（{n}）",
     "hidden_tags": "隱藏的標籤",
     "hidden_tags_sub": "帶有這些標籤之一的直播會從熱門、分類和搜尋中移除。以逗號分隔。",
     "hide_tag": "隱藏「{t}」標籤",

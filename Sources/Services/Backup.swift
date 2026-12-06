@@ -219,6 +219,7 @@ enum Backup {
             "ios_higherQualities": store.higherQualities,
             "ios_fillScreen": store.fillScreen,
             "ios_pipOnLeave": store.pipOnLeave,
+            "ios_backgroundPlayback": store.backgroundPlayback,
             "ios_landscapeChat": store.landscapeChat.rawValue,
             "ios_chatOverlayLayout": store.chatOverlayLayout.raw,
             "ios_edgeSwipeClose": store.edgeSwipeClose,
@@ -586,6 +587,11 @@ enum Backup {
         bool("ios_higherQualities") { store.higherQualities = $0 }
         bool("ios_fillScreen") { store.fillScreen = $0 }
         bool("ios_pipOnLeave") { store.pipOnLeave = $0 }
+        // Lecture en arrière-plan : seules les trois valeurs du réglage.
+        if let v = s["ios_backgroundPlayback"] as? String, ["continue", "audio", "pause"].contains(v) {
+            store.backgroundPlayback = v
+            ok("ios_backgroundPlayback")
+        }
         if let v = s["ios_landscapeChat"] as? String, let lc = LandscapeChat(rawValue: v) {
             store.landscapeChat = lc
             ok("ios_landscapeChat")

@@ -54,6 +54,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showSleepSheet  = false
     @State private var showHidden      = false   // chaînes et catégories masquées
+    @State private var confirmClearChatUsers = false   // « Effacer » les personnes masquées du chat
     @State private var showCustomize   = false   // onglets, accueil, lecteur, chat
     // Sauvegarde (export / import)
     @State private var exportDoc: BackupDocument? = nil
@@ -858,34 +859,46 @@ struct SettingsView: View {
                 Text(store.t("hidden_sub"))
                     .font(.tMeta).foregroundColor(.tMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                if store.hidden.isEmpty {
+                // Des tags seuls ne font pas « rien de masqué » (comme dans
+                // HiddenContentSheet). Le bouton reste là dans tous les cas :
+                // la liste est aussi l'endroit où l'on écrit des tags à la main.
+                let nothing = store.hidden.isEmpty && store.hiddenTags.isEmpty
+                if nothing {
                     Text(store.t("hidden_empty"))
                         .font(.tMeta).foregroundColor(.tMuted)
                         .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    let channels = store.t("hidden_channels_n")
-                        .replacingOccurrences(of: "{n}", with: "\(store.hidden.channels.count)")
-                    let categories = store.t("hidden_categories_n")
-                        .replacingOccurrences(of: "{n}", with: "\(store.hidden.categories.count)")
-                    Button { showHidden = true } label: {
-                        HStack(spacing: 8) {
-                            Text("\(channels) · \(categories)")
-                                .font(.tCardTitle).foregroundColor(.tText)
-                                .lineLimit(1)
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.tSystem(size: 12, weight: .semibold))
-                                .foregroundColor(.tMuted)
-                        }
-                        .padding(12)
-                        .background(Color.tSurface)
-                        .cornerRadius(10)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
                 }
+                Button { showHidden = true } label: {
+                    HStack(spacing: 8) {
+                        Text(nothing ? store.t("hidden_tags") : hiddenSummary)
+                            .font(.tCardTitle).foregroundColor(.tText)
+                            .lineLimit(2)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.tSystem(size: 12, weight: .semibold))
+                            .foregroundColor(.tMuted)
+                    }
+                    .padding(12)
+                    .background(Color.tSurface)
+                    .cornerRadius(10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
+    }
+
+    /// « Chaînes (n) · Catégories (n) », suivi de « · Tags (n) » quand des
+    /// tags sont masqués.
+    private var hiddenSummary: String {
+        var parts = [
+            store.t("hidden_channels_n").replacingOccurrences(of: "{n}", with: "\(store.hidden.channels.count)"),
+            store.t("hidden_categories_n").replacingOccurrences(of: "{n}", with: "\(store.hidden.categories.count)"),
+        ]
+        if !store.hiddenTags.isEmpty {
+            parts.append(store.t("hidden_tags_n").replacingOccurrences(of: "{n}", with: "\(store.hiddenTags.count)"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// Couleur d'accent, fond, verre liquide (iOS 26) : voir Theme.swift.
@@ -1263,8 +1276,17 @@ struct SettingsView: View {
                                 .font(.tSystem(size: 12)).foregroundColor(.tMuted).lineLimit(1)
                         }
                         Spacer()
-                        Button(store.t("clear")) { store.chatBlockedUsers = [] }
+                        // Confirmé d'abord, comme les autres effacements : la
+                        // liste ne se refait qu'une personne à la fois.
+                        Button(store.t("clear")) { confirmClearChatUsers = true }
                             .font(.tSystem(size: 13, weight: .bold)).foregroundColor(.tPrimary)
+                            .alert(store.t("hidden_users").replacingOccurrences(of: "{n}", with: "\(store.chatBlockedUsers.count)"),
+                                   isPresented: $confirmClearChatUsers) {
+                                Button(store.t("cancel"), role: .cancel) {}
+                                Button(store.t("erase"), role: .destructive) { store.chatBlockedUsers = [] }
+                            } message: {
+                                Text(store.t("confirm"))
+                            }
                     }
                 }
                 Divider().background(Color.tBorder)
@@ -1459,10 +1481,13 @@ struct SettingsView: View {
                           $store.multiLiveChat, log: "Chat dans le multi-live")
                 Divider().background(Color.tBorder)
                 spatialAudioRow
-                if #available(iOS 16.2, *) {
-                    Divider().background(Color.tBorder)
-                    toggleRow(store.t("live_activity"), store.t("live_activity_sub"),
-                              $store.liveActivity, log: "Activité en direct")
+                // Pas sur Mac (PlayerActivity.supported) : il n'y fait rien.
+                if PlayerActivity.supported {
+                    if #available(iOS 16.2, *) {
+                        Divider().background(Color.tBorder)
+                        toggleRow(store.t("live_activity"), store.t("live_activity_sub"),
+                                  $store.liveActivity, log: "Activité en direct")
+                    }
                 }
                 Divider().background(Color.tBorder)
                 toggleRow(store.t("dbg_latency"), store.t("dbg_latency_sub"),

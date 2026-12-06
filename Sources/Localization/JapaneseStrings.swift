@@ -1038,6 +1038,7 @@ let kJapaneseStrings: [String: String] = [
     "hidden_sub": "人気やカテゴリの一覧には表示されなくなります。検索では引き続き見つかります。フォロー中のチャンネルが非表示になることはありません。",
     "hidden_channels_n": "チャンネル（{n}）",
     "hidden_categories_n": "カテゴリ（{n}）",
+    "hidden_tags_n": "タグ（{n}）",
     "hidden_tags": "非表示のタグ",
     "hidden_tags_sub": "これらのタグが付いた配信は、トップ、カテゴリ、検索から外れます。カンマで区切ってください。",
     "hide_tag": "タグ「{t}」を非表示",

@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.92",
+          "buildVersion": "463",
+          "date": "2026-12-06T00:57:17Z",
+          "localizedDescription": "- Settings → General → Hidden channels and categories always opens its list, so hidden tags can be seen and edited even when no channel or category is hidden, and the card now counts hidden tags.\n- The settings backup file now includes Background playback.\n- Clearing the hidden chat users now asks you to confirm.\n- On a Mac, the volume and brightness swipe and Live Activity settings are hidden, since they did nothing there.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-463/TwitchUnblock.ipa",
+          "size": 5149440,
+          "commit": "db908d348970a2686f905b3cb64e47492026bd05"
+        },
+        {
           "version": "1.7.91",
           "buildVersion": "462",
           "date": "2026-12-05T20:13:48Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-454/TwitchUnblock.ipa",
           "size": 5102144,
           "commit": "5e9b5a6dfd3fee08220ef8d4ce50de849398da6a"
-        },
-        {
-          "version": "1.7.82",
-          "buildVersion": "453",
-          "date": "2026-12-02T19:43:06Z",
-          "localizedDescription": "- Chat: when the last message slips off screen, the chat scrolls back to the bottom before rebuilding its list, so it no longer blinks or jumps to older messages (iPad in portrait).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-453/TwitchUnblock.ipa",
-          "size": 5099254,
-          "commit": "ef4433ef2ab060c37e7accfe78783d05fb172082"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.91",
-      "versionDate": "2026-12-05T20:13:48Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-462/TwitchUnblock.ipa",
-      "size": 5143704
+      "version": "1.7.92",
+      "versionDate": "2026-12-06T00:57:17Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-463/TwitchUnblock.ipa",
+      "size": 5149440
     }
   ],
   "news": []

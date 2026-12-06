@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.94",
+          "buildVersion": "464",
+          "date": "2026-12-06T12:27:31Z",
+          "localizedDescription": "- The \"Claim bonus\" button for channel point chests now shows a spinner and stays greyed out until Twitch answers; extra taps no longer show an error.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-464/TwitchUnblock.ipa",
+          "size": 5150185,
+          "commit": "ca0f49c8804496701d9d09e5db96a12d6342d69b"
+        },
+        {
           "version": "1.7.92",
           "buildVersion": "463",
           "date": "2026-12-06T00:57:17Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-455/TwitchUnblock.ipa",
           "size": 5113030,
           "commit": "eaecd8aa7b4bcd7de5524f87ce01dcff7e9d2256"
-        },
-        {
-          "version": "1.7.83",
-          "buildVersion": "454",
-          "date": "2026-12-02T20:31:16Z",
-          "localizedDescription": "- iPad: opening the chat keyboard in portrait no longer makes the keyboard flicker and the chat go blank\n- Multi-live: typing in the chat on a small iPhone in portrait no longer closes the keyboard",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-454/TwitchUnblock.ipa",
-          "size": 5102144,
-          "commit": "5e9b5a6dfd3fee08220ef8d4ce50de849398da6a"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.92",
-      "versionDate": "2026-12-06T00:57:17Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-463/TwitchUnblock.ipa",
-      "size": 5149440
+      "version": "1.7.94",
+      "versionDate": "2026-12-06T12:27:31Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-464/TwitchUnblock.ipa",
+      "size": 5150185
     }
   ],
   "news": []

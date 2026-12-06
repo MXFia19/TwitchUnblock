@@ -6,7 +6,7 @@ version is the [README](README.md).
 **Contents:** [Installation](#-installation) · [Features](#-features)
 ([Watching](#watching), [Chat](#chat), [Drops](#drops), [Chat layout](#chat-layout),
 [Finding things](#finding-things), [Look & feel](#look--feel), [The rest](#the-rest)) ·
-[Apple TV](#-apple-tv-test) · [Web version](#-web-version) ·
+[Settings reference](#-settings-reference) · [Apple TV](#-apple-tv-test) · [Web version](#-web-version) ·
 [Contributors](#-contributors) · [License](#-license)
 
 ---
@@ -525,6 +525,20 @@ iPhone apps.
   replaces the picture, for less data and battery. The same button brings the
   picture back, and a tile that loses the sound (you tap another one) gets
   its picture back on its own.
+* 📉 **Lower quality when the picture keeps stalling** — after repeated
+  stalls, the player switches to **Auto** (the quality follows your
+  connection), or one step lower when the stream has no Auto, and says
+  “Slow connection: automatic quality” for 4 s. Only that video changes: your
+  preferred quality stays as it is (Settings → Player → Preferred quality),
+  and the player never picks a quality the CDN already refused for that VOD.
+  Nothing changes if you're already on Auto or audio only.
+* 🎛️ **Lock screen and Control Center controls** — play/pause and ±10 s for
+  the live or VOD you're watching. On a VOD you can also drag the progress
+  bar; on a live you can't.
+* 📚 **Playlists** — a channel's **Playlists** tab lists its collections of
+  VODs, with their title, description and number of videos. **Play all**
+  plays the VODs one after the other in the same player (channel page →
+  Playlists).
 
 ### Chat
 
@@ -741,6 +755,20 @@ iPhone apps.
   portrait) shows the delay — tap it for real-time chat (or to sync again),
   long-press it to nudge it by ±1 s (also in Settings).
 * 📼 **VOD chat** — replayed in sync with playback position.
+* 📋 **More in the chat's ⋯ menu**:
+  * **Chat only** hides the video and gives the chat the whole screen (not
+    in an offline channel's chat).
+  * **Refresh emotes and badges** empties their cache and fetches
+    everything again.
+  * **Chatters** lists who's in the chat right now, with a name filter.
+    Twitch shut down its presence API, so only people the chat announces
+    show up, and only on modestly sized channels: on big streams the list
+    can stay empty.
+  * **Username color** gives your name one of Twitch's 15 colors, on your
+    Twitch account too (signed in only).
+* 🔢 **Character counter** — past 400 characters, a counter (“420/500”)
+  shows by the message box, and turns red past 480. A message longer than
+  500 characters isn't sent.
 
 ### Drops
 
@@ -776,7 +804,8 @@ iPhone apps.
   top of the chat and drag it away from the facecam: when you let go, it snaps
   to the nearest of its six places (the four corners, or the middle of the
   left or right edge at full height), shown while you drag. The place is kept,
-  the same as in Settings → Chat → Chat on the video.
+  the same setting as Settings → Chat → Chat sizing → **Chat position in
+  landscape**.
 * 🔠 **Sizing** (Settings → Chat, *Chat sizing* card) — font size, message
   spacing, badge and emote scale, with a live preview.
 * 🕒 **Timestamps** (same card, on by default) — the time in front of each
@@ -808,8 +837,9 @@ iPhone apps.
   off, a page only shows its picture, with ▶︎ to start its preview on demand
   (it stops when you swipe to another page); a tap still opens the live.
 * 🏠 **Home** — your followed channels that are live (up to 300 at once), top
-  streams (France or worldwide; without an account, **Load more** adds 30 at a
-  time).
+  streams (in your top streams language — Settings → General → Top streams,
+  your device's by default — or worldwide; without an account, **Load more**
+  adds 30 at a time).
 * ▶️ **Continue watching** — at the top of Home, the VODs you started (more
   than 30 s watched, not finished), latest first (up to 10), with their
   progress; a tap resumes where you stopped, as from My VODs. Hide it in
@@ -837,7 +867,10 @@ iPhone apps.
   (with **Hidden · Show again**) but leaves out their live streams and VODs,
   and Settings → General lists them to show them again. Kept on the
   device and in the backup file (same format as the website).
-* 🏷 **Hidden tags** — in the same list (Settings → General → hidden), type
+* 🏷 **Hidden tags** — in the same list (Settings → General → **Hidden channels and
+  categories**, whose button only shows once a channel or category is
+  hidden; “N hidden here · Manage” under Top, a category or search results
+  opens it too), type
   the tags whose streams you don't want to see (« vtuber », for example),
   separated by commas, or long-press a stream → **Hide the "…" tag** (its
   tags, five at most). Streams carrying one leave Top, category pages and
@@ -914,11 +947,14 @@ iPhone apps.
 * ⚙️ **Synced settings** — signed in, your settings follow your Twitch account
   on the website and your other devices (Settings → Twitch Account → **Sync my
   settings**, on by default): the chat settings shared with the website
-  (timestamps, 12/24 h, deleted messages, bots, gifted subs, commands, hidden
-  words and people, highlighted words), the top streams language, the VOD speed, pinned
-  channels, hidden channels and categories, and the app's own customization
+  (timestamps, 12/24 h, deleted messages, recent messages loaded, bots,
+  gifted subs, commands, hidden words and people, hidden and favorite emotes,
+  highlighted words), the top streams language, Recent Streamers, the VOD
+  speed, pinned channels, hidden channels, categories and tags, and the app's
+  own customization
   (tabs, home, player buttons, chat banners, channel points chests, raids,
-  ad-free with your sub, chat autocomplete and keyboard suggestions). Not
+  ad-free with your sub, chat autocomplete, keyboard suggestions and the
+  message box). Not
   synced, because they depend on the device: the app language, quality and
   mobile data, notifications and the Live Activity, downloads, the chat's
   sizes and landscape layout, fill screen, low latency, the chat synced with
@@ -935,8 +971,10 @@ iPhone apps.
   (pinned, hidden, hidden chat words and people); one still on default
   values never sends them. Off, nothing is sent or applied on this device.
 * 💾 **Backup & restore** — Settings → General → Backup: **Export** saves your
-  channels (followed, pinned, hidden), followed categories, every setting
-  (language, qualities, chat, player, appearance, notifications, downloads),
+  channels (followed, pinned, hidden), followed categories, nearly every
+  setting (language, qualities, chat, player, appearance, notifications,
+  downloads; not the app icon, background playback, native tabs or your own
+  Worker),
   the customization and Continue watching to a file — never your Twitch
   sign-ins, tokens or install ID. **Import** asks **Everything** or **Channels
   only**, adds without removing anything, then lists what it restored
@@ -992,6 +1030,29 @@ iPhone apps.
   SideStore), Settings says so plainly — live notifications can't arrive
   while the app is closed — instead of showing the raw error, which stays in
   the log with the app's identifier and the allowed list.
+* ↕️ **Sort a category's lives** — chips above a category's live channels
+  sort them by **Most viewers**, **Fewest viewers** or **Name (A → Z)**. The
+  choice isn't kept for your next visit.
+* 🔎 **Suggestions while you type** — Search suggests channels as you type.
+  Each one shows its avatar (with a red ring when live), a LIVE badge and
+  the viewer count, and channels you've hidden are marked.
+* 🔄 **Home refreshes itself** — when you come back to the app after more
+  than a minute, every 3 minutes while Home is on screen, and when you pull
+  it down.
+* ➕ **Follow without an account** — signed out, **Follow** keeps the channel
+  on this device. It shows in Following and live notifications cover it
+  (Settings → Features in testing → Live notifications). Following a
+  channel you had hidden shows it again.
+* 🗳️ **Developer polls** — when I run a poll, a card shows on Home under
+  the announcement. You vote anonymously (one vote per device), can change
+  your vote until the poll ends, and can pick several answers when the poll
+  allows it. You see the results once you've voted, and everyone sees them
+  once the poll is over. ✕ closes the card for good. To hide every poll,
+  turn the card off in Settings → General → Customize the app → Home ·
+  cards.
+* 📼 **My VODs** — the tab lists your downloads, then the VODs you played
+  with how far you got. A tap resumes, **Remove from history** takes one
+  out, and **Clear** (after “Confirm?”) empties the list.
 
 ### Look & feel
 
@@ -1066,7 +1127,7 @@ iPhone apps.
 
 ### The rest
 
-* 🧰 **Your own Worker** — Settings → Other → Expert settings: if the official
+* 🧰 **Your own Worker** — Settings → About → Expert settings: if the official
   Workers go down (or the project disappears), give the address of your own
   (deployed from the [website's repository](https://github.com/MXFia19/TwitchUnblock-Web),
   on Cloudflare or with Docker). It's checked, then tried first for lives,
@@ -1083,9 +1144,28 @@ iPhone apps.
   first message, like on Twitch; and when Twitch refuses a message, it's
   removed and the reason shown in your language instead of looking sent;
   banned from the chat, it switches to read-only (see above).
+* 🧭 **Guided tour** — at first launch the app asks for your language, then
+  walks you through the real screens, with a veil and a bubble on each part.
+  Replay it anytime from Settings → About → **Replay the tutorial**.
+* 📰 **Changelog** — Settings → Changelog lists everything new, version by
+  version, read from the app's source (the one Feather, SideStore or
+  AltStore installs from). When a new version is out, the update alert only
+  shows what's new since yours.
+* 🔗 **Open a live from a link** — `twitchunblock://live/<channel>` opens
+  that channel's live in the app (`twitchunblock-test://live/<channel>` for
+  TU Test).
+* 💬 **Discord invite** — from the second launch, after the tour, a card
+  invites you to the Discord: **Join the Discord**, **Later** or **Don't
+  show again**. Joining or Don't show again stops it for good. The link
+  stays in Settings → About.
+* 📈 **App usage numbers** — Settings → Twitch Account → App usage (Settings
+  → About with “No Twitch account”). **Refresh** shows how many use the app
+  today, over 7 days and over 30 days, how often they came back (1 day only,
+  2 to 6 days, 7 to 29 days, 30 days and up) and the split by version.
 * 🌍 **Seven languages** — English (default), French, Spanish, Russian,
   Italian, Japanese and Traditional Chinese (Taiwan), on the iPhone and the
-  Apple TV. The Russian translation was made with AI; the Italian one was
+  Apple TV (where the default is the Apple TV's own language, English when
+  it isn't one of the seven). The Russian translation was made with AI; the Italian one was
   contributed by Domenico-lel, the Japanese one by kinboy56 and the
   Traditional Chinese one by trend0522 (both made with AI), newer texts
   translated with AI. For these four, the iPhone app says so next to the
@@ -1182,7 +1262,7 @@ iPhone apps.
   and the item's ad metadata (`logger.mark`, a fixed text: nothing
   allocated).
 * 🔎 **Detailed log** — a switch at the top of the log screen (Apple TV:
-  Settings → Recent errors), off by default. While it's on, the app records
+  the **Recent errors** section at the bottom of the Account tab), off by default. While it's on, the app records
   much more, kept apart from the normal log (3,000 lines at most) so it never
   pushes the normal lines out: every step of a playback start or quality
   change with its time on the main thread, item state, waiting reasons,
@@ -1210,11 +1290,324 @@ iPhone apps.
 
 ---
 
+## 🔧 Settings reference
+
+Every setting of the iPhone, iPad and Mac app, page by page in the app's order: Settings → Twitch Account, General, Player, Chat, Drops, Channel points, Features in testing, About; then those of the [Apple TV](#apple-tv). The [website and LG TV app](https://github.com/MXFia19/TwitchUnblock-Web/blob/main/DOCUMENTATION.md#settings-reference) and the [Android app](https://github.com/MXFia19/TwitchUnblock-Android#-details-in-french) have their own.
+A setting stays on the device where you change it, unless its line says “Synced with your Twitch account (Sync my settings)”; a line ending in 🧪 is only in the test builds for now.
+
+### Settings → Twitch Account
+
+This page is hidden, like Drops and Channel points, while “No Twitch account” is on (Settings → General → Customize the app).
+
+#### Twitch Account
+
+- **🟣 Log in with Twitch** (*🟣 Se connecter avec Twitch*) — button · Signs the app in to your Twitch account (“API login”: chat, followed channels and Top). Once you're signed in it becomes **Logout** (*Déconnexion*), which asks “Are you sure you want to log out?” first.
+- **Switch account** (*Changer de compte*) — button · Twitch asks for your credentials: sign in with the other account. Signed in only.
+- **Sync my settings** (*Synchroniser mes réglages*) — on by default · Keeps chat settings, the top streams language, VOD speed, customization, and pinned and hidden channels the same on the website and on your devices signed in to this account. Language, quality, notifications and appearance stay specific to each device. Signed in only.
+- **Web session (points)** (*Session web (points)*) — button **Log in** (*Se connecter*) / **Logout** (*Déconnexion*) · A second Twitch sign-in, for channel points, drops, and ad-free viewing on channels you're subbed to. Logging out doesn't ask first. When Twitch rejects the session (it expired, or it belongs to another account), a banner offers **Restore the session** (*Rétablir la session*).
+- **Connect an LG TV** (*Connecter une TV LG*) — button · Scan the code shown by the TwitchUnblock app on your LG TV: the TV then watches with your account, without signing in on it. Needs the web session first, since that's what the TV receives.
+
+#### App usage
+
+- **Share my usage** (*Partager mon utilisation*) — on by default · Sends a usage count at most once an hour. Logged out, it uses a random install ID; logged in, your Twitch account, so you count once across the app and the website. It also sends the app version, language, device, iOS version, plays and ad breaks seen, but never the channels you watch or your IP address. Turning it off erases it all from the server. While “No Twitch account” is on, this card is in Settings → About instead.
+
+### Settings → General
+
+#### Language
+
+- **App language** (*Langue de l'app*) — default: English · The app's language: Français, English, Español, Русский, Italiano, 日本語 or 繁體中文 (the tour at first launch asks too). Russian, Italian, Japanese and Traditional Chinese are translated with AI and come with a **Report a translation mistake** (*Signaler une erreur de traduction*) button.
+- **Top streams** (*Top des lives*) — default: Device (your device's language) · Streamer language used by Top streams on Home and by Discover. Pick a language or keep your device's. Synced with your Twitch account (Sync my settings).
+- **Streams as a list** (*Lives en liste*) — off by default · Shows live streams in a list like on Twitch (thumbnail on the left) instead of a grid, on Home, in categories and in search. The grid/list button on Home switches it too.
+- **Recent Streamers** (*Streamers récents*) — on by default · Shortcuts in Search to the channels you opened last. Turned off, opened channels are no longer remembered. Synced with your Twitch account (Sync my settings).
+
+#### Customize the app
+
+- **Tabs, home, player, chat** (*Onglets, accueil, lecteur, chat*) — button · Opens the customization sheet, to show, hide and reorder tabs, Home, player buttons and chat banners (see “Settings → General → Customize the app” below).
+
+#### Hidden channels and categories
+
+- **Channels (n) · Categories (n)** (*Chaînes (n) · Catégories (n)*) — nothing hidden by default · Hidden channels and categories no longer show up in Top or in categories; search still finds them, and what you follow is never hidden. Tap **Show again** (*Réafficher*) next to one, or **Show all again** (*Tout réafficher*, after “Confirm?”). To hide one, long-press a stream or a category → Hide. While nothing is hidden, the card only says so and has no button. The same list also opens from “{n} hidden here · Manage” under Top, a category or search results. Synced with your Twitch account (Sync my settings).
+- **Hidden tags** (*Tags masqués*) — empty by default · Tags separated by commas (e.g. “vtuber, asmr”): streams with one of them leave Top, categories and search. Up to 100. You can also long-press a stream → Hide the “…” tag. The field sits in the same list, so in Settings you only reach it once a channel or category is hidden. Synced with your Twitch account (Sync my settings).
+
+#### Appearance
+
+- **Accent color** (*Couleur d'accent*) — default: Twitch purple · Twitch purple, Blue, Green, Pink, Orange, Red or Teal (*Violet Twitch, Bleu, Vert, Rose, Orange, Rouge, Turquoise*).
+- **Background** (*Fond*) — default: Dark · Dark, OLED black or Slate (*Sombre, Noir OLED, Ardoise*).
+- **App icon** (*Icône de l'app*) — default: Classic · Classic, Purple, Night, Light, Contrast or Neon (*Classique, Violet, Nuit, Clair, Contraste, Néon*). “Contrast” stays the sharpest with iOS 26's clear or tinted icons. Some install tools (LiveContainer, GBox…) don't let the app change its icon; the row then says so. Not in the backup file.
+- **Liquid Glass** (*Verre liquide*) — off by default · Floating tab bar and glass buttons, iOS 26 style. iOS 26 or later only (greyed out before).
+
+#### Auto-claim chests
+
+- **Auto-claim chests** (*Réclamer les coffres auto*) — on by default · Collects channel point chests as soon as they appear. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
+
+#### Sleep timer
+
+- **Set** (*Régler*) — button · Stops playback when the delay runs out: 15, 30 or 45 min, 1 h, 90 min, 2 h, or a custom duration from 1 to 720 min. While the timer runs, the button reads **Edit** (*Modifier*) and shows the time left, and its sheet offers **+15 min** and **Cancel**.
+
+#### History
+
+- **Clear** (*Effacer*) — button · After “Confirm?”, erases your watch history, recent searches and resume points, which also empties Continue watching. When you're signed in, the copy on your account is erased too.
+
+#### Backup
+
+- **Export** (*Exporter*) — button · Saves your channels (followed, pinned, hidden), settings, customization and Continue watching to a file, to bring them to TU Test, a reinstall or the website. Your Twitch sign-ins are never in it.
+- **Import** (*Importer*) — button · Restores a backup file. **Everything** (*Tout*) brings back channels, settings and Continue watching; **Channels only** (*Chaînes seulement*) brings back followed, pinned and hidden channels and followed categories. Nothing is removed.
+- **Send my settings to {app}** (*Envoyer mes réglages à {app}*) — button · Opens the other app (TU Test or TwitchUnblock), which takes your channels, settings and Continue watching once you confirm. No file needed. Only shown when the other app is installed.
+- **Import from clipboard** (*Importer depuis le presse-papiers*) — button · Imports a backup that the other app put in the clipboard. Only shown when the clipboard holds one.
+
+#### Emote & badge cache
+
+- **Clear** (*Vider*) — button · Empties the emote and badge cache now; its size and file count show under “Storage used”.
+- **Clear on exit** (*Vider en quittant*) — on by default · Empties the cache when you leave the stream or the app.
+
+### Settings → General → Customize the app
+
+A sheet opened with **Tabs, home, player, chat** (Settings → General → Customize the app).
+
+#### No Twitch account
+
+- **No Twitch account** (*Sans compte Twitch*) — off by default · Hides everything that needs an account or asks you to log in: the Twitch Account, Drops and Channel points pages of Settings, Home's sign-in cards, log-in reminders in the player, chat and predictions, and clip creation. Followed channels stay on this device. Can't be turned on while you're logged in (app account or web session). **Restore the default layout** leaves it as it is.
+
+#### Tabs
+
+- **Tabs** (*Onglets*) — all shown by default · Home, Discover, Search and My VODs (*Accueil, Découvrir, Recherche, Mes VODs*): hide some, or drag ≡ to reorder them. At least one tab always stays. Synced with your Twitch account (Sync my settings).
+- **Tab at launch** (*Onglet au lancement*) — default: Home · The tab the app opens on. Synced with your Twitch account (Sync my settings).
+
+#### Home · live tabs
+
+- **Home · live tabs** (*Accueil · onglets des lives*) — all shown by default · Following, Top streams and Offline (*Suivies, Top streams, Hors ligne*): hide or reorder them. At least one stays. Synced with your Twitch account (Sync my settings).
+- **Pinned sorted by viewers** (*Épinglées triées par spectateurs*) — on by default · Live pinned channels stay at the top of Following, most watched first. Turned off, they keep the order you pinned them in. Synced with your Twitch account (Sync my settings).
+
+#### Home · cards
+
+- **Home · cards** (*Accueil · cartes*) — all shown by default · Developer announcements, Developer polls, Sign-in invitation, Web session reminder, Continue watching and Categories view (*Annonces du développeur, Sondages du développeur, Invitation à se connecter, Rappel de la session web, Continuer à regarder, Vue Catégories*). Each card only shows when it applies: an announcement or poll running, no account, no web session, a VOD you started. “No Twitch account” forces the two sign-in cards off. Synced with your Twitch account (Sync my settings).
+
+#### Followed categories
+
+- **Cover size** (*Taille des jaquettes*) — default: Normal · **Normal** or **Compact** (*Normale* / *Compacte*) for Home → Categories → Followed. Compact fits 3 covers per row on iPhone, more on a wider screen. Synced with your Twitch account (Sync my settings).
+- **Order** (*Ordre*) — default: Most viewers · **Most viewers** or **Name (A → Z)** (*Plus de spectateurs* / *Nom (A → Z)*) for your followed categories. Synced with your Twitch account (Sync my settings).
+
+#### Channel page · tabs
+
+- **Channel page · tabs** (*Page d'une chaîne · onglets*) — all shown by default · VODs, Highlights, Playlists, Clips, Schedule and About (*VODs, Highlights, Playlists, Clips, Planning, À propos*): hide or reorder them. The page opens on the first tab shown; Schedule only appears when the channel has one. Synced with your Twitch account (Sync my settings).
+
+#### Player · bottom bar
+
+- **Player · bottom bar** (*Lecteur · barre du bas*) — default: Mute, Picture in Picture, Reload, Chat layout (landscape) and Portrait / landscape shown; Sleep timer, Multi-live and Rewind hidden · The immersive player's buttons, left to right (*Couper le son, Image dans l'image, Recharger, Disposition du chat (paysage), Portrait / paysage, Minuteur de veille, Multi-live, Rembobiner*): show, hide or reorder them. PiP, chat, multi-live and rewind only show when they apply; sleep timer, multi-live and rewind also stay in the ⋯ menu. Synced with your Twitch account (Sync my settings).
+- **AirPlay (top)** (*AirPlay (en haut)*) — shown by default · The AirPlay button at the top of the player. It can be hidden but not moved. Synced with your Twitch account (Sync my settings).
+
+#### Chat · banners
+
+- **Pinned messages** (*Messages épinglés*) — on by default · Same switch as in Settings → Chat → Customization. Synced with your Twitch account (Sync my settings).
+- **Channel drops** (*Drops de la chaîne*) — on by default · Same switch as in Settings → Chat → Customization. Synced with your Twitch account (Sync my settings).
+- **Special Events** (*Special Events*) — on by default · Twitch's own reward campaigns (“1 Month of Apple TV”…), shown as a card like drops on many channels. Hiding them still shows the channel's drops. Greyed out while Channel drops is off. Synced with your Twitch account (Sync my settings).
+- **Live events** (*Événements du live*) — on by default · Same switch as “Polls & predictions” in Settings → Chat → Customization. Synced with your Twitch account (Sync my settings).
+- **Polls** (*Sondages*) — on by default · The channel's polls, as a chat banner. Greyed out while Live events is off. Synced with your Twitch account (Sync my settings).
+- **Predictions** (*Prédictions*) — on by default · The channel's predictions, as a chat banner. Greyed out while Live events is off. Synced with your Twitch account (Sync my settings).
+- **Hype Train** (*Train de la Hype*) — on by default · The hype train, as a chat banner. Greyed out while Live events is off. Synced with your Twitch account (Sync my settings).
+- **Raid system** (*Système de raid*) — on by default · Same switch as in Settings → Chat → Customization. Synced with your Twitch account (Sync my settings).
+- **Watch streak** (*Série de visionnage*) — on by default · Same switch as in Settings → Chat → Customization. Synced with your Twitch account (Sync my settings).
+- **Follow button above the chat** (*Bouton Suivre au-dessus du chat*) — on by default · Same switch as in Settings → Chat → Customization. Synced with your Twitch account (Sync my settings).
+- **Notification bell** (*Cloche des notifications*) — on by default · The live notification bell next to Follow above the chat, shown when live notifications are on and you follow the channel. Hidden here, the bell stays on the channel page. Synced with your Twitch account (Sync my settings).
+- **Chat mode (followers, slow…)** (*Mode du chat (followers, lent…)*) — on by default · A line above the message field showing the room's limits (followers-only, slow mode…), so you know before you write. Hidden, a refused message still says why. Synced with your Twitch account (Sync my settings).
+- **Channel points button (crown)** (*Bouton des points (couronne)*) — on by default · The channel points button next to the message field. Hidden, channel points move to the chat's ⋯ menu. Synced with your Twitch account (Sync my settings).
+
+#### Restore the default layout
+
+- **Restore the default layout** (*Rétablir la disposition d'origine*) — button · After a confirmation, tabs, home, player buttons and chat banners go back to how they were at first launch. “No Twitch account” is kept.
+
+### Settings → Player
+
+#### Video player
+
+- **Immersive player** (*Lecteur immersif*) — on by default · Controls and info over the picture, fading out on their own. Turned off, you get Apple's player with its own controls, PiP and system full screen.
+- **PiP when leaving the player** (*PiP en quittant le lecteur*) — off by default · Minimizing a live or VOD while it plays (swipe down, back arrow) opens it in Picture in Picture instead of the mini player. Immersive player only. In LiveContainer's multitasking mode, Picture in Picture is off and the row says to use single-app mode.
+- **Swipe from the edge to close** (*Fermer en glissant depuis le bord*) — off by default · Swipe in from the left edge of the screen to close the player, like ✕.
+- **Double-tap ±10 s on lives** (*Double appui en direct : ±10 s*) — off by default · On a live, double-tap the left or right of the picture to go back or forward 10 s, like on a VOD. Turned off, double-tapping a live in landscape shows or hides the chat. With it on, double-tapping the middle third in landscape still shows or hides the chat: 🧪 Test builds only for now.
+- **Volume and brightness by swiping** (*Volume et luminosité en glissant*) — off by default · In landscape, in the immersive player: swipe up or down on the right third of the picture for the volume, on the left third for the brightness. In the middle, swiping down still minimizes the player. Not offered when the iPhone app runs on a Mac (PlayCover).
+- **Background playback** (*Lecture en arrière-plan*) — default: Keep playing · What happens with the screen locked or in another app, without PiP: **Keep playing**, **Audio only** (less data) or **Pause** (*Continuer / Son seul / Pause*). Not in the backup file.
+- **Low latency mode** (*Mode faible latence*) — on by default · Stays as close to live as possible, like on Twitch. It may buffer a bit more on a slow connection. Applies to the next stream you open.
+- **Watch ad-free with my sub** (*Regarder sans pub avec mon abonnement*) — on by default · If you're subscribed to the channel (or have Turbo), the stream goes through your Twitch account: no ad breaks, just like on Twitch, and Twitch sees your account watching. Needs the web session. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
+- **Higher qualities (if the channel offers them)** (*Qualités supérieures (si la chaîne les propose)*) — off by default · 1440p and above, sometimes in HEVC or AV1, on channels using Enhanced Broadcasting; they go through your account (web session). Without a sub or Turbo, playback drops to 1080p without ads during Twitch ad breaks, then comes back. The row shows what this device can decode. Greyed out while “Watch ad-free with my sub” is off, and hidden while “No Twitch account” is on. Applies to the next stream you open.
+- **Live source order** (*Ordre des sources du direct*) — default: Bulgaria (test), then Official Twitch (ads) (*Bulgarie (test)*, *Twitch officiel (pubs)*) · Sources are tried in this order: if one doesn't answer, the next takes over. Reorder them with **Move up** / **Move down** (*Monter* / *Descendre*), or reset with **Default order** (*Ordre par défaut*). Your own sources and proxies go first, and picking a source in the player's menu moves it to the top. No source blocks the channel's own ad breaks; if you're subscribed, use “Watch ad-free with my sub”.
+- **My source** (*Ma source*) — empty by default · Address of your own luminous-ttv server (https://…); it goes to the top of the source order. **Add a source** (*Ajouter une source*) adds more, up to 5.
+- **My proxy** (*Mon proxy*) — empty by default · Your own HTTP proxy (host:port, e.g. a TTV LOL PRO proxy), with an optional **Username** and **Password** (*Identifiant* / *Mot de passe*). The playback token and the stream's playlists go through it; the video itself still comes from Twitch. It goes to the top of the source order, and the next source takes over if it doesn't answer. **Test the proxy** (*Tester le proxy*) checks it. Pasting user:pass@host:port fills the three fields, and **Add a proxy** (*Ajouter un proxy*) adds more, up to 5. The password stays in the device's keychain, never in the backup.
+- **Preferred quality** (*Qualité préférée*) — default: Source (original) · The quality a live or VOD starts in: Source (original), 1080p, 720p, 480p, 360p, 160p or Audio only (*Source (originale)*, …, *Audio seul*). If it isn't offered, the closest one below is used. Picking a quality in the player replaces it.
+- **Quality on mobile data** (*Qualité en données mobiles*) — default: Auto (follows speed) · On mobile data, lives and VODs start in this quality: **Auto** (*Auto (selon le débit)*), **Same as Wi-Fi** (*Comme en Wi-Fi*), 720p, 480p, 360p or Audio only. Auto follows your connection speed, so the picture no longer freezes when the network weakens.
+- **Autoplay in Discover** (*Lecture automatique dans Découvrir*) — on by default · The Discover page on screen plays a muted preview. Turned off, each page shows just the picture, with ▶︎ to start the preview; a tap still opens the live.
+- **Fill the screen (landscape)** (*Remplir l'écran (paysage)*) — off by default · In landscape, zooms the picture to the edges and crops some of the top and bottom. Turned off, the whole picture shows with even bars on the sides. No effect in portrait.
+- **Restore muted sound** (*Rétablir le son des passages coupés*) — on by default · Twitch mutes VOD parts with copyrighted music. For a day or two after the stream the original is still available, and the app puts it back when it can. No effect over AirPlay.
+- **Download on Wi-Fi only** (*Télécharger en Wi-Fi seulement*) — off by default · Nothing downloads over cellular data: a download waits for Wi-Fi, then resumes on its own. It's the same switch as in the download sheet.
+- **Chat in multi-live** (*Chat dans le multi-live*) — on by default · The chat of the video you hear (replayed for a VOD), next to the mosaic, or below it on an iPhone in portrait. Its tabs show another video's chat. The mosaic's chat button switches it too.
+- **Spatial audio (AirPods)** (*Audio spatial (AirPods)*) — default: Automatic · **Off** (*Désactivé*) turns spatial audio, and with it head tracking, off in the app. iOS doesn't let an app pick “Fixed”: use Control Center → touch and hold the volume → Spatial Audio, or turn off “Follow iPhone” in the AirPods Accessibility settings for every app.
+- **Live Activity** (*Activité en direct*) — on by default · Shows what's playing (channel, title, playback) on the Lock Screen and in the Dynamic Island. Turned off, it goes away right away. iOS 16.2 or later; no effect on Mac.
+- **Show latency** (*Afficher la latence*) — off by default · A player badge showing how far behind live you are, in seconds.
+
+### Settings → Chat
+
+#### Chat behaviour
+
+- **Show the message box** (*Afficher la zone d'envoi*) — on by default · The text field, emotes and Send button under the chat. Hidden, for those who only read, the messages get the room, live and in landscape; points and the ⋯ menu stay at the bottom right of the chat. Synced with your Twitch account (Sync my settings).
+- **Load recent messages** (*Charger les messages récents*) — on by default · Twitch sends nothing from before you join, so the app fetches the recent lines from recent-messages.robotty.de, a third-party service. Synced with your Twitch account (Sync my settings).
+- **Autocomplete** (*Autocomplétion*) — on by default · Suggests emotes and names while you type. Synced with your Twitch account (Sync my settings).
+- **Keyboard suggestions** (*Suggestions du clavier*) — on by default · Predicted words above the keyboard, and iOS autocorrect. Turn them off if iOS keeps correcting your emotes. Synced with your Twitch account (Sync my settings).
+- **Return sends the message** (*Entrée envoie le message*) — off by default · The Return key sends your message. Turned off, Return hides the keyboard and the ➤ button sends.
+- **Show deleted messages** (*Afficher les messages supprimés*) — off by default · Keeps moderated messages, struck through, instead of removing them. Synced with your Twitch account (Sync my settings).
+- **Hide bots** (*Masquer les bots*) — off by default · Hides messages from bots such as Nightbot, StreamElements and Fossabot. Synced with your Twitch account (Sync my settings).
+- **Hide gifted subs** (*Masquer les subs offerts*) — off by default · Hides the “X gifted a sub to Y” lines, one per person, which come by the dozen when someone gifts a batch. The batch message stays. Synced with your Twitch account (Sync my settings).
+- **Hide commands** (*Masquer les commandes*) — off by default · Hides messages starting with “!”. Synced with your Twitch account (Sync my settings).
+- **Chat synced with the video** (*Chat synchronisé avec la vidéo*) — on by default · Live messages wait for the video to catch up, and the delay follows the player (stalls, back to live). Your own messages show right away. The ⏱ badge above the chat turns it off or on.
+- **Sync adjustment** (*Ajustement de la synchro*) — default: 0 s (−20 to +20 s) · Chat still ahead of the video? Add a few seconds. Behind? Take some off. A long-press on the ⏱ badge above the chat does it too. Shown while “Chat synced with the video” is on.
+- **Muted words** (*Mots masqués*) — empty by default · Words separated by commas: messages containing them are not shown. Up to 50. Synced with your Twitch account (Sync my settings).
+- **{n} hidden user(s)** (*{n} personne(s) masquée(s)*) — nobody by default · The people you hid in the chat (message card → **Hide in chat**). **Clear** shows them all again, without asking. Only shown once someone is hidden. Synced with your Twitch account (Sync my settings).
+- **Hidden emotes** (*Emotes masquées*) — none by default · Emotes you hid show as the typed word; this list shows them again one by one or all at once. To hide one, long-press it in the chat, or open its card → **Hide this emote** (*Masquer cette emote*). Up to 200. Synced with your Twitch account (Sync my settings).
+- **Chat identity** (*Identité dans le chat*) — button · The badge next to your name, everywhere (global badge) or on one channel. Like on twitch.tv, the badge you pick shows in every chat, on Twitch too. Needs the web session.
+- **Highlighted words** (*Mots surlignés*) — empty by default · Words separated by commas: messages containing them, or mentioning you, stand out. Up to 30. Synced with your Twitch account (Sync my settings).
+
+#### Customization
+
+- **Pinned messages** (*Messages épinglés*) — on by default · Shows the pinned message banner. Synced with your Twitch account (Sync my settings).
+- **Channel drops** (*Drops de la chaîne*) — on by default · A card at the top of the chat when the channel has drops; it can be dismissed. Synced with your Twitch account (Sync my settings).
+- **Follow button above the chat** (*Bouton Suivre au-dessus du chat*) — on by default · The Follow button above the messages in the player. The channel page keeps its own. Synced with your Twitch account (Sync my settings).
+- **Watch streak** (*Série de visionnage*) — on by default · Shows your 🔥 watch streak badge. Synced with your Twitch account (Sync my settings).
+- **Polls & predictions** (*Sondages & prédictions*) — on by default · Shows polls, predictions and the hype train. It's the same switch as “Live events” in Customize the app. Synced with your Twitch account (Sync my settings).
+- **Raid system** (*Système de raid*) — on by default · Shows the raid banner and follows the raid to the raided channel automatically. Synced with your Twitch account (Sync my settings).
+- **Collapsed banners in landscape** (*Bandeaux repliés en paysage*) — off by default · In landscape, puts the pinned message, drops, polls, predictions and raids on a single line above the chat; tap it to expand them. **Hide** (*Masquer*) under the banners in landscape turns it on too.
+
+#### Chat sizing
+
+- **Timestamps** (*Horodatage*) — on by default · Shows the time in front of each chat message. Turn it off to remove the time next to messages. Synced with your Twitch account (Sync my settings).
+- **Time format** (*Format de l’heure*) — default: Auto · **Auto**, **12 h** or **24 h**, for chat messages and the log. Auto follows your device's setting. Synced with your Twitch account (Sync my settings).
+- **Alternating line background** (*Fond alterné des lignes*) — default: Off · Puts every other line on a tinted background so the chat is easier to follow: Off, Gray, Purple, Blue, Green, Orange or Red (*Non, Gris, Violet, Bleu, Vert, Orange, Rouge*). Not when the chat sits on the video. Synced with your Twitch account (Sync my settings). 🧪 Test builds only for now.
+- **Font size** (*Taille du texte*) — default: 13 pt (10 to 20) · Size of the chat text.
+- **Message spacing** (*Espace entre messages*) — default: 8 px (0 to 16) · Space between chat messages.
+- **Badge scale** (*Taille des badges*) — default: 1× (0.5 to 2×) · Size of the badges next to names.
+- **Emote scale** (*Taille des emotes*) — default: 1× (0.5 to 2×) · Size of the emotes in the chat.
+- **Chat width** (*Largeur du chat*) — default: 32 % (20 to 60 %) · Width of the chat in landscape, whether it's a column or sits on the video. Dragging the handle between the video and the chat changes it too.
+- **Chat position in landscape** (*Place du chat en paysage*) — default: Right, Full height · **Left** or **Right** (*Gauche* / *Droite*) puts the chat in a column beside the video or on top of it. On top of the video it can also sit in a corner: **Full height**, **Top** or **Bottom** (*Toute la hauteur* / *En haut* / *En bas*). In the player, dragging the handle at the top of the chat snaps it to the nearest corner or edge.
+- **Reset to defaults** (*Rétablir les valeurs par défaut*) — button · Puts the font size, spacing, badge and emote scales, chat width and position, and timestamps back to their defaults, plus the alternating background in test builds. The time format is left as it is, and nothing asks first.
+
+### Settings → Drops
+
+Hidden while “No Twitch account” is on. Without the web session, the page asks you to connect it first with **Connect** (*Connecter*): drops go through your Twitch session, like channel points.
+
+- **Earn drops while watching** (*Faire progresser les drops*) — on by default · Twitch only counts drops when your account loads the stream itself. During a live with drops, the app does that quietly, with small requests and without downloading the video twice.
+- **Claim automatically** (*Réclamer automatiquement*) — on by default · As soon as a drop is complete, the app claims it for you. It checks every 5 min during a live, and when you open this page.
+- **Notify me** (*Me prévenir*) — on by default · A notification when a drop is ready to claim, or when the app has claimed it for you. Turning it on asks for notification permission.
+
+### Settings → Channel points
+
+Hidden while “No Twitch account” is on. Points are only counted while your web session is connected.
+
+- **Reset** (*Remettre à zéro*) — button · After “Clear the counted time and points?”, clears what this device counted: the minutes Twitch counts for points, and the points earned by watching (passive, streaks, chests), not prediction winnings.
+
+### Settings → Features in testing
+
+- **Show live player bar** (*Afficher la mini-barre des directs*) — on by default · Shows playback controls at the bottom when you minimize a live stream. When it's hidden, tap the same channel to reopen the player.
+- **Live notifications** (*Notifications de live*) — off by default · Notifies you when a followed channel goes live, for both Twitch follows and follows on this device. The check runs in the background when iOS allows it. Turning it on asks for notification permission. The card then shows the last check and **Send a test notification** (*Envoyer une notification de test*), and warns when Background App Refresh is off.
+- **Notified channels** (*Chaînes notifiées*) — all channels by default · Turns notifications on or off channel by channel, or for all of them with **Turn all on** / **Turn all off** (*Tout activer* / *Tout couper*). The row reads “All the channels you follow” or “{n} channel(s) without notifications”. Shown while Live notifications are on. The bell on a channel's page and above the chat, and “Stop notifying for this channel” (*Ne plus notifier cette chaîne*) on a notification, change it too.
+- **Native tabs (Liquid Glass)** (*Onglets natifs (Liquid Glass)*) — off by default · Uses iOS 26's own tab bar instead of the app's: it shrinks while you scroll, and the system places it for the screen (iPad, iPhone Duo). Still in testing. iOS 26 or later only. Not in the backup file.
+
+### Settings → About
+
+- **Update alerts** (*Alertes de mise à jour*) — on by default · Tells you when a new version is out; **Later** (*Plus tard*) on the alert silences it for 3 days for that version. Turned off, the available version still shows here, next to **Check for updates** (*Vérifier les mises à jour*). Not in TestFlight builds. 🧪 Test builds only for now.
+- **Detailed log** (*Journal détaillé*) — off by default · In **Show system logs** (*Afficher les logs système*): records much more (player, network, chat) to understand a bug. Turn it on before reproducing the bug, and its last 400 lines go with your report. It never records passwords or tokens. 🧪 Test builds only for now.
+
+#### Expert settings
+
+- **Personal Worker** (*Worker personnel*) — empty by default · If TwitchUnblock's Worker goes down or disappears, the app can use yours, deployed from the website's repository on Cloudflare or with Docker. Type its address, then tap **Check and use** (*Vérifier et utiliser*). It's tried first for lives, VODs and playlists, with the official Workers kept as a fallback. **Back to the official Workers** (*Revenir aux Workers officiels*) undoes it. Not in the backup file.
+- **Send everything through this Worker** (*Tout passer par ce Worker*) — off by default · Also sends history backups, feedback, announcements and the usage count through it. Your Twitch token then goes to it (for backups), so only turn this on for a Worker you host yourself. Shown once a personal Worker is in use. Refused if that Worker has no D1 database.
+
+### Other places
+
+Choices the app remembers that you make outside Settings:
+
+- **Chat layout (landscape)** (*Disposition du chat (paysage)*) — default: column · Each tap of this player bottom-bar button moves the landscape chat to the next layout: column beside the video, then over the picture, then hidden. The app remembers it. Double-tapping a live in landscape also hides the chat or brings it back.
+- **Dragging the chat** — In landscape, dragging the handle between the video and the chat sets **Chat width**. Dragging the handle of a chat that sits on the video snaps it to one of six places and sets **Chat position in landscape** (Settings → Chat → Chat sizing).
+- **Quality and source in the player's ⋯ menu** — Picking a quality replaces **Preferred quality** (picking “Auto” doesn't). Picking a source moves it to the top of **Live source order**.
+- **VOD speed** — The speed you pick for a VOD in the ⋯ menu is kept for the next VODs. Synced with your Twitch account (Sync my settings). A live's catch-up speed (1× to 2×) only lasts until the app closes, and a clip's speed isn't remembered.
+- **Vertical video** (*Image verticale*) — On a channel streaming in both formats, the choice made with the ▯ button is kept for the next streams.
+- **⏱ badge above the chat** — A tap turns **Chat synced with the video** off or on; a long-press nudges **Sync adjustment** by ±1 s.
+- **Hide** (*Masquer*) under the banners in landscape — turns on **Collapsed banners in landscape**.
+- **Hide this button in the player** (*Masquer ce bouton dans le lecteur*) — In the player's unfollow dialog, this turns off **Follow button above the chat**.
+- **Drops card ✕** — A drops card closed with ✕ stays away for that campaign.
+- **Hide in chat** (*Masquer dans le chat*) — On a message's card, this adds the person to the hidden users (Settings → Chat). Synced with your Twitch account (Sync my settings).
+- **Add to favorites** / **Hide this emote** (*Ajouter aux favoris* / *Masquer cette emote*) — Long-press an emote to add it to your favorites (up to 100) or hide it (up to 200). Synced with your Twitch account (Sync my settings).
+- **Username color** (*Couleur du pseudo*) — In the chat's ⋯ menu: 15 Twitch colors. It changes your name's color on your Twitch account. Signed in only.
+- **Pin to the top of Following** (*Épingler en tête des suivis*) — Long-press a stream or a channel to keep its live at the top of Following. Synced with your Twitch account (Sync my settings).
+- **Hide this channel** / **Hide this category** / **Hide the “…” tag** (*Masquer cette chaîne* / *Masquer cette catégorie* / *Masquer le tag « … »*) — Long-press a stream or a category. These fill Settings → General → Hidden channels and categories. Synced with your Twitch account (Sync my settings).
+- **Home** — The grid/list button switches **Streams as a list**. The last live tab (Following, Top streams, Offline) is remembered, but the Top language chip (your language or World) isn't. Closing the web session reminder with ✕ hides it for 7 days. Announcements and developer polls closed with ✕ stay closed.
+- **Categories** — The Followed / All tab and the language filter (shared by every category) are remembered; the sort chips are not.
+- **Multi-live** — The mosaic's chat button switches **Chat in multi-live**. The list of videos in the multi-live is kept on the device.
+- **Download sheet** — Its Wi-Fi only switch is **Download on Wi-Fi only**. The quality it suggests is your preferred one, at most 720p.
+- **Later** (*Plus tard*) on the update alert — Quiets that version until the app's next launch. Quieting it for 3 days, app restarts included: 🧪 Test builds only for now.
+- **Discord invite card** — Shows from the 2nd launch, after the tour, with **Join the Discord** (*Rejoindre le Discord*), **Later** (*Plus tard*) and **Don’t show again** (*Ne plus afficher*). Joining or Don't show again stops it for good.
+- **Report form** — **Sign with my Twitch account** (*Signer avec mon compte Twitch*, on by default when you're signed in) and the nickname field (*Ton pseudo (facultatif, pour te reconnaître)*, when you're signed out, 30 characters at most) are remembered for your next report.
+
+### Apple TV
+
+The Apple TV app keeps all its settings in the **Account** tab (*Compte*), the last tab at the top, in the order below; they're stored on this Apple TV only.
+
+#### Twitch account (Account tab, at the top)
+
+- **Sign in with Twitch** (*Se connecter avec Twitch*) — signed out · Shows a QR code and a code to enter at twitch.tv/activate from your phone; once you approve, Following lists your followed channels. The only permission asked is reading the channels you follow, and everything else works without an account. While it waits, **Cancel** (*Annuler*) stops it; switching tabs doesn't.
+- **Sign out** (*Se déconnecter*) — button, shown when signed in · Removes your Twitch account from this Apple TV; Following then asks you to sign in. Settings, Continue watching and hidden channels stay.
+
+#### Settings (Account tab → Settings)
+
+- **Language** (*Langue*) — the Apple TV's language (English if the app doesn't have it) · The app's language: Français, English, Español, Русский, Italiano, 日本語 or 繁體中文. It changes at once.
+- **Live source** (*Source du direct*) — Automatic · Where lives come from: *Automatic* (today the Bulgaria relay first, then official Twitch), *Bulgaria (test)* (a TwitchUnblock relay in Sofia first) or *Official Twitch (ads)* (Twitch's own stream first, which can carry ads). When the first one doesn't answer, the next ones are tried, the TwitchUnblock server last; the player's **Live source** menu changes this setting too.
+- **Preferred quality** (*Qualité préférée*) — Source (original) · The quality lives, VODs and clips start in, or the closest one below when a stream doesn't have it: Source (original), 1080p, 720p, 480p, 360p, 160p or *Audio only* (sound alone). Picking a quality in the player's **Quality** menu replaces it; in multi-live, a lower choice also caps every tile.
+- **Spatial audio (headphones)** (*Audio spatial (écouteurs)*) — Off · Off keeps the sound in stereo, as in the Twitch app; On lets tvOS spatialize it in AirPods or headphones (a large-room effect). Applies from the next video.
+- **“Continue watching” row** (*Rangée « Continuer à regarder »*) — Above live channels · Where Following shows the VODs you started on this Apple TV: *Above live channels*, *Below live channels* or *Hidden*. While the row shows, a **Live** title heads the live channels.
+- **Chat by default** (*Chat par défaut*) — Shown · Whether the chat sits on the picture of lives, VODs and clips (*Shown* or *Hidden*). A channel where you showed or hid it from the player's **Chat** menu keeps its own choice.
+- **Chat side** (*Côté du chat*) — Right · Default side of the chat on the picture: *Left* or *Right*. A channel where you moved it from the player keeps its own place.
+- **Chat height** (*Hauteur du chat*) — Full height · Default height of the chat: *Full height*, *Top half* or *Bottom half* (a corner, on the chosen side). A channel where you moved it from the player keeps its own place.
+- **Forget per-channel chat settings (n)** (*Oublier les réglages propres aux chaînes (n)*) — button · Every channel goes back to the three chat defaults above; n is how many channels have their own. Only shown when at least one has.
+- **Share my usage** (*Partager mon utilisation*) — On · Sends a usage count for the /stats page at most once an hour: a random install ID (plus your Twitch account when signed in, so you count once across the iPhone, the Apple TV and the website), the version, the language, the number of plays (live source, failures) and the ad breaks seen (hour, source, type). No channels watched, no IP address; turning it off erases it all from the server.
+
+#### Hidden channels and categories (Account tab, under Settings)
+
+- **<name> · Show again** (*<nom> · Réafficher*) — one button per hidden channel or category (the latest 50 of each) · Brings it back in Top, Categories and a category's lives. You hide one by pressing and holding the center button on a card (see Other places).
+- **Show all again** (*Tout réafficher*) — button, shown when something is hidden · Brings back every hidden channel and category.
+
+#### About (Account tab, under the hidden channels)
+
+- **About** (*À propos*) — information · Shows “Version 0.1.N (build N)”, also written next to the Settings title, to check an update or report a problem.
+
+#### Recent errors (Account tab, at the bottom)
+
+- **Detailed log** (*Journal détaillé*) — Off · Records much more (player, network, chat) to understand a bug: turn it on, reproduce the bug, then send the log. No passwords or tokens; it stays on until you turn it off. 🧪 Test builds only for now.
+- **Send the log to the developer** (*Envoyer le journal au développeur*) — button · Say in a few words what happened (5 characters at least), then **Send** (*Envoyer*): the recent errors, the app version, the Apple TV model and the tvOS version go with it, plus the last 400 detailed lines when Detailed log is on. The reply comes on Discord. 🧪 Test builds only for now.
+- **🗑 Clear** (*🗑 Effacer*) — button, under the last 30 errors and warnings (only when there are some) · Empties the log kept on this Apple TV, so the list starts over.
+
+#### Other places
+
+- **Quality** (*Qualité*) — ticks the quality playing · In the player's bar: another quality plays at once and becomes the Preferred quality (anything above 1080p counts as Source). A paused video stays paused, a VOD keeps its place.
+- **Live source** (*Source du direct*) — ticks the source serving the live (or Automatic) · In the player's bar, lives only: reloads the live from the picked source and saves it as the Live source setting. If that source gives nothing, the live goes on with the previous one, which stays ticked.
+- **Show chat** (*Afficher le chat*) — follows Chat by default · Player's bar → **Chat**: shows or hides the chat for the channel you're watching only, remembered for it (200 channels at most).
+- **Chat side** / **Chat height** (*Côté du chat* / *Hauteur du chat*) — follow the defaults · Player's bar → **Chat**: moves the chat for this channel only, remembered for it; moving it also shows it if it was hidden.
+- **Use for all channels** (*Garder pour toutes les chaînes*) — button, shown when the channel has its own chat settings · Player's bar → **Chat**: this channel's shown/hidden and place become the defaults in Account → Settings.
+- **Back to the default** (*Revenir au réglage par défaut*) — button, same condition · Player's bar → **Chat**: this channel follows the defaults again.
+- **Remove from list** (*Retirer de la liste*) — button · Following → press and hold a video in Continue watching: takes it off the row and forgets its position on this Apple TV, so it starts from the beginning next time. **Resume** (*Reprendre*), next to it, just plays it.
+- **Hide this channel** (*Masquer cette chaîne*) — button · Press and hold a live's card in Top or in a category: the channel leaves Top and the categories' lives (not Following or Search), kept on this Apple TV.
+- **Hide the “…” category** (*Masquer la catégorie « … »*) — button, Top only · Press and hold a live's card in Top: its category leaves Categories, and its lives leave Top.
+- **Hide this category** (*Masquer cette catégorie*) — button · Press and hold a category in Categories: it leaves Categories, and its lives leave Top.
+- **Add to multi-live** / **Remove from multi-live** (*Ajouter au multi-live* / *Retirer du multi-live*) — button · Press and hold a live's card (Following, Top, a category): adds the live to the multi-live list or takes it out; the list is kept between launches, 4 lives at most (the menu then says *4 videos at most*). In the multi-live, press and hold a tile to remove it.
+- **Clear** (*Vider*) — button, in the **Multi-live (n/4)** bar above the lives · Empties the multi-live list.
+
+#### Not on the Apple TV
+
+These iPhone settings and features don't exist on the Apple TV, so there's nothing to look for: a low latency switch (lives always stay close to the edge), My source and My proxy, writing in the chat (the TV's sign-in only reads your follows), the web session and what needs it (channel points, drops, predictions, ad-free with your sub), downloads, the sleep timer, settings sync and the backup file, live notifications.
+
+---
+
 ## 📺 Apple TV (test)
 
 A first Apple TV app lives in `TV/` (target `TwitchUnblockTV`, tvOS 16+),
 built on its own by `.github/workflows/build-tvos.yml` and published as an
-unsigned `tv-test-N` pre-release:
+unsigned `tv-test-N` pre-release (test builds; each push to `master`
+publishes a stable `tv-N` release, with the iPhone app):
 
 * Followed channels (sign in with a code or a QR code on twitch.tv/activate):
   the live ones, then the offline ones (most recently live first) to open
@@ -1222,10 +1615,33 @@ unsigned `tv-test-N` pre-release:
   Following list refreshes on its own (back on the tab or in the app, every
   2 minutes while it's shown, and when you come back down from the tab bar),
   so ended lives don't linger.
+* **Sign in with Twitch** (Account) shows a QR code, which fills in the code,
+  and the code to type at twitch.tv/activate; the only permission asked is
+  reading the channels you follow. The wait goes on when you switch tabs,
+  **Cancel** stops it, and an expired or refused code says so. The session is
+  kept and renewed on its own (signed out only when Twitch refuses it, never
+  for a network drop); **Sign out** removes the account from this Apple TV.
+* Offline followed channels (up to 200) show their avatar, their name and how
+  long ago their last live ended (“2 days ago”); Select opens the channel's
+  page.
+* **Top**: the 30 most watched lives, in Twitch's order, for the Apple TV's
+  language or **Worldwide** (a switch at the top, back on the Apple TV's
+  language at each launch). Hidden channels and categories are left out; when
+  that leaves fewer than 24 cards, the next page of the top fills in.
+* **Categories**: the most watched categories, six per row, with their box art
+  and viewers; one opens its lives (hidden channels left out). The list is
+  read again when you come back to the tab after 5 minutes.
+* **Search**: type a channel name with the tvOS keyboard; results show from
+  the second letter, with avatar, name and, for a channel that's live,
+  **LIVE** · viewers · game. Select opens the channel's page.
 * **Continue watching** in Following (at the top by default), with or
   without an account: the VODs started on this Apple TV (more than 30 s, not
   finished), last watched first (up to 10), with their progress; Select or
   Play resumes where you stopped.
+* Any VOD picks up where you stopped on this Apple TV, wherever you open it
+  (channel page, collection, Continue watching): the position is saved every
+  10 s and when the player closes, and a VOD with less than 2 minutes left
+  starts over. Clips always start from the beginning.
 * Account → Settings → **“Continue watching” row**: above the live channels,
   below them, or hidden; when the row is shown, a **Live** title heads the
   live channels, which looked like part of it.
@@ -1234,18 +1650,56 @@ unsigned `tv-test-N` pre-release:
 * The remote's **Play** button starts the focused live or VOD, like Select; on
   an offline channel (Following, Search) it opens the channel and plays its
   latest broadcast (or its live, if it just started).
-* tvOS's native player, with Quality, **Chat** and, for lives, Source in its
-  bar: the chat (read-only, no account needed) sits on the picture — live, or
+* tvOS's native player, with **Quality**, **Chat** (when there is a chat) and,
+  for lives, **Live source** in its bar: the chat (read-only, no account needed) sits on the picture — live, or
   a VOD's chat replayed in sync — with Twitch, BTTV, FFZ and 7TV emotes. The
   Chat menu shows or hides it and places it on the left or the right, full
   height or in the top or bottom half (any of the four corners); shown or
   hidden and its place are remembered for the channel being watched (a
   streamer who already shows their chat on screen doesn’t need ours), and
   Account sets the defaults.
+* Account → Settings → **Live source**: *Automatic* (default; today the
+  Bulgaria relay, then official Twitch), *Bulgaria (test)* or *Official Twitch
+  (ads)*; when it doesn't answer, the others are tried, the TwitchUnblock
+  server last. The player's **Live source** menu changes the same setting and
+  ticks the source actually serving the live (Automatic stays ticked when
+  chosen); if the new source gives nothing, the live goes on with the old one.
+* The chat's defaults are in Account → Settings: **Chat by default** (Shown),
+  **Chat side** (Right) and **Chat height** (Full height). A channel changed
+  from the player's Chat menu keeps its own (up to 200 channels) until **Back
+  to the default** in that menu, **Use for all channels** (its settings become
+  the defaults) or Account's **Forget per-channel chat settings (n)**. Moving
+  the chat from the menu shows it if it was hidden.
+* The chat is read-only on the Apple TV: you can't write in it there (its
+  sign-in only reads the channels you follow), so use the iPhone app or the
+  website to chat. It starts empty (no past messages): *Connecting to chat…*,
+  then *Chat connected, no messages yet* while nobody writes. It reconnects on
+  its own, removes deleted messages and those of banned or timed-out users,
+  and empties when the channel clears it; 40 messages at most, the oldest
+  fading out at the top, /me lines in the user's color. On a VOD, going back
+  or skipping ahead reloads the chat at the new spot.
+* VODs and clips have tvOS's speed control (lives don't). On a live, a delay
+  the channel adds on purpose is measured: a notice says it once per channel
+  and launch (about n s, set by the streamer), and greyed lines under the
+  qualities give it, with *Source only* for a channel Twitch doesn't
+  transcode.
+* Lives stay a few seconds behind the edge: their playlists are rewritten with
+  the segments' real length (2 s), where the player used to sit about 20 s
+  behind. There is no low latency switch: it's always on.
 * A live, VOD or clip stopped by a player error (relay restarting, Wi-Fi lost)
   starts again on its own 2 s later, links asked again, with a notice; a
   second error within the minute shows the error instead, and a playback left
   stopped starts again when the network comes back.
+* Recent VODs with muted parts get their original sound back when Twitch's CDN
+  still has it; if it's refused, the VOD starts again at the same place with
+  those parts silent. A VOD whose audio track is empty on Twitch shows *This
+  VOD has no sound on Twitch* for 12 s.
+* After an interruption (Siri, FaceTime…), playback starts again on its own: a
+  VOD where it was, a live at its edge.
+* When nothing can play, the player says why — *This channel isn't live.*,
+  *Couldn't start this live.* (also when the live is blocked in your country),
+  *This clip could not be found*, or the reason for a VOD (*This VOD couldn't
+  be found.* otherwise) — with a **Back** button.
 * **View channel** in the player's bar opens the channel's page, with its
   videos, clips and collections (if it has any); a video started there plays
   on top of it, and Menu goes back.
@@ -1260,11 +1714,17 @@ unsigned `tv-test-N` pre-release:
   take the focus, so Menu goes back to the list even on an offline channel
   without videos (the focus used to stay on the tab bar, and Menu quit the
   app).
+* A channel's page shows its avatar and name and, when it's live, the live's
+  title and a **Watch live** button. Clips open on the 7-day top; each card
+  shows its views, length, date and who clipped it.
 * Recognized live ad segments are filtered, with the same break countdown as
   on the iPhone. Playback waits when clean broadcast content is unavailable.
+* During a channel's ad break the banner and its countdown show, but the sound
+  isn't muted: tvOS's player has no button to bring it back.
 * Spatial audio is off by default: the sound stays stereo, as in the Twitch
   app (with AirPods or headphones, tvOS used to spatialize it, which sounded
-  like a large room). Account → Settings → Spatial audio turns it back on.
+  like a large room). Account → Settings → **Spatial audio (headphones)** → On turns it back on,
+  from the next video.
 * The app's version shows next to the Settings title in the Account tab, not
   only at the bottom under About.
 * **Multi-live**: up to 4 lives side by side, as on the iPhone (same core:
@@ -1277,18 +1737,43 @@ unsigned `tv-test-N` pre-release:
   that has the focus; Select makes it full screen (again, or Menu, goes back
   to the mosaic), or retries a tile that failed; press and hold a tile to
   remove it; Menu closes the multi-live.
-* Usage count, like the iPhone (Account → Share my usage): a random install ID,
-  or your Twitch account when signed in, the version, the language and how many
-  lives and VODs started (which source, failures), at most once an hour; never
-  the channels. It waits until the backend counts the Apple TV on its own.
+* In the multi-live, each tile shows a speaker icon and the channel's name (a
+  white frame on the one with the focus), its own *Ad break · n s* countdown,
+  and *Offline or not found* or *Couldn't start this stream* / *Retry* when it
+  can't play. The **Multi-live (n/4)** bar has **Clear**, which empties the
+  list; a full list's menu says *4 videos at most*, and lives in the list
+  carry a purple mark on their cards. A lower preferred quality also caps the
+  tiles, and the remote's help shows at the bottom for 6 s when it opens.
+  Lives only, no VODs.
+* Usage count, like the iPhone (Account → Settings → **Share my usage**): a
+  random install ID, or your Twitch account when signed in, the version, the
+  language, how many lives and VODs started (which source, failures) and the
+  ad breaks seen (hour, source, type), at most once an hour; never the
+  channels. Turning it off erases it all from the server. It waits until the backend counts the Apple TV on its own.
 * Account's settings move one row at a time with the remote, land on the
-  ticked option, and always lead back up to the tab bar.
+  ticked option (tvOS 17 or later; on tvOS 16, the nearest one), and always
+  lead back up to the tab bar.
+* Account → Settings → **Language**: seven languages (Français, English,
+  Español, Русский, Italiano, 日本語, 繁體中文); the Apple TV's own language at
+  first, English when it isn't one of them.
 * In Following, moving down from the tab bar lands on the first card of the
   first row (top left), not on the one that happens to sit under the tab.
   Each row (Continue watching, Live, Offline) is a focus section: up and
   down always reach the neighbouring row, on its nearest card, even when it
   has fewer cards than the row you leave. Back from the player or a channel
   page, the focus returns to the card you opened.
+* Menu, with the focus up in the tab bar while a channel or category page is
+  open in Following, Categories or Search, closes that page instead of
+  quitting the app.
+* Account → **Recent errors**: the last 30 errors and warnings of the log
+  (kept between launches), with their time, category, repeat count and details
+  in the app's language; **🗑 Clear** empties the log.
+* Account → Recent errors also has **Detailed log** (off by default: it
+  records much more to understand a bug) and **Send the log to the
+  developer**: a few words (5 characters at least) sent with the recent
+  errors, the app version, the Apple TV model and the tvOS version, plus the
+  last 400 detailed lines when the switch is on; the reply comes on Discord.
+  🧪 Test builds only for now.
 * Account → **About** shows the app's version and build number (“Version
   0.1.N (build N)”), to check an update or report a problem.
 * A preferred quality (Account → Settings), same rule as the iPhone: the
@@ -1312,8 +1797,7 @@ builds, from the test branch:
 https://raw.githubusercontent.com/MXFia19/TwitchUnblock/test-17d298/apps-tv.json
 ```
 
-Releases built with the iPhone app (`master`, `tv-N`), from the next release
-on:
+Releases built with the iPhone app (`master`, `tv-N`):
 
 ```
 https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps-tv-stable.json

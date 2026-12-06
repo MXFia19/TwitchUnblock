@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.94",
+          "buildVersion": "464",
+          "date": "2026-12-06T12:27:31Z",
+          "localizedDescription": "- The \"Claim bonus\" button for channel point chests now shows a spinner and stays greyed out until Twitch answers; extra taps no longer show an error.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-464/TwitchUnblock.ipa",
+          "size": 5150185,
+          "commit": "ca0f49c8804496701d9d09e5db96a12d6342d69b"
+        },
+        {
           "version": "1.7.92",
           "buildVersion": "463",
           "date": "2026-12-06T00:57:17Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
           "size": 4940761,
           "commit": "6ec5f77a5481bef4e774a71d61979b78e6faa4a7"
-        },
-        {
-          "version": "1.7.63",
-          "buildVersion": "433",
-          "date": "2026-11-29T02:45:24Z",
-          "localizedDescription": "- Chat: tapping \"Replying to @someone\" above a reply now opens the whole conversation (the original message and every reply still in the chat)\n- Landscape: the chat column can now sit on the left too (Settings → Chat → Chat position in landscape)\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-433/TwitchUnblock.ipa",
-          "size": 4940761,
-          "commit": "7c322addacfb9742c9df1da92a9523d1e479bd8a"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.92",
-      "versionDate": "2026-12-06T00:57:17Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-463/TwitchUnblock.ipa",
-      "size": 5149440
+      "version": "1.7.94",
+      "versionDate": "2026-12-06T12:27:31Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-464/TwitchUnblock.ipa",
+      "size": 5150185
     }
   ],
   "news": []

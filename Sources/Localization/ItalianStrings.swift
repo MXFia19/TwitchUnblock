@@ -1010,7 +1010,7 @@ let kItalianStrings: [String: String] = [
     "live_activity": "Attività in tempo reale",
     "live_activity_sub": "Il contenuto in riproduzione sulla schermata di blocco e nella Dynamic Island (canale, titolo, riproduzione). Disattivandola, scompare subito.",
     "notif_pwa_title": "Notifiche istantanee: il sito come web app",
-    "notif_pwa_sub": "Anche con l’app chiusa, entro un minuto: aggiungi il sito alla schermata Home (in Safari: Condividi → Aggiungi alla schermata Home, iOS 16.4 o successivo), aprilo dalla sua icona, poi Settings → Notifications → “Followed channels going live” (il sito è in inglese). Accedi con il tuo account Twitch per ritrovare i tuoi canali.",
+    "notif_pwa_sub": "Anche con l’app chiusa, entro un minuto: aggiungi il sito alla schermata Home (in Safari: Condividi → Aggiungi alla schermata Home, iOS 16.4 o successivo), aprilo dalla sua icona, poi Impostazioni → Notifiche → “Dirette dei canali seguiti”. Accedi con il tuo account Twitch per ritrovare i tuoi canali.",
     "notif_pwa_open": "Apri il sito",
     "ntfy_retired_title": "Le notifiche ntfy sono finite",
     "ntfy_retired_body": "L’app non passa più da ntfy: puoi disinstallarla. Per sapere quando un canale va in diretta, installa il sito come web app: invia le notifiche da solo, senza app di terze parti.",

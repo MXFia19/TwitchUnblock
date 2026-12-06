@@ -64,7 +64,7 @@ An open-source app for iPhone, iPad and Apple TV.
   <img src="assets/icons/previews/Contrast.png" width="52" alt="Contrast icon">
 </p>
 
-**Every feature, in detail:** [DOCUMENTATION.md](DOCUMENTATION.md#-features)
+**Every feature, in detail:** [DOCUMENTATION.md](DOCUMENTATION.md#-features) · **every setting:** [Settings reference](DOCUMENTATION.md#-settings-reference)
 
 ## 📲 Install
 

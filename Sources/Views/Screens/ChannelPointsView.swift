@@ -68,8 +68,14 @@ struct ChannelPointsSheet: View {
     @State private var isRedeeming    = false
     @State private var redeemResult:  RedeemResult? = nil
     @State private var resultTask:    Task<Void, Never>? = nil
+    /// Appui sur « Réclamer le bonus » pris en compte (avant même que la
+    /// réclamation démarre) : les appuis suivants sont ignorés.
+    @State private var claimTapped    = false
 
     enum RedeemResult { case success(String); case failure(String) }
+
+    /// Coffre en cours de réclamation : roue, bouton grisé et inactif.
+    private var claimBusy: Bool { claimTapped || service.isClaiming }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -264,15 +270,31 @@ struct ChannelPointsSheet: View {
     @ViewBuilder
     private var claimBonusButton: some View {
         Button {
+            // Rien ne montrait que la demande était partie, et un 2e appui
+            // pendant qu'elle tournait affichait « Erreur » (claimBonus refuse
+            // une réclamation en parallèle) : un seul appui compte.
+            guard !claimBusy else { return }
+            claimTapped = true
             Task {
                 let ok = await service.claimBonus()
+                claimTapped = false
+                // Refusé parce qu'une réclamation automatique tournait déjà :
+                // pas d'« Erreur », le bouton suit son résultat.
+                if !ok && service.isClaiming { return }
                 showResult(ok ? .success(store.t("points_bonus_claimed")) : .failure(store.t("points_error")),
                            seconds: 2.5)
             }
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: "gift.fill")
-                    .font(.system(size: 18))
+                if claimBusy {
+                    ProgressView()
+                        .tint(.white)
+                        .frame(width: 22, height: 22)
+                } else {
+                    Image(systemName: "gift.fill")
+                        .font(.system(size: 18))
+                        .frame(width: 22, height: 22)
+                }
                 Text(store.t("points_claim_bonus"))
                     .font(.system(size: 15, weight: .bold))
                 Spacer()
@@ -280,11 +302,13 @@ struct ChannelPointsSheet: View {
                     .font(.system(size: 13))
                     .foregroundColor(.white.opacity(0.7))
             }
-            .foregroundColor(.white)
+            .foregroundColor(.white.opacity(claimBusy ? 0.75 : 1))
             .padding(.horizontal, 16).padding(.vertical, 14)
-            .background(Color.tSuccess)
+            .background(claimBusy ? Color.gray.opacity(0.45) : Color.tSuccess)
             .cornerRadius(12)
+            .animation(.easeInOut(duration: 0.15), value: claimBusy)
         }
+        .disabled(claimBusy)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }

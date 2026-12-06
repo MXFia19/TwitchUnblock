@@ -58,7 +58,9 @@ final class ChannelPointsService: ObservableObject {
     private var failedClaims: Set<String> = []
     /// Échecs passagers par coffre (voir claimBonus).
     private var claimAttempts: [String: Int] = [:]
-    private var isClaiming = false
+    /// Réclamation en cours (bouton ou automatique) : le bouton du coffre
+    /// montre une roue et ne répond plus jusqu'au résultat.
+    @Published private(set) var isClaiming = false
 
     // MARK: – Client-Integrity (token minté via WebView éphémère, réutilisé ~1h en natif)
     private var integrityTok:    String? = nil

@@ -2768,11 +2768,13 @@ func getStreamsByCategoryGQL(gameId: String, lang: String? = nil) async -> [Twit
 }
 
 /// Une page de 100 lives d'une catégorie (même langue d'une page à l'autre).
-func getStreamsByCategoryPageGQL(gameId: String, lang: String?,
-                                 after: String?) async -> (streams: [TwitchStream], next: String?, refused: Bool)? {
+/// `tags` : seulement les lives qui portent tous ces tags (filtre de
+/// twitch.tv, sans tenir compte de la casse) ; vide = tous.
+func getStreamsByCategoryPageGQL(gameId: String, lang: String?, after: String?,
+                                 tags: [String] = []) async -> (streams: [TwitchStream], next: String?, refused: Bool)? {
     let q = """
-    query($id: ID!, $langs: [Language!], $after: Cursor) { game(id: $id) {
-      streams(first: 100, after: $after, options: { broadcasterLanguages: $langs }) {
+    query($id: ID!, $langs: [Language!], $tags: [String!], $after: Cursor) { game(id: $id) {
+      streams(first: 100, after: $after, options: { broadcasterLanguages: $langs, freeformTags: $tags }) {
         edges { cursor node {
           title viewersCount createdAt previewImageURL(width: 440, height: 248) game { id displayName } freeformTags { name }
           broadcaster { id login displayName } } }
@@ -2781,6 +2783,7 @@ func getStreamsByCategoryPageGQL(gameId: String, lang: String?,
     """
     var vars: [String: Any] = ["id": gameId]
     if let langs = gqlLanguages(lang) { vars["langs"] = langs }
+    if !tags.isEmpty { vars["tags"] = tags }
     guard let page = await gqlListPage(q, vars, after: after) else { return nil }
     if page.refused { return ([], nil, true) }
     guard let streams = (page.data?["game"] as? [String: Any])?["streams"] as? [String: Any],

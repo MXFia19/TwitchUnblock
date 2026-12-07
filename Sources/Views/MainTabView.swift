@@ -291,6 +291,14 @@ struct MainTabView: View {
         return nil
     }
 
+    /// Chaîne dont la lecture compte pour « Les plus regardées » (WatchTime) :
+    /// un direct ou une VOD en cours de lecture, pas un clip.
+    private var watchTimeLogin: String? {
+        guard playerPlaying, !closingPlayer else { return nil }
+        if case .clip? = playerMode { return nil }
+        return playerChannelLogin
+    }
+
     /// Ce qui se lit, joint à un signalement fait depuis le lecteur, avec ce
     /// qui suffit à classer un retour de lecture : qualité, source du direct,
     /// mode faible latence, lecteur immersif ou natif.
@@ -892,6 +900,8 @@ struct MainTabView: View {
             guard playing, hqLive?.onAdFree == true, hqReturnTask == nil else { return }
             scheduleHQReturn(after: 2)
         }
+        // Temps regardé par chaîne : ordre « Les plus regardées » des suivies.
+        .onChange(of: watchTimeLogin) { WatchTime.track($0) }
         // Minuteur de veille écoulé → on coupe la lecture.
         .onChange(of: sleepTimer.fireCount) { _ in
             guard playerMode != nil else { return }

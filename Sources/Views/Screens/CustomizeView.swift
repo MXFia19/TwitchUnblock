@@ -62,13 +62,26 @@ struct CustomizeView: View {
                                       locked: c.visibleHomeChips == [key] && c.shows(home: key))
                     }
                     .onMove { move(\.homeOrder, c.homeChips, from: $0, to: $1) }
+                    // Ordre des autres chaînes suivies (Suivies, Hors ligne).
+                    Picker(selection: followedSort) {
+                        ForEach(FollowedChannelSort.allCases) { sort in
+                            Text(store.t(sort.labelKey)).tag(sort)
+                        }
+                    } label: {
+                        Label(store.t("follow_sort"), systemImage: "arrow.up.arrow.down").foregroundColor(.tText)
+                    }
+                    .tint(.tPrimary)
+                    .listRowBackground(Color.tCard)
                     // Directs des chaînes épinglées, en tête des Suivies.
                     toggle(store.t("cust_pinned_viewers"), icon: "pin.fill",
                            $store.customization.pinnedByViewers, log: "Épinglées triées par spectateurs")
                 } header: {
                     Text(store.t("cust_home_tabs"))
                 } footer: {
-                    Text(store.t("cust_pinned_viewers_foot"))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(store.t("follow_sort_sub"))
+                        Text(store.t("cust_pinned_viewers_foot"))
+                    }
                 }
 
                 Section {
@@ -248,6 +261,15 @@ struct CustomizeView: View {
                 set: { on in
                     logger.settingChanged("Catégories suivies · taille", value: on ? "compacte" : "normale")
                     store.customization.compactFollowedCategories = on
+                })
+    }
+
+    /// Ordre des chaînes suivies : par spectateurs, ou les plus regardées.
+    private var followedSort: Binding<FollowedChannelSort> {
+        Binding(get: { store.customization.followedSort },
+                set: { sort in
+                    logger.settingChanged("Chaînes suivies · ordre", value: sort == .watched ? "les plus regardées" : "spectateurs")
+                    store.customization.followedSort = sort
                 })
     }
 

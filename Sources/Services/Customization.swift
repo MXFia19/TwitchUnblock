@@ -15,6 +15,9 @@ struct UICustomization: Codable, Equatable {
     /// Directs des chaînes épinglées (en tête des Suivies) triés entre eux
     /// par spectateurs ; sinon dans l'ordre d'épinglage.
     var pinnedByViewers: Bool = true
+    /// Ordre des autres chaînes suivies (Suivies, Hors ligne) : par
+    /// spectateurs, ou les plus regardées sur cet appareil d'abord (WatchTime).
+    var followedSort: FollowedChannelSort = .viewers
     var playerOrder: [String] = UICustomization.defaultPlayer
     /// Minuterie, multi-live et rembobiner : dans le menu ⋯ au départ,
     /// à faire apparaître dans la barre si on veut.
@@ -59,6 +62,7 @@ struct UICustomization: Codable, Equatable {
         homeOrder    = (try? c.decodeIfPresent([String].self, forKey: .homeOrder)) ?? Self.defaultHome
         hiddenHome   = (try? c.decodeIfPresent([String].self, forKey: .hiddenHome)) ?? []
         pinnedByViewers = (try? c.decodeIfPresent(Bool.self, forKey: .pinnedByViewers)) ?? true
+        followedSort = (try? c.decodeIfPresent(FollowedChannelSort.self, forKey: .followedSort)) ?? .viewers
         playerOrder  = (try? c.decodeIfPresent([String].self, forKey: .playerOrder)) ?? Self.defaultPlayer
         hiddenPlayer = (try? c.decodeIfPresent([String].self, forKey: .hiddenPlayer)) ?? ["sleep", "multi", "rewind"]
         channelTabOrder   = (try? c.decodeIfPresent([String].self, forKey: .channelTabOrder)) ?? Self.defaultChannelTabs
@@ -113,6 +117,19 @@ struct UICustomization: Codable, Equatable {
         self[keyPath: list].removeAll { $0 == key }
         if hidden { self[keyPath: list].append(key) }
     }
+}
+
+/// Ordre des chaînes suivies (Réglages → Personnaliser), après les
+/// épinglées. Mêmes valeurs que le réglage du site (« followSort »).
+enum FollowedChannelSort: String, Codable, CaseIterable, Identifiable {
+    /// Le plus de spectateurs d'abord, comme Twitch (l'ordre de toujours).
+    case viewers
+    /// Les plus regardées sur cet appareil d'abord (WatchTime), puis par
+    /// spectateurs ; hors ligne, puis par nom.
+    case watched
+
+    var id: String { rawValue }
+    var labelKey: String { self == .viewers ? "follow_sort_viewers" : "follow_sort_watched" }
 }
 
 /// Ordre des catégories suivies (Réglages → Personnaliser).

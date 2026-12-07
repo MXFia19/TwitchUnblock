@@ -829,5 +829,10 @@
  "solde inconnu": ["balance unknown","saldo desconocido","баланс неизвестен"],
  "Appui long : lecture en 2×": ["Press and hold: playing at 2×","Pulsación larga: reproducción a 2×","Долгое нажатие: воспроизведение в 2×"],
  "Original de la VOD écarté : codec non décodé par l'appareil": ["VOD original skipped: codec not decoded by this device","Original del VOD descartado: códec no decodificado por el dispositivo","Оригинал VOD пропущен: кодек не декодируется устройством"],
- "Original repris sur le CDN": ["Original taken from the CDN","Original recuperado del CDN","Оригинал взят с CDN"]
+ "Original repris sur le CDN": ["Original taken from the CDN","Original recuperado del CDN","Оригинал взят с CDN"],
+ "Chaînes suivies · ordre": ["Followed channels · order", "Canales seguidos · orden", "Отслеживаемые каналы · порядок"],
+ "les plus regardées": ["most watched", "los más vistos", "самые просматриваемые"],
+ "Filtre par tag": ["Tag filter", "Filtro por etiqueta", "Фильтр по тегу"],
+ "Taille du texte": ["Text size", "Tamaño del texto", "Размер текста"],
+ "taille du système": ["system size", "tamaño del sistema", "системный размер"]
 }

@@ -181,13 +181,34 @@ struct HomeView: View {
     private var allFollowedLive: [TwitchStream] {
         let known = Set(followedStreams.map { $0.userLogin.lowercased() })
         let byRank = !store.customization.pinnedByViewers
+        let scores = watchedScores
         return (followedStreams + localLive.filter { !known.contains($0.userLogin.lowercased()) })
             .sorted { a, b in
                 // Épinglées à égalité de spectateurs : l'ordre d'épinglage,
                 // pour qu'elles ne s'échangent pas d'une lecture à l'autre.
-                pinnedFirst(a.userLogin, b.userLogin, byRank: byRank || a.viewerCount == b.viewerCount)
-                    ?? (a.viewerCount > b.viewerCount)
+                if let p = pinnedFirst(a.userLogin, b.userLogin, byRank: byRank || a.viewerCount == b.viewerCount) {
+                    return p
+                }
+                // « Les plus regardées » : pour les autres seulement, les
+                // épinglées restent entre elles par spectateurs.
+                if let scores, store.pinRank(a.userLogin) == nil,
+                   let w = watchedFirst(scores, a.userLogin, b.userLogin) {
+                    return w
+                }
+                return a.viewerCount > b.viewerCount
             }
+    }
+
+    /// Temps regardé par chaîne (WatchTime) si les suivies sont rangées par
+    /// « Les plus regardées », sinon nil.
+    private var watchedScores: [String: Double]? {
+        store.customization.followedSort == .watched ? WatchTime.scores() : nil
+    }
+
+    /// La plus regardée d'abord ; nil à égalité (jamais regardées toutes les deux).
+    private func watchedFirst(_ scores: [String: Double], _ a: String, _ b: String) -> Bool? {
+        let x = scores[a.lowercased()] ?? 0, y = scores[b.lowercased()] ?? 0
+        return x == y ? nil : x > y
     }
 
     /// Ordre imposé par l'épinglage (nil : aucun des deux n'est épinglé, ou
@@ -201,10 +222,13 @@ struct HomeView: View {
         }
     }
 
-    /// Hors ligne : les épinglés d'abord, puis par nom.
+    /// Hors ligne : les épinglés d'abord, puis les plus regardés si les
+    /// suivies sont rangées ainsi, puis par nom.
     private var sortedOffline: [ChannelBrief] {
-        offlineChannels.sorted { a, b in
+        let scores = watchedScores
+        return offlineChannels.sorted { a, b in
             pinnedFirst(a.login, b.login)
+                ?? scores.flatMap { watchedFirst($0, a.login, b.login) }
                 ?? (a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending)
         }
     }

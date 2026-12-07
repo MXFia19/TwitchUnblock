@@ -862,6 +862,12 @@ iPhone apps.
   Their live streams are sorted by viewers among themselves (or in the order
   you pinned them: Settings → General → Customize → **Pinned sorted by
   viewers**).
+* 🔝 **Most watched first** (🧪 test builds) — Settings → General → Customize
+  → **Followed channels order** → **Most watched**: after the pinned ones,
+  Following puts first the channels you watch most on this device (lives and
+  VODs; the time halves every 30 days, so recent watching counts more), then
+  by viewers. Offline follows the same order, then by name. The watch time
+  stays on the device (300 channels at most), like on the website.
 * 🙈 **Hide channels and categories** — long-press a stream in Top or in a
   category → **Hide this channel** or **Hide the "…" category** (or
   long-press a category card). They leave Top, the category grid and category
@@ -1036,6 +1042,12 @@ iPhone apps.
 * ↕️ **Sort a category's lives** — chips above a category's live channels
   sort them by **Most viewers**, **Fewest viewers** or **Name (A → Z)**. The
   choice isn't kept for your next visit.
+* 🏷️ **Filter a category by tag** (🧪 test builds) — the **Tag** chip next to
+  the language opens a field: type one or more tags (separated by spaces, 5
+  at most), or tap one of the tags the loaded streams carry. Only the streams
+  with every tag stay, like on twitch.tv (case doesn't matter), even when the
+  list goes past the first 100. The tags are forgotten when you leave the
+  category; ✕ on a tag removes it.
 * 🔎 **Suggestions while you type** — Search suggests channels as you type.
   Each one shows its avatar (with a red ring when live), a LIVE badge and
   the viewer count, and channels you've hidden are marked.
@@ -1107,7 +1119,9 @@ iPhone apps.
 * 🔠 **Text size** — the app follows iOS's text size (Display & Brightness →
   Text Size, or Accessibility → Larger Text), as soon as you change it, up to
   Accessibility 2: Home, Discover, search, channel pages, settings and chat
-  messages (on top of the chat's own size). At the accessibility sizes, cards
+  messages (on top of the chat's own size). Or pick a size for the app alone,
+  from 80 % to 200 %, in Settings → General → Appearance → **Text size** (🧪
+  test builds); a video that's playing keeps going. At the accessibility sizes, cards
   get twice as wide (one column on iPhone) and list rows put the details under the thumbnail; the
   player's controls over the video and the badges on thumbnails keep their size.
 * 🖼️ **App icons** — six to pick from in Settings → General → Appearance
@@ -1336,6 +1350,7 @@ This page is hidden, like Drops and Channel points, while “No Twitch account�
 
 - **Accent color** (*Couleur d'accent*) — default: Twitch purple · Twitch purple, Blue, Green, Pink, Orange, Red or Teal (*Violet Twitch, Bleu, Vert, Rose, Orange, Rouge, Turquoise*).
 - **Background** (*Fond*) — default: Dark · Dark, OLED black or Slate (*Sombre, Noir OLED, Ardoise*).
+- **Text size** (*Taille du texte*) — default: System size · **System size** (*Taille du système*) follows the size chosen in iOS (up to Accessibility 2), or pick one size for the whole app: 80 %, 87 %, 93 %, 100 % (iOS's default), 113 %, 127 %, 140 %, 167 % or 200 %. Each choice shows an “Aa” preview at its size; the controls over the video keep theirs. Not synced (it depends on the screen). 🧪 Test builds only for now.
 - **App icon** (*Icône de l'app*) — default: Classic · Classic, Purple, Night, Light, Contrast or Neon (*Classique, Violet, Nuit, Clair, Contraste, Néon*). “Contrast” stays the sharpest with iOS 26's clear or tinted icons. Some install tools (LiveContainer, GBox…) don't let the app change its icon; the row then says so. Not in the backup file.
 - **Liquid Glass** (*Verre liquide*) — off by default · Floating tab bar and glass buttons, iOS 26 style. iOS 26 or later only (greyed out before).
 
@@ -1379,6 +1394,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 #### Home · live tabs
 
 - **Home · live tabs** (*Accueil · onglets des lives*) — all shown by default · Following, Top streams and Offline (*Suivies, Top streams, Hors ligne*): hide or reorder them. At least one stays. Synced with your Twitch account (Sync my settings).
+- **Followed channels order** (*Ordre des chaînes suivies*) — default: By viewers · **By viewers** or **Most watched** (*Par spectateurs* / *Les plus regardées*), after the pinned channels: Most watched puts first the channels you watch most on this device (recent time counts more), then by viewers; Offline follows it too, then by name. The watch time itself stays on the device and isn't in the backup file. Synced with your Twitch account (Sync my settings). 🧪 Test builds only for now.
 - **Pinned sorted by viewers** (*Épinglées triées par spectateurs*) — on by default · Live pinned channels stay at the top of Following, most watched first. Turned off, they keep the order you pinned them in. Synced with your Twitch account (Sync my settings).
 
 #### Home · cards
@@ -1540,7 +1556,7 @@ Choices the app remembers that you make outside Settings:
 - **Pin to the top of Following** (*Épingler en tête des suivis*) — Long-press a stream or a channel to keep its live at the top of Following. Synced with your Twitch account (Sync my settings).
 - **Hide this channel** / **Hide this category** / **Hide the “…” tag** (*Masquer cette chaîne* / *Masquer cette catégorie* / *Masquer le tag « … »*) — Long-press a stream or a category. These fill Settings → General → Hidden channels and categories. Synced with your Twitch account (Sync my settings).
 - **Home** — The grid/list button switches **Streams as a list**. The last live tab (Following, Top streams, Offline) is remembered, but the Top language chip (your language or World) isn't. Closing the web session reminder with ✕ hides it for 7 days. Announcements and developer polls closed with ✕ stay closed.
-- **Categories** — The Followed / All tab and the language filter (shared by every category) are remembered; the sort chips are not.
+- **Categories** — The Followed / All tab and the language filter (shared by every category) are remembered; the sort chips are not, nor the **Tag** filter (🧪 Test builds only for now).
 - **Multi-live** — The mosaic's chat button switches **Chat in multi-live**. The list of videos in the multi-live is kept on the device.
 - **Download sheet** — Its Wi-Fi only switch is **Download on Wi-Fi only**. The quality it suggests is your preferred one, at most 720p.
 - **Later** (*Plus tard*) on the update alert — Quiets that version until the app's next launch. Quieting it for 3 days, app restarts included: 🧪 Test builds only for now.

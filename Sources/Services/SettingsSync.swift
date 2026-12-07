@@ -70,6 +70,7 @@ enum SettingsSync {
     ///    tailles du chat (ios_chatFontSize, ios_chatSpacing,
     ///    ios_chatBadgeScale, ios_chatEmoteScale, ios_chatWidthRatio) :
     ///    apparence, selon l'écran ;
+    ///  - ios_textSize : taille du texte de l'app, selon l'écran ;
     ///  - ios_immersivePlayer : le lecteur natif sert de repli sur un appareil ;
     ///  - ios_pipOnLeave : PiP en quittant le lecteur, selon l'écran (téléphone,
     ///    iPad) ;
@@ -173,12 +174,14 @@ enum SettingsSync {
             for key in iosLateDefaultOn where dict[key] as? Bool == true { dict[key] = nil }
         }
         // Pareil dans la personnalisation (« ios_customization ») : catégories
-        // suivies en jaquettes normales, par spectateurs.
+        // suivies en jaquettes normales, par spectateurs ; chaînes suivies
+        // par spectateurs.
         if name == "ios", var c = dict["ios_customization"] as? [String: Any] {
             if c["compactFollowedCategories"] as? Bool == false { c["compactFollowedCategories"] = nil }
             if c["followedCategoriesSort"] as? String == FollowedCategorySort.viewers.rawValue {
                 c["followedCategoriesSort"] = nil
             }
+            if c["followedSort"] as? String == FollowedChannelSort.viewers.rawValue { c["followedSort"] = nil }
             dict["ios_customization"] = c
         }
         return dict

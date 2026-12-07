@@ -66,8 +66,11 @@ struct SettingsView: View {
     /// Résumé de l'import (ce qui a été repris), affiché dans une alerte.
     @State private var importSummary   = ""
     @State private var showImportSummary = false
-    /// Page ouverte, nil = menu racine.
-    @State private var page: Page? = nil
+    /// Page ouverte, nil = menu racine. Rouverte après un changement de la
+    /// taille du texte, qui refait toute la feuille (voir SettingsReopen).
+    @State private var page: Page? = SettingsReopen.page
+    /// Taille du texte de l'app ("" : celle d'iOS), voir TextSize.
+    @AppStorage(TextSize.key) private var textSize = ""
 
     private var vodCount:     Int { store.history.filter { $0.type == .vod }.count }
     private var channelCount: Int { store.history.filter { $0.type == .channel }.count }
@@ -111,6 +114,7 @@ struct SettingsView: View {
         }
         .background(Color.tDark)
         .onAppear {
+            SettingsReopen.page = nil
             refreshCacheInfo()
             Task { await usage.loadStats() }
         }
@@ -227,10 +231,12 @@ struct SettingsView: View {
         case account, general, player, chat, drops, points, labs, other, changelog
         /// Général → Langue : la liste des langues, comme dans les réglages d'iOS.
         case language
+        /// Général → Taille du texte : celle d'iOS, ou un cran pour toute l'app.
+        case textSize
 
         /// Page d'où l'on vient : le retour (bouton, glissé) y ramène ; nil :
         /// le menu.
-        var parent: Page? { self == .language ? .general : nil }
+        var parent: Page? { self == .language || self == .textSize ? .general : nil }
 
         var titleKey: String {
             switch self {
@@ -244,6 +250,7 @@ struct SettingsView: View {
             case .other:     return "sec_other"
             case .changelog: return "changelog"
             case .language:  return "app_language"
+            case .textSize:  return "text_size"
             }
         }
         var subtitleKey: String {
@@ -258,6 +265,7 @@ struct SettingsView: View {
             case .other:     return "sec_other_sub"
             case .changelog: return "changelog_sub"
             case .language:  return "language"
+            case .textSize:  return "text_size"
             }
         }
         var icon: String {
@@ -272,6 +280,7 @@ struct SettingsView: View {
             case .other:     return "info.circle.fill"
             case .changelog: return "sparkles"
             case .language:  return "globe"
+            case .textSize:  return "textformat.size"
             }
         }
         /// Une teinte par domaine : on repère la ligne à la couleur avant
@@ -288,6 +297,7 @@ struct SettingsView: View {
             case .other:     return .tMuted
             case .changelog: return .tVLC
             case .language:  return .tPrimary
+            case .textSize:  return .tPrimary
             }
         }
     }
@@ -617,6 +627,8 @@ struct SettingsView: View {
             return AnyView(ChangelogList())
         case .language:
             return AnyView(languageListCard)
+        case .textSize:
+            return AnyView(textSizeListCard)
         }
     }
 
@@ -811,6 +823,99 @@ struct SettingsView: View {
 
     /// Réglages → Général → Langue : toutes les langues de `Lang`, dans son
     /// ordre (une langue ajoutée à l'énumération y apparaît d'elle-même).
+    /// Taille du texte (carte Apparence) : une ligne qui ouvre la liste des
+    /// crans (Page.textSize), comme Langue.
+    @ViewBuilder private var textSizeRow: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.22)) { page = .textSize }
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.t("text_size"))
+                        .font(.tCardTitle).foregroundColor(.tText)
+                    Text(store.t("text_size_sub"))
+                        .font(.tMeta).foregroundColor(.tMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Text(TextSize.size(textSize).map { "\(TextSize.percent($0)) %" } ?? store.t("text_size_system"))
+                    .font(.tCardTitle).foregroundColor(.tMuted)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.tSystem(size: 12, weight: .semibold))
+                    .foregroundColor(.tMuted)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Crans de la taille du texte, chacun avec un aperçu à sa taille : celle
+    /// d'iOS d'abord, puis du plus petit au plus grand (le plafond de l'app).
+    @ViewBuilder private var textSizeListCard: some View {
+        settingCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(store.t("text_size_page_sub"))
+                    .font(.tMeta).foregroundColor(.tMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 4)
+                textSizeButton(nil)
+                ForEach(TextSize.steps, id: \.self) { textSizeButton($0) }
+            }
+        }
+    }
+
+    /// Un cran (nil : celui d'iOS). Le choisir refait la feuille, qui
+    /// rouvre cette page (SettingsReopen) au lieu du menu.
+    private func textSizeButton(_ step: DynamicTypeSize?) -> some View {
+        let raw = step.map(TextSize.name) ?? ""
+        let isSelected = TextSize.size(textSize).map(TextSize.name) ?? "" == raw
+        return Button {
+            guard !isSelected else { return }
+            logger.settingChanged("Taille du texte", value: step.map { "\(TextSize.percent($0)) %" } ?? "taille du système")
+            SettingsReopen.page = page
+            textSize = raw
+        } label: {
+            HStack(spacing: 12) {
+                // Aperçu à la taille du cran, quelle que soit celle en cours.
+                Text("Aa")
+                    .font(.system(size: TType.scaled(17, at: step ?? TextSize.system), weight: .semibold))
+                    .foregroundColor(isSelected ? .tPrimary : .tText)
+                    .frame(minWidth: 44, alignment: .leading)
+                VStack(alignment: .leading, spacing: 1) {
+                    if let step {
+                        Text(verbatim: "\(TextSize.percent(step)) %")
+                            .font(.tCardTitle)
+                            .foregroundColor(isSelected ? .tPrimary : .tText)
+                        if step == .large {
+                            Text(store.t("text_size_default"))
+                                .font(.tMeta).foregroundColor(.tMuted)
+                        }
+                    } else {
+                        Text(store.t("text_size_system"))
+                            .font(.tCardTitle)
+                            .foregroundColor(isSelected ? .tPrimary : .tText)
+                        Text(verbatim: "\(store.t("text_size_system_sub")) · \(TextSize.percent(TextSize.system)) %")
+                            .font(.tMeta).foregroundColor(.tMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.tPrimary)
+                        .font(.tSystem(size: 18))
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(isSelected ? Color.tPrimary.opacity(0.12) : Color.tSurface)
+            .cornerRadius(12)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(isSelected ? Color.tPrimary : Color.tBorder, lineWidth: isSelected ? 1.5 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     @ViewBuilder private var languageListCard: some View {
         settingCard {
             VStack(spacing: 8) {
@@ -945,6 +1050,8 @@ struct SettingsView: View {
                         }
                     }
                 }
+                Divider().background(Color.tBorder)
+                textSizeRow
                 Divider().background(Color.tBorder)
                 appIconRow
                 Divider().background(Color.tBorder)
@@ -2961,4 +3068,11 @@ private struct SleepTimerSettingRow: View {
             }
         }
     }
+}
+
+/// Page des réglages à rouvrir : changer la taille du texte refait toute la
+/// feuille (TTypeRoot), qui revenait sinon au menu. Posée juste avant le
+/// changement, lue par la nouvelle feuille, effacée dès qu'elle apparaît.
+enum SettingsReopen {
+    static var page: SettingsView.Page?
 }

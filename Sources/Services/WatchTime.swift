@@ -4,8 +4,9 @@ import Foundation
 /// chaînes suivies par « Les plus regardées » (Réglages → Personnaliser,
 /// demande de la to-do Discord). La lecture d'un direct ou d'une VOD
 /// compte pour sa chaîne ; le score perd la moitié de sa valeur tous les
-/// 30 jours, 300 chaînes au plus. Même calcul et même format que le site
-/// (tu_watch_time) ; ni synchronisé ni dans la sauvegarde.
+/// 30 jours, 300 chaînes au plus. Même calcul que le site (tu_watch_time :
+/// [secondes, date]), mais la date est ici en secondes (en ms sur le site et
+/// Android) ; ni synchronisé ni dans la sauvegarde.
 enum WatchTime {
     private static let key = "tu_watch_time"
     private static let halfLife: TimeInterval = 30 * 86_400

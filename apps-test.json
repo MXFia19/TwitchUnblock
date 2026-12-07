@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.95",
+          "buildVersion": "465",
+          "date": "2026-12-07T11:23:00Z",
+          "localizedDescription": "- Categories: a new Tag button filters a category's streams by one or more tags, like on twitch.tv.\n- Settings → Customize: \"Followed channels order\" can put the channels you watch most on this device first.\n- Settings → General → Appearance: a new Text size setting changes the size of the text in the whole app, from 80 % to 200 %, or follows the system.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-465/TwitchUnblock.ipa",
+          "size": 5228267,
+          "commit": "0efec829d0430bbe07065f626f9395676a4dcb62"
+        },
+        {
           "version": "1.7.94",
           "buildVersion": "464",
           "date": "2026-12-06T12:27:31Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
           "size": 4940763,
           "commit": "1e45da51a00a449b2807ac480494a2c1d897c3b9"
-        },
-        {
-          "version": "1.7.64",
-          "buildVersion": "434",
-          "date": "2026-11-29T02:57:38Z",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-434/TwitchUnblock.ipa",
-          "size": 4940761,
-          "commit": "6ec5f77a5481bef4e774a71d61979b78e6faa4a7"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.94",
-      "versionDate": "2026-12-06T12:27:31Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-464/TwitchUnblock.ipa",
-      "size": 5150185
+      "version": "1.7.95",
+      "versionDate": "2026-12-07T11:23:00Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-465/TwitchUnblock.ipa",
+      "size": 5228267
     }
   ],
   "news": []

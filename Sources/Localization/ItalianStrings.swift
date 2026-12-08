@@ -1143,7 +1143,7 @@ let kItalianStrings: [String: String] = [
     "fb_status_new": "Ricevuta",
     "fb_status_seen": "Vista",
     "fb_status_accepted": "Accettata",
-    "fb_status_progress": "In lavorazione",
+    "fb_status_progress": "In fase di test",
     "fb_status_done": "Completata",
     "fb_status_refused": "Rifiutata",
     "adm_feedback": "Gestisci le segnalazioni",

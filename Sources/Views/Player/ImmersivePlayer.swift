@@ -425,6 +425,8 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // Son coupé par le bouton ou par la pause pub : l'icône suit.
         mutedObs = player.observe(\.isMuted, options: [.initial, .new]) { [weak self] p, _ in
             let value = p.isMuted
+            // Muet : les autres apps gardent leur son (voir PlaybackAudio).
+            PlaybackAudio.shared.setSilent("player", value)
             DispatchQueue.main.async { if self?.muted != value { self?.muted = value } }
         }
         setupRemoteCommands()

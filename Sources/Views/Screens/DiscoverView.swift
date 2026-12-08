@@ -304,6 +304,8 @@ final class DiscoverFeed: ObservableObject {
     func toggleSound() {
         muted.toggle()
         player.isMuted = muted
+        // Recoupé alors qu'il tenait la session : les autres apps peuvent jouer.
+        PlaybackAudio.shared.setSilent("discover", muted)
         // Rallumé : la session passe aux aperçus. Recoupé, elle leur reste
         // jusqu'à la sortie de l'onglet (la relâcher arrêterait l'aperçu).
         if !muted, playing != nil { applyAudio() }

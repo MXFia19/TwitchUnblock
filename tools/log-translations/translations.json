@@ -834,5 +834,8 @@
  "les plus regardées": ["most watched", "los más vistos", "самые просматриваемые"],
  "Filtre par tag": ["Tag filter", "Filtro por etiqueta", "Фильтр по тегу"],
  "Taille du texte": ["Text size", "Tamaño del texto", "Размер текста"],
- "taille du système": ["system size", "tamaño del sistema", "системный размер"]
+ "taille du système": ["system size", "tamaño del sistema", "системный размер"],
+ "Session audio : mélange refusé": ["Audio session: mixing refused", "Sesión de audio: mezcla rechazada", "Аудиосессия: микширование отклонено"],
+ "Son coupé : les autres apps gardent leur son": ["Sound off: other apps keep their sound", "Sonido desactivado: las demás apps conservan su sonido", "Звук выключен: другие приложения сохраняют свой звук"],
+ "Son remis : la session audio repasse à l'app": ["Sound back on: the audio session goes back to the app", "Sonido activado: la sesión de audio vuelve a la app", "Звук включён: аудиосессия возвращается приложению"]
 }

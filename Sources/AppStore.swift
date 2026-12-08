@@ -544,9 +544,11 @@ final class AppStore: ObservableObject {
     }
 
     /// En direct, double appui à gauche ou à droite de l'image : ±10 s, comme
-    /// sur une VOD (carte de dave, 20/11), au lieu d'afficher ou de masquer le
-    /// chat en paysage. Coupé d'office : le double appui garde son rôle connu.
-    @Published var liveDoubleTapSeek: Bool = false {
+    /// sur une VOD (carte de dave, 20/11). Actif d'office depuis le 08/12 (un
+    /// retour iPad ne trouvait pas −10 s en direct) : le tiers du milieu garde
+    /// la bascule du chat en paysage, et l'app Android recule déjà ainsi.
+    /// Une valeur choisie avant reste.
+    @Published var liveDoubleTapSeek: Bool = true {
         didSet { UserDefaults.standard.set(liveDoubleTapSeek, forKey: "cfg_live_double_tap_seek") }
     }
 
@@ -1230,7 +1232,7 @@ final class AppStore: ObservableObject {
         chatOverlayLayout  = ChatOverlayLayout(raw: ud.string(forKey: "cfg_chat_overlay_layout") ?? "")
                              ?? ChatOverlayLayout()
         edgeSwipeClose     = ud.object(forKey: "cfg_edge_swipe_close") as? Bool ?? false
-        liveDoubleTapSeek  = ud.object(forKey: "cfg_live_double_tap_seek") as? Bool ?? false
+        liveDoubleTapSeek  = ud.object(forKey: "cfg_live_double_tap_seek") as? Bool ?? true
         playerSwipes       = ud.object(forKey: "cfg_player_swipes") as? Bool ?? false
         showLiveMiniPlayer = ud.object(forKey: "cfg_show_live_mini_player") as? Bool ?? true
         discoverAutoplay   = ud.object(forKey: "cfg_discover_autoplay") as? Bool ?? true

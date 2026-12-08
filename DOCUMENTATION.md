@@ -51,7 +51,11 @@ iPhone apps.
 * 🚫 **No subscription required** — watch any VOD or live stream at full quality.
 * 🎬 **Immersive player** — custom controls drawn over the picture, the way
   Twitch does it. Play/pause, scrubbing, quality, refresh, a speaker button to
-  mute the stream, orientation. On iPhone the app stays in portrait;
+  mute the stream, orientation. Muted, the app no longer takes the sound from
+  other apps: a movie playing with sound in another app keeps going while a
+  muted live plays in picture in picture (multi-live with every tile muted
+  too); unmuted, the sound comes back to the app, which stops theirs like any
+  video 🧪 (test builds only for now). On iPhone the app stays in portrait;
   landscape is for the player opened full size and multi-live, and closing
   or shrinking the player in landscape brings the app back to portrait. The
   player (and multi-live) picks its landscape layout from the whole window,
@@ -92,10 +96,10 @@ iPhone apps.
   consecutive taps add up, so three taps read "+30 s" instead of three
   separate "+10 s". In landscape (and in the vertical layout), double-tapping
   the middle of the picture shows or hides the chat, on a VOD too. On a live,
-  double-tapping anywhere shows or hides the chat in landscape instead —
-  unless **Double-tap ±10 s on lives** is on (Settings → Player, off by
-  default): the sides then skip ±10 s like on a VOD (the middle still toggles
-  the chat), within what the live keeps, never past its edge. Once
+  the sides skip ±10 s the same way, within what the live keeps, never past
+  its edge (**Double-tap ±10 s on lives**, Settings → Player, on by default
+  🧪 in test builds; off by default in the current release). Turned off,
+  double-tapping anywhere on a live shows or hides the chat in landscape. Once
   you fall behind (pause, network drop) a red **Live** button with the delay
   brings you back to the edge. Double-tapping works with the controls shown
   too. With **Show latency** on (Settings → Player), tapping the delay brings
@@ -1442,7 +1446,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Immersive player** (*Lecteur immersif*) — on by default · Controls and info over the picture, fading out on their own. Turned off, you get Apple's player with its own controls, PiP and system full screen.
 - **PiP when leaving the player** (*PiP en quittant le lecteur*) — off by default · Minimizing a live or VOD while it plays (swipe down, back arrow) opens it in Picture in Picture instead of the mini player. Immersive player only. In LiveContainer's multitasking mode, Picture in Picture is off and the row says to use single-app mode.
 - **Swipe from the edge to close** (*Fermer en glissant depuis le bord*) — off by default · Swipe in from the left edge of the screen to close the player, like ✕.
-- **Double-tap ±10 s on lives** (*Double appui en direct : ±10 s*) — off by default · On a live, double-tap the left or right of the picture to go back or forward 10 s, like on a VOD. Turned off, double-tapping a live in landscape shows or hides the chat. With it on, double-tapping the middle third in landscape still shows or hides the chat: 🧪 Test builds only for now.
+- **Double-tap ±10 s on lives** (*Double appui en direct : ±10 s*) — on by default 🧪 (test builds only for now; off by default in the current release, a choice you made stays) · On a live, double-tap the left or right of the picture to go back or forward 10 s, like on a VOD and in the Android app. Turned off, double-tapping a live in landscape shows or hides the chat. With it on, double-tapping the middle third in landscape still shows or hides the chat: 🧪 Test builds only for now.
 - **Volume and brightness by swiping** (*Volume et luminosité en glissant*) — off by default · In landscape, in the immersive player: swipe up or down on the right third of the picture for the volume, on the left third for the brightness. In the middle, swiping down still minimizes the player. Not offered on a Mac: the iPhone app through PlayCover, or the Mac app from its next build.
 - **Background playback** (*Lecture en arrière-plan*) — default: Keep playing · What happens with the screen locked or in another app, without PiP: **Keep playing**, **Audio only** (less data) or **Pause** (*Continuer / Son seul / Pause*). Not in the backup file; saved in it: 🧪 Test builds only for now.
 - **Low latency mode** (*Mode faible latence*) — on by default · Stays as close to live as possible, like on Twitch. It may buffer a bit more on a slow connection. Applies to the next stream you open.

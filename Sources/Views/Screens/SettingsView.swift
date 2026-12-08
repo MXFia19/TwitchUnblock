@@ -228,7 +228,7 @@ struct SettingsView: View {
     // MARK: – Pages de réglages
     /// Les destinations du menu, et leurs sous-pages (Général → Langue).
     enum Page: Hashable {
-        case account, general, player, chat, drops, points, labs, other, changelog
+        case account, general, player, chat, drops, points, recap, labs, other, changelog
         /// Général → Langue : la liste des langues, comme dans les réglages d'iOS.
         case language
         /// Général → Taille du texte : celle d'iOS, ou un cran pour toute l'app.
@@ -246,6 +246,7 @@ struct SettingsView: View {
             case .chat:      return "sec_chat"
             case .drops:     return "drops"
             case .points:    return "points_tracker"
+            case .recap:     return "recap_title"
             case .labs:      return "debug_section"
             case .other:     return "sec_other"
             case .changelog: return "changelog"
@@ -261,6 +262,7 @@ struct SettingsView: View {
             case .chat:      return "sec_chat_sub"
             case .drops:     return "drops_sub"
             case .points:    return "points_tracker_sub"
+            case .recap:     return "recap_sub"
             case .labs:      return "sec_labs_sub"
             case .other:     return "sec_other_sub"
             case .changelog: return "changelog_sub"
@@ -276,6 +278,7 @@ struct SettingsView: View {
             case .chat:      return "bubble.left.and.bubble.right.fill"
             case .drops:     return "shippingbox.fill"
             case .points:    return "circle.circle.fill"
+            case .recap:     return "calendar"
             case .labs:      return "flask.fill"
             case .other:     return "info.circle.fill"
             case .changelog: return "sparkles"
@@ -293,6 +296,7 @@ struct SettingsView: View {
             case .chat:      return .tSuccess
             case .drops:     return .tLive
             case .points:    return .tPurple
+            case .recap:     return .tPurple
             case .labs:      return .tWarning
             case .other:     return .tMuted
             case .changelog: return .tVLC
@@ -373,6 +377,8 @@ struct SettingsView: View {
                         menuRow(.drops)
                         rowSeparator
                         menuRow(.points)
+                        rowSeparator
+                        menuRow(.recap)
                         rowSeparator
                     }
                     menuRow(.labs)
@@ -613,6 +619,9 @@ struct SettingsView: View {
             return AnyView(DropsPanel(onLogin: { startWebLogin() }))
         case .points:
             return AnyView(PointsTrackerPanel(onLogin: { startWebLogin() }))
+        case .recap:
+            // Rétrospective annuelle de Twitch (session web), comme le site.
+            return AnyView(AnnualRecapPanel(onLogin: { startWebLogin() }))
         case .labs:
             return AnyView(debugCard)
         case .other:

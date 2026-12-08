@@ -812,6 +812,20 @@ iPhone apps.
 * Needs the Twitch web session, like channel points. Game accounts must be
   linked: Twitch no longer grants rewards without it.
 
+### Twitch Recap 🧪
+
+* 📅 **Your year on Twitch** (Settings → Twitch Recap, test build) — like
+  twitch.tv/annual-recap: hours watched, days, chat messages, gifted subs, hype
+  trains, clips, your most watched channels **with their hours** (tap one to
+  open it), your categories and emotes, and the streamer side if you stream
+  (hours streamed, peak viewers, new followers and subs, new Affiliate or
+  Partner). Past years since 2023 are chips at the top.
+* 🔄 **Nothing to update each December** — the app finds the newest year on
+  its own (the current year as soon as Twitch has it for your account, else
+  the year before), and its request adapts to the fields Twitch has that year.
+* Needs the Twitch web session, like drops. Same screen on the website (with
+  the TwitchUnblock Connect extension 0.7.0) and in the Android app.
+
 ### Chat layout
 
 * 📐 **Resizable** — drag the small handle between video and chat (no line
@@ -1535,6 +1549,14 @@ Hidden while “No Twitch account” is on. Without the web session, the page as
 - **Earn drops while watching** (*Faire progresser les drops*) — on by default · Twitch only counts drops when your account loads the stream itself. During a live with drops, the app does that quietly, with small requests and without downloading the video twice.
 - **Claim automatically** (*Réclamer automatiquement*) — on by default · As soon as a drop is complete, the app claims it for you. It checks every 5 min during a live, and when you open this page.
 - **Notify me** (*Me prévenir*) — on by default · A notification when a drop is ready to claim, or when the app has claimed it for you. Turning it on asks for notification permission.
+
+### Settings → Twitch Recap 🧪
+
+Test build. Hidden while “No Twitch account” is on. Without the web session, the page asks you to connect it first with **Connect** (*Connecter*).
+
+- **Years** — chips · The newest year is shown first and found on its own each December; tap an older year (since 2023) to see it.
+- **Your most watched channels** (*Tes chaînes les plus regardées*) — list · Hours watched per channel; tap a channel to open its page.
+- **Your full recap on twitch.tv** (*Ta rétrospective complète sur twitch.tv*) — link · Opens twitch.tv/annual-recap.
 
 ### Settings → Channel points
 

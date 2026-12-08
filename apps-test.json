@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.98",
+          "buildVersion": "467",
+          "date": "2026-12-08T07:41:01Z",
+          "localizedDescription": "- The chat's ⋯ menu now shows who's in the chat, like Twitch's Community tab: the channel, its moderators, its VIPs and everyone else, with a search. Twitch only gives the full list to moderators; for everyone else, it lists the people who chatted.\n- Moderators get moderation tools on a person's card: delete a message, timeout (1 min to 24 h), ban and unban. The first time, they ask Twitch for one more permission.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-467/TwitchUnblock.ipa",
+          "size": 5285968,
+          "commit": "e3418994d370c4305e6c3c6d773c643b9ecb0777"
+        },
+        {
           "version": "1.7.97",
           "buildVersion": "466",
           "date": "2026-12-08T07:03:42Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-437/TwitchUnblock.ipa",
           "size": 4954387,
           "commit": "e70cef0a814ec0cf33464ca02c2a1dc5481566f4"
-        },
-        {
-          "version": "1.7.66",
-          "buildVersion": "436",
-          "date": "2026-11-29T12:28:41Z",
-          "localizedDescription": "- A VOD quality that Twitch's CDN refuses is now skipped automatically instead of stopping on \"Retry\".\n- Bug reports now include the ad breaks seen, so Twitch's ad slate can be told apart from a frozen player.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-436/TwitchUnblock.ipa",
-          "size": 4945185,
-          "commit": "91618b261e22056264fdb3b3892b805e1d6df163"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.97",
-      "versionDate": "2026-12-08T07:03:42Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-466/TwitchUnblock.ipa",
-      "size": 5231805
+      "version": "1.7.98",
+      "versionDate": "2026-12-08T07:41:01Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-467/TwitchUnblock.ipa",
+      "size": 5285968
     }
   ],
   "news": []

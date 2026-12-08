@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Rétrospective annuelle de Twitch (comme twitch.tv/annual-recap), lue avec
@@ -383,5 +384,79 @@ enum AnnualRecapService {
                                    newPartner: c["isNewPartner"] as? Bool == true, categories: categories(c["topCategoriesStreamed"]))
         }
         return AnnualRecap(viewer: viewer, creator: creator, error: text(d["error"], 64))
+    }
+}
+
+// MARK: – Annonce sur l'accueil
+
+/// « Ta rétrospective Twitch <année> est disponible » en haut de l'accueil,
+/// une fois par an : en décembre pour l'année en cours, en janvier encore
+/// pour celle d'avant, dès que Twitch l'a pour ce compte (avec des
+/// chiffres). Vérifié seulement ces deux mois, avec la session web, au plus
+/// toutes les 6 h ; plus rien pour l'année une fois la carte fermée, « Voir »
+/// touché ou la rétrospective de cette année ouverte dans les Réglages.
+/// Même règle sur le site et dans l'app Android.
+@MainActor
+final class RecapAnnouncer: ObservableObject {
+    static let shared = RecapAnnouncer()
+
+    private let seenKey = "recap_announce_seen"
+    private let readyKey = "recap_announce_ready"
+    private let checkedKey = "recap_announce_checked"
+    private let checkEvery: TimeInterval = 6 * 3600
+
+    /// Année à annoncer (nil : rien à annoncer).
+    @Published private(set) var year: Int?
+    private var running = false
+
+    private init() { year = pending() }
+
+    /// Année annoncée ce mois-ci : en décembre l'année en cours, en janvier
+    /// celle d'avant ; nil le reste de l'année (aucune requête alors).
+    private static func target(_ date: Date = Date()) -> Int? {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC") ?? .current
+        let y = utc.component(.year, from: date)
+        switch utc.component(.month, from: date) {
+        case 12: return y
+        case 1:  return y - 1
+        default: return nil
+        }
+    }
+
+    /// Année trouvée disponible et pas encore vue.
+    private func pending() -> Int? {
+        guard let t = Self.target() else { return nil }
+        let ud = UserDefaults.standard
+        let ready = ud.integer(forKey: readyKey)
+        return ready == t && ready > ud.integer(forKey: seenKey) ? ready : nil
+    }
+
+    func refresh(token: String?) async {
+        year = pending()
+        let ud = UserDefaults.standard
+        guard year == nil, !running, let token, !token.isEmpty,
+              let t = Self.target(), t >= AnnualRecapService.firstYear,
+              t > ud.integer(forKey: seenKey),
+              Date().timeIntervalSince1970 - ud.double(forKey: checkedKey) >= checkEvery else { return }
+        // Noté avant : un échec (session refusée, réseau) attend lui aussi 6 h.
+        ud.set(Date().timeIntervalSince1970, forKey: checkedKey)
+        running = true
+        defer { running = false }
+        guard let page = try? await AnnualRecapService.load(year: t, token: token),
+              page.year == t, let r = page.recap,
+              r.viewer?.hasContent == true || r.creator?.hasContent == true else { return }
+        ud.set(t, forKey: readyKey)
+        logger.debug("RECAP", "Rétrospective disponible, annoncée sur l'accueil", String(t))
+        year = pending()
+    }
+
+    /// Carte fermée, « Voir » touché, ou cette année ouverte dans les
+    /// Réglages : plus d'annonce pour elle.
+    func markSeen(_ y: Int) {
+        let ud = UserDefaults.standard
+        guard y > ud.integer(forKey: seenKey) else { return }
+        ud.set(y, forKey: seenKey)
+        year = pending()
     }
 }

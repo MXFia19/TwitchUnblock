@@ -823,6 +823,11 @@ iPhone apps.
 * 🔄 **Nothing to update each December** — the app finds the newest year on
   its own (the current year as soon as Twitch has it for your account, else
   the year before), and its request adapts to the fields Twitch has that year.
+* 📣 **Announced on Home** — when your new recap comes out (checked in
+  December, and in January for the year before), a card on Home says so:
+  **See my recap** opens it, ✕ hides it until next year. It doesn't show once
+  you've opened that year's recap, and you can turn it off in Settings →
+  Customize (Home · cards).
 * Needs the Twitch web session, like drops. Same screen on the website (with
   the TwitchUnblock Connect extension 0.7.0) and in the Android app.
 
@@ -1435,7 +1440,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 
 #### Home · cards
 
-- **Home · cards** (*Accueil · cartes*) — all shown by default · Developer announcements, Developer polls, Sign-in invitation, Web session reminder, Continue watching and Categories view (*Annonces du développeur, Sondages du développeur, Invitation à se connecter, Rappel de la session web, Continuer à regarder, Vue Catégories*). Each card only shows when it applies: an announcement or poll running, no account, no web session, a VOD you started. “No Twitch account” forces the two sign-in cards off. Synced with your Twitch account (Sync my settings).
+- **Home · cards** (*Accueil · cartes*) — all shown by default · Developer announcements, Developer polls, Sign-in invitation, Web session reminder, Twitch Recap is out 🧪, Continue watching and Categories view (*Annonces du développeur, Sondages du développeur, Invitation à se connecter, Rappel de la session web, Rétrospective Twitch disponible, Continuer à regarder, Vue Catégories*). Each card only shows when it applies: an announcement or poll running, no account, no web session, your new Twitch Recap out (December, January), a VOD you started. “No Twitch account” forces the two sign-in cards and the recap card off. Synced with your Twitch account (Sync my settings).
 
 #### Followed categories
 

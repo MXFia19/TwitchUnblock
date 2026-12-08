@@ -61,6 +61,7 @@ struct HomeView: View {
     @AppStorage("web_banner_hidden_until") private var webBannerHiddenUntil: Double = 0
     @ObservedObject private var announcements = AnnouncementService.shared
     @ObservedObject private var polls = PollService.shared
+    @ObservedObject private var recapAnnouncer = RecapAnnouncer.shared
 
     enum TopLang: Hashable { case local, all }
 
@@ -122,6 +123,12 @@ struct HomeView: View {
                       Date().timeIntervalSince(lastLoad) >= 170 else { continue }
                 await loadAll(isRefresh: true)
             }
+        }
+        // Rétrospective Twitch de l'année sortie : carte en haut de l'accueil
+        // (RecapAnnouncer : décembre et janvier, au plus toutes les 6 h).
+        .task(id: store.twitchWebToken) {
+            guard showsCard("recap") else { return }
+            await recapAnnouncer.refresh(token: store.twitchWebToken)
         }
         .sheet(isPresented: $showWebLogin) {
             TwitchWebLoginSheet(
@@ -323,6 +330,59 @@ struct HomeView: View {
             .stroke(Color.tPrimary.opacity(0.3), lineWidth: 1))
     }
 
+    // MARK: – Rétrospective Twitch sortie (RecapAnnouncer)
+    /// « Voir » ouvre Réglages → Rétrospective Twitch ; ✕ la retire pour l'année.
+    private func recapBanner(_ year: Int) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(LinearGradient(colors: [Color.tPrimary, Color.tPurple],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 38, height: 38)
+                Image(systemName: "calendar")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(.white)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(store.t("recap_ready_title").replacingOccurrences(of: "{y}", with: String(year)))
+                    .font(.tCardTitle).foregroundColor(.tText)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(store.t("recap_ready_msg"))
+                    .font(.tMeta).foregroundColor(.tMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    recapAnnouncer.markSeen(year)
+                    NotificationCenter.default.post(name: .openSettingsPage, object: "recap")
+                } label: {
+                    Text(store.t("recap_ready_btn"))
+                        .font(.tSystem(size: 14, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .background(Color.tPrimary)
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
+            }
+            Spacer(minLength: 0)
+            Button {
+                withAnimation { recapAnnouncer.markSeen(year) }
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.tMuted)
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .background(Color.tPrimary.opacity(0.10))
+        .background(Color.tCard)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .stroke(Color.tPrimary.opacity(0.45), lineWidth: 1))
+    }
+
     // MARK: – Lives
     @ViewBuilder private var liveSection: some View {
         // Onglet Accueil touché à nouveau : retour en haut du fil, quel que
@@ -354,6 +414,13 @@ struct HomeView: View {
                 if showsCard("web") && store.twitchToken != nil && store.twitchWebToken == nil
                     && Date().timeIntervalSince1970 > webBannerHiddenUntil {
                     webSessionBanner
+                        .padding(.horizontal, TSpace.lg)
+                        .padding(.top, TSpace.md)
+                }
+
+                // ── Rétrospective Twitch de l'année sortie ──────────
+                if showsCard("recap"), store.twitchWebToken != nil, let y = recapAnnouncer.year {
+                    recapBanner(y)
                         .padding(.horizontal, TSpace.lg)
                         .padding(.top, TSpace.md)
                 }
@@ -534,7 +601,7 @@ struct HomeView: View {
     // MARK: – Personnalisation (Réglages → Personnaliser)
     /// Cartes de connexion : jamais sans compte Twitch (Personnaliser l'app).
     private func showsCard(_ key: String) -> Bool {
-        store.customization.shows(home: key) && !(store.accountHidden && ["login", "web"].contains(key))
+        store.customization.shows(home: key) && !(store.accountHidden && ["login", "web", "recap"].contains(key))
     }
 
     /// Onglets des lives : 0 = suivies en live, 1 = top, 2 = hors ligne.

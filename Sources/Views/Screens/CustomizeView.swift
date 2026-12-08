@@ -85,10 +85,10 @@ struct CustomizeView: View {
                 }
 
                 Section {
-                    // Cartes de connexion : déjà masquées sans compte Twitch.
+                    // Cartes de connexion et rétrospective : déjà masquées sans compte Twitch.
                     ForEach(UICustomization.homeCards, id: \.self) { key in
                         visibilityRow(key, in: \.hiddenHome,
-                                      forcedOff: store.accountHidden && ["login", "web"].contains(key))
+                                      forcedOff: store.accountHidden && ["login", "web", "recap"].contains(key))
                     }
                 } header: {
                     Text(store.t("cust_home_cards"))
@@ -293,6 +293,7 @@ struct CustomizeView: View {
         case "poll":         return (store.t("cust_dev_poll"), "checklist")
         case "login":        return (store.t("cust_login_card"), "person.crop.circle.badge.plus")
         case "web":          return (store.t("cust_web_banner"), "globe")
+        case "recap":        return (store.t("cust_recap_card"), "calendar")
         case "continue":     return (store.t("continue_watching"), "play.circle.fill")
         case "categories":   return (store.t("cust_categories"), "square.grid.2x2.fill")
         // Page d'une chaîne

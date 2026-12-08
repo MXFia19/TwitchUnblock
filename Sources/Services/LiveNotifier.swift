@@ -301,4 +301,7 @@ extension Notification.Name {
     /// Formulaire de signalement, sur le type en `object` (« bug », « idea ») :
     /// boutons d'une annonce (AnnouncementBanner).
     static let openFeedbackForm = Notification.Name("OpenFeedbackForm")
+    /// Réglages ouverts sur une page, nommée en `object` (« recap ») : carte
+    /// « Ta rétrospective Twitch est disponible » de l'accueil.
+    static let openSettingsPage = Notification.Name("OpenSettingsPage")
 }

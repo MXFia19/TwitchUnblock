@@ -37,8 +37,9 @@ struct UICustomization: Codable, Equatable {
     /// Onglets des lives de l'accueil (Suivies, Top, Hors ligne).
     static let defaultHome = ["followed", "top", "offline"]
     /// Cartes du haut de l'accueil (« continue » : Continuer à regarder) et
-    /// onglet Catégories : masquables.
-    static let homeCards = ["announcement", "poll", "login", "web", "continue", "categories"]
+    /// onglet Catégories : masquables. « recap » : rétrospective Twitch sortie
+    /// (RecapAnnouncer, décembre et janvier).
+    static let homeCards = ["announcement", "poll", "login", "web", "recap", "continue", "categories"]
     /// Boutons de la barre du bas du lecteur, dans l'ordre par défaut.
     /// AirPlay (« airplay », en haut) se masque seulement.
     static let defaultPlayer = ["mute", "pip", "refresh", "chat", "rotate", "sleep", "multi", "rewind"]

@@ -846,6 +846,15 @@ struct MainTabView: View {
                 showFeedback = true
             }
         }
+        // Carte « Ta rétrospective Twitch est disponible » de l'accueil : les
+        // Réglages, ouverts directement sur sa page (SettingsReopen).
+        .onReceive(NotificationCenter.default.publisher(for: .openSettingsPage)) { note in
+            guard note.object as? String == "recap", !showSettings else { return }
+            afterClosingPresentations {
+                SettingsReopen.page = .recap
+                showSettings = true
+            }
+        }
         .sheet(isPresented: $showMyFeedback) {
             NavigationStack { MyFeedbackList() }
                 .inAppNoticeHost()

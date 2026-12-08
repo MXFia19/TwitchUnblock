@@ -50,6 +50,8 @@ struct AnnualRecapPanel: View {
             guard store.twitchWebToken == token else { return }
             page = p
             errorKey = nil
+            // Année vue ici : la carte de l'accueil ne l'annonce plus.
+            if let y = p.year { RecapAnnouncer.shared.markSeen(y) }
         } catch AnnualRecapError.session {
             errorKey = "recap_session"
         } catch {

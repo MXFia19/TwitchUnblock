@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.102",
+          "buildVersion": "471",
+          "date": "2026-12-08T17:55:58Z",
+          "localizedDescription": "- Twitch Recap (Settings → Twitch Recap): your year on Twitch — hours watched, your most watched channels with their hours, categories, emotes, chat messages, gifted subs — and your streamer recap if you stream. Past years too, and the new one shows up on its own each December. Needs the web session.\n- My reports: new “In test build” status: the fix or feature is already in the test build, not yet in the regular app. “In progress” still means I’m working on it.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-471/TwitchUnblock.ipa",
+          "size": 5367924,
+          "commit": "2147209919f4fb5373748d97c9f57e106d42afe8"
+        },
+        {
           "version": "1.7.100",
           "buildVersion": "469",
           "date": "2026-12-08T16:18:39Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-461/TwitchUnblock.ipa",
           "size": 5141300,
           "commit": "0a33e46c2b76ae19fabd38745748c0b18e7c03e6"
-        },
-        {
-          "version": "1.7.89",
-          "buildVersion": "460",
-          "date": "2026-12-05T14:14:24Z",
-          "localizedDescription": "- Chat of an offline channel: when the channel goes live, a banner tells you, with a Watch button that starts the live.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-460/TwitchUnblock.ipa",
-          "size": 5137700,
-          "commit": "25802bee43842ccc7702b9a78822b6068e1eae96"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.100",
-      "versionDate": "2026-12-08T16:18:39Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-469/TwitchUnblock.ipa",
-      "size": 5285837
+      "version": "1.7.102",
+      "versionDate": "2026-12-08T17:55:58Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-471/TwitchUnblock.ipa",
+      "size": 5367924
     }
   ],
   "news": []

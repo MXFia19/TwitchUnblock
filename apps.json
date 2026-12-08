@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.103",
+          "buildVersion": "472",
+          "date": "2026-12-08T18:18:36Z",
+          "localizedDescription": "- Twitch Recap: tapping a channel now closes Settings and opens its page right away (it used to open only after you closed Settings).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-472/TwitchUnblock.ipa",
+          "size": 5372112,
+          "commit": "486ca220913f6dc5b465f246265d962f2545f983"
+        },
+        {
           "version": "1.7.102",
           "buildVersion": "471",
           "date": "2026-12-08T17:55:58Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-462/TwitchUnblock.ipa",
           "size": 5143704,
           "commit": "86c973ea36a3710acf3fbeed0217f71bf54f00de"
-        },
-        {
-          "version": "1.7.90",
-          "buildVersion": "461",
-          "date": "2026-12-05T15:15:26Z",
-          "localizedDescription": "- Discord and Ko-fi header buttons now ask before opening, so a stray tap opens nothing.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-461/TwitchUnblock.ipa",
-          "size": 5141300,
-          "commit": "0a33e46c2b76ae19fabd38745748c0b18e7c03e6"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.102",
-      "versionDate": "2026-12-08T17:55:58Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-471/TwitchUnblock.ipa",
-      "size": 5367924
+      "version": "1.7.103",
+      "versionDate": "2026-12-08T18:18:36Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-472/TwitchUnblock.ipa",
+      "size": 5372112
     }
   ],
   "news": []

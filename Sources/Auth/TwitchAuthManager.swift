@@ -18,12 +18,19 @@ final class TwitchAuthManager: NSObject, ASWebAuthenticationPresentationContextP
     /// toujours connecté à l'ancien compte.
     static let privateSessionKey = "auth_private_session"
 
+    /// Posé quand une connexion a accordé les outils de modération du chat
+    /// (kModScopes) : les connexions suivantes les redemandent, sinon se
+    /// reconnecter les perdait. Retiré à la déconnexion (AppStore.logout).
+    static let modToolsKey = "auth_mod_tools"
+
     /// Ouvre le flow OAuth Twitch et retourne le token si succès.
     /// - Parameter forceVerify: false = silencieux si déjà connecté dans Safari (< 1s)
     ///                          true  = re-login visible garanti (token fraîchement émis)
     /// - Parameter chooseAccount: session privée, identifiants demandés
     ///                            (changement de compte).
-    func login(forceVerify: Bool = false, chooseAccount: Bool = false) async -> String? {
+    /// - Parameter mod: droits de modération en plus (« Activer les outils
+    ///                  de modération » du chat), jamais à la connexion ordinaire.
+    func login(forceVerify: Bool = false, chooseAccount: Bool = false, mod: Bool = false) async -> String? {
         // Une connexion à la fois : une seconde remplaçait la session de la
         // première, dont l'attente ne finissait jamais.
         guard !loggingIn else { return nil }
@@ -32,6 +39,7 @@ final class TwitchAuthManager: NSObject, ASWebAuthenticationPresentationContextP
         let isPrivate = chooseAccount || UserDefaults.standard.bool(forKey: Self.privateSessionKey)
         if chooseAccount { UserDefaults.standard.set(true, forKey: Self.privateSessionKey) }
         let forceVerify = forceVerify || isPrivate
+        let withMod = mod || UserDefaults.standard.bool(forKey: Self.modToolsKey)
         let expectedState = UUID().uuidString
         var comps = URLComponents(string: "https://id.twitch.tv/oauth2/authorize")!
         comps.queryItems = [
@@ -40,7 +48,8 @@ final class TwitchAuthManager: NSObject, ASWebAuthenticationPresentationContextP
             .init(name: "response_type", value: "token"),
             // user:manage:chat_color : Twitch a retiré les commandes /color de l'IRC
             // en 2023, la couleur passe désormais par l'API Helix.
-            .init(name: "scope",         value: "user:read:follows chat:read chat:edit user:manage:chat_color"),
+            .init(name: "scope",         value: "user:read:follows chat:read chat:edit user:manage:chat_color"
+                                                + (withMod ? " " + kModScopes : "")),
             .init(name: "force_verify",  value: forceVerify ? "true" : "false"),
             // Valeur aléatoire vérifiée au retour : seul le retour de CETTE
             // demande de connexion est accepté.
@@ -80,7 +89,9 @@ final class TwitchAuthManager: NSObject, ASWebAuthenticationPresentationContextP
                    // Absent : ancienne page auth.html encore en cache, qui ne
                    // le transmettait pas. Présent, il doit correspondre.
                    value("state") == nil || value("state") == expectedState {
-                    logger.debug("AUTH", "Token reçu", nil)
+                    logger.debug("AUTH", "Token reçu", withMod ? "outils de modération compris" : nil)
+                    // Twitch ne donne le jeton qu'avec tous les droits demandés.
+                    if withMod { UserDefaults.standard.set(true, forKey: Self.modToolsKey) }
                     continuation.resume(returning: token)
                     return
                 }

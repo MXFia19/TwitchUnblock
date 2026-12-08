@@ -40,6 +40,7 @@ An open-source app for iPhone, iPad and Apple TV.
 #### 💬 Chat
 - **The real Twitch chat:** read, send and reply, with Twitch, BTTV, FFZ and 7TV emotes, badges and recent messages.
 - **Polls, predictions, hype trains, raids and pinned messages.** On VODs, the chat replays in sync.
+- **Who's in the chat, and tools for moderators:** delete a message, timeout, ban. 🧪
 - **Your layout:** resize it, pick one of three landscape layouts or drag it over the video, and set sizes and filters.
 
 #### 🎁 With your Twitch account

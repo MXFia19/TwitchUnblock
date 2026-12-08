@@ -16,6 +16,10 @@ final class AppStore: ObservableObject {
             Keychain.storeToken(twitchToken, for: "twitch_token")
         }
     }
+    /// Outils de modération du chat accordés par le compte connecté
+    /// (TwitchAuthManager.modToolsKey) : liste complète des présents et
+    /// boutons de modération de la fiche, pour les modérateurs du chat.
+    @Published var modToolsGranted = UserDefaults.standard.bool(forKey: TwitchAuthManager.modToolsKey)
     /// Gardé entre deux lancements : l'envoi de la sauvegarde au passage en
     /// arrière-plan doit savoir pour qui écrire, même avant que l'accueil
     /// n'ait rechargé le profil.
@@ -1443,6 +1447,27 @@ final class AppStore: ObservableObject {
         // La prochaine connexion demandera le compte au lieu de reprendre
         // celui dont Safari se souvient (TwitchAuthManager).
         UserDefaults.standard.set(true, forKey: TwitchAuthManager.privateSessionKey)
+        // Le compte suivant (appareil partagé) active lui-même les outils de
+        // modération, s'il modère un chat.
+        UserDefaults.standard.removeObject(forKey: TwitchAuthManager.modToolsKey)
+        modToolsGranted = false
+    }
+
+    /// « Activer les outils de modération » (liste des présents, fiche d'une
+    /// personne) : reconnexion avec leurs droits, puis le compte relu — un
+    /// nouveau jeton fait oublier l'identité gardée (adoptToken), et Helix
+    /// a besoin de l'id du modérateur.
+    @MainActor func enableModTools() async -> Bool {
+        guard let token = await TwitchAuthManager.shared.login(mod: true) else { return false }
+        adoptToken(token)
+        modToolsGranted = true
+        if let user = await getTwitchUser(token: token) {
+            twitchUserId = user.id
+            twitchLogin  = user.login
+            if !user.profileImageURL.isEmpty { twitchAvatar = user.profileImageURL }
+        }
+        logger.success("AUTH", "Outils de modération activés", twitchLogin)
+        return true
     }
 
     // MARK: – History management

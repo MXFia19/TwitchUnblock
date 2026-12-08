@@ -770,7 +770,21 @@ iPhone apps.
   * **Chatters** lists who's in the chat right now, with a name filter.
     Twitch shut down its presence API, so only people the chat announces
     show up, and only on modestly sized channels: on big streams the list
-    can stay empty.
+    can stay empty. 🧪 Test builds only for now: it becomes **In chat**
+    (*Dans le chat*), like Twitch's Community tab — the channel, its
+    moderators, its VIPs, then everyone else, alphabetically, with a
+    username search; tapping someone opens their card. Twitch only gives the
+    full list to moderators (after **Enable moderation tools**); for
+    everyone else it lists the people who chatted since the chat opened,
+    history included, sorted by their badges.
+  * 🛡️ **Moderation tools** (🧪 Test builds only for now) — when you
+    moderate the channel, a person's card (tap their name, or pick them in
+    **In chat**) gets **Delete message**, timeouts (1 min, 10 min, 1 h,
+    24 h), **Ban** (asks first) and **Unban**. The first time, **Enable
+    moderation tools** (*Activer les outils de modération*) asks Twitch for
+    one more permission (see who's in the chat, ban, delete messages); later
+    sign-ins ask for it again until you sign out. The app knows you moderate
+    from your badge in that chat.
   * **Username color** gives your name one of Twitch's 15 colors, on your
     Twitch account too (signed in only).
 * 🔢 **Character counter** — past 400 characters, a counter (“420/500”)
@@ -1557,6 +1571,7 @@ Choices the app remembers that you make outside Settings:
 - **Hide in chat** (*Masquer dans le chat*) — On a message's card, this adds the person to the hidden users (Settings → Chat). Synced with your Twitch account (Sync my settings).
 - **Add to favorites** / **Hide this emote** (*Ajouter aux favoris* / *Masquer cette emote*) — Long-press an emote to add it to your favorites (up to 100) or hide it (up to 200). Synced with your Twitch account (Sync my settings).
 - **Username color** (*Couleur du pseudo*) — In the chat's ⋯ menu: 15 Twitch colors. It changes your name's color on your Twitch account. Signed in only.
+- **Enable moderation tools** (*Activer les outils de modération*) — off by default · In the chat's **In chat** list or on a person's card, when you moderate the channel. It asks Twitch for the moderation permission; later sign-ins ask for it again until you sign out. 🧪 Test builds only for now.
 - **Pin to the top of Following** (*Épingler en tête des suivis*) — Long-press a stream or a channel to keep its live at the top of Following. Synced with your Twitch account (Sync my settings).
 - **Hide this channel** / **Hide this category** / **Hide the “…” tag** (*Masquer cette chaîne* / *Masquer cette catégorie* / *Masquer le tag « … »*) — Long-press a stream or a category. These fill Settings → General → Hidden channels and categories. Synced with your Twitch account (Sync my settings).
 - **Home** — The grid/list button switches **Streams as a list**. The last live tab (Following, Top streams, Offline) is remembered, but the Top language chip (your language or World) isn't. Closing the web session reminder with ✕ hides it for 7 days. Announcements and developer polls closed with ✕ stay closed.

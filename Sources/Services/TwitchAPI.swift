@@ -1532,13 +1532,154 @@ func setChatColor(token: String, userId: String, color: String) async -> String?
     }
 }
 
-// MARK: – Chatteurs
-//  Il n'existe plus d'API publique pour lister les personnes présentes :
+// MARK: – Chatteurs et modération
+//  Twitch ne donne la liste des personnes présentes qu'à la chaîne et à ses
+//  modérateurs :
 //    • tmi.twitch.tv/group/user/<canal>/chatters a été fermé en 2023 ;
 //    • la requête GQL `channel { chatters }` répond « failed integrity check »,
-//      elle exige un jeton signé obtenu par un défi JavaScript ;
-//    • Helix /chat/chatters impose d'être modérateur du canal.
-//  La liste est donc constituée depuis l'IRC (voir ChatService.presentUsers).
+//      elle exige un jeton signé obtenu par un défi JavaScript (exclu) ;
+//    • Helix /chat/chatters demande d'être modérateur du canal (droit
+//      moderator:read:chatters, demandé seulement depuis le chat).
+//  Pour les autres, la liste part des personnes qui ont écrit (voir
+//  ChatService.chatters). L'IRC (`membership`) n'annonce plus que nous-mêmes.
+
+/// Droits des outils de modération du chat : jamais demandés à la connexion
+/// ordinaire, seulement par « Activer les outils de modération ».
+let kModScopes = "moderator:read:chatters moderator:manage:banned_users moderator:manage:chat_messages"
+
+/// Réponse d'un appel Helix de modération : statut HTTP (0 : Twitch
+/// injoignable) et message d'erreur de Twitch.
+struct HelixResult {
+    let status: Int
+    let message: String
+    var ok: Bool { (200..<300).contains(status) }
+
+    /// Clé du texte à montrer pour un refus (« {m} » : le message de Twitch).
+    var errorKey: String {
+        switch status {
+        case 401: return "mod_err_scope"
+        case 403: return "mod_err_forbidden"
+        case 429: return "mod_err_rate"
+        default:  return "mod_err_generic"
+        }
+    }
+
+    /// Détail mis à la place de « {m} ».
+    var detail: String { !message.isEmpty ? message : status > 0 ? "HTTP \(status)" : "—" }
+}
+
+private func helixModeration(_ method: String, _ path: String, token: String,
+                             body: [String: Any]? = nil) async -> (HelixResult, [String: Any]?) {
+    guard let url = URL(string: "https://api.twitch.tv/helix/" + path) else {
+        return (HelixResult(status: 0, message: ""), nil)
+    }
+    var req = URLRequest(url: url)
+    req.httpMethod = method
+    req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
+    if let body {
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+    }
+    let endpoint = path.components(separatedBy: "?").first ?? path
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else {
+        logger.warn("CHAT", "Modération : Twitch injoignable", endpoint)
+        return (HelixResult(status: 0, message: ""), nil)
+    }
+    let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+    let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    let message = json?["message"] as? String ?? ""
+    if !(200..<300).contains(code) {
+        logger.warn("CHAT", "Modération refusée par Twitch", "\(endpoint) HTTP \(code) \(message)")
+    }
+    return (HelixResult(status: code, message: message), json)
+}
+
+/// Personne de la liste des présents de Twitch (Helix).
+struct HelixChatter: Hashable {
+    let id: String
+    let login: String
+    let name: String
+}
+
+/// Personnes présentes dans le chat (Helix : la chaîne et ses modérateurs
+/// seulement), par pages de 1000, au plus `limit`. `error` : refus de
+/// Twitch avant la première page.
+func getChatters(broadcasterId: String, moderatorId: String, token: String,
+                 limit: Int = 5000) async -> (users: [HelixChatter], total: Int, error: HelixResult?) {
+    var users: [HelixChatter] = []
+    var total = 0
+    var after = ""
+    repeat {
+        var path = "chat/chatters?broadcaster_id=\(broadcasterId)&moderator_id=\(moderatorId)&first=1000"
+        if !after.isEmpty {
+            path += "&after=" + (after.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? after)
+        }
+        let (r, json) = await helixModeration("GET", path, token: token)
+        guard r.ok else { return (users, max(total, users.count), users.isEmpty ? r : nil) }
+        total = json?["total"] as? Int ?? total
+        for u in json?["data"] as? [[String: Any]] ?? [] {
+            guard let login = u["user_login"] as? String, !login.isEmpty else { continue }
+            let name = u["user_name"] as? String ?? ""
+            users.append(HelixChatter(id: u["user_id"] as? String ?? "", login: login,
+                                      name: name.isEmpty ? login : name))
+        }
+        after = (json?["pagination"] as? [String: Any])?["cursor"] as? String ?? ""
+    } while !after.isEmpty && users.count < limit
+    return (users, max(total, users.count), nil)
+}
+
+/// Exclut un moment (`seconds`, 1 s à 14 jours) ou bannit (nil) quelqu'un
+/// du chat de la chaîne.
+func banChatUser(broadcasterId: String, moderatorId: String, userId: String,
+                 seconds: Int?, token: String) async -> HelixResult {
+    var data: [String: Any] = ["user_id": userId]
+    if let seconds { data["duration"] = seconds }
+    let (r, _) = await helixModeration("POST", "moderation/bans?broadcaster_id=\(broadcasterId)&moderator_id=\(moderatorId)",
+                                       token: token, body: ["data": data])
+    if r.ok {
+        logger.success("CHAT", seconds == nil ? "Personne bannie du chat" : "Personne exclue du chat",
+                       seconds.map { "\($0) s" })
+    }
+    return r
+}
+
+/// Lève un bannissement ou une exclusion.
+func unbanChatUser(broadcasterId: String, moderatorId: String, userId: String,
+                   token: String) async -> HelixResult {
+    let (r, _) = await helixModeration("DELETE", "moderation/bans?broadcaster_id=\(broadcasterId)&moderator_id=\(moderatorId)&user_id=\(userId)",
+                                       token: token)
+    if r.ok { logger.success("CHAT", "Bannissement levé", nil) }
+    return r
+}
+
+/// Retire un message du chat (moins de 6 h, pas d'un modérateur).
+func deleteChatMessage(broadcasterId: String, moderatorId: String, messageId: String,
+                       token: String) async -> HelixResult {
+    let (r, _) = await helixModeration("DELETE", "moderation/chat?broadcaster_id=\(broadcasterId)&moderator_id=\(moderatorId)&message_id=\(messageId)",
+                                       token: token)
+    if r.ok { logger.success("CHAT", "Message retiré du chat", nil) }
+    return r
+}
+
+/// VIPs d'une chaîne (GQL public, au plus 100). Les modérateurs, eux, ne
+/// sont pas publics : reconnus à leur badge.
+func getChannelVips(login: String) async -> Set<String> {
+    let q = "query($l: String!) { user(login: $l) { vips(first: 100) { edges { node { login } } } } }"
+    guard let d = await gqlRequest(q, ["l": login]),
+          let user = d["user"] as? [String: Any],
+          let vips = user["vips"] as? [String: Any],
+          let edges = vips["edges"] as? [[String: Any]] else { return [] }
+    return Set(edges.compactMap { ($0["node"] as? [String: Any])?["login"] as? String })
+}
+
+/// Identifiant Twitch d'un pseudo (GQL public), ou nil.
+func getTwitchUserId(login: String) async -> String? {
+    let q = "query($l: String!) { user(login: $l) { id } }"
+    guard let d = await gqlRequest(q, ["l": login]),
+          let user = d["user"] as? [String: Any] else { return nil }
+    return user["id"] as? String
+}
 
 // MARK: – Helix
 func getTwitchUser(token: String) async -> TwitchUser? {

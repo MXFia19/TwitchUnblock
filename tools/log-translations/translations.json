@@ -837,5 +837,14 @@
  "taille du système": ["system size", "tamaño del sistema", "системный размер"],
  "Session audio : mélange refusé": ["Audio session: mixing refused", "Sesión de audio: mezcla rechazada", "Аудиосессия: микширование отклонено"],
  "Son coupé : les autres apps gardent leur son": ["Sound off: other apps keep their sound", "Sonido desactivado: las demás apps conservan su sonido", "Звук выключен: другие приложения сохраняют свой звук"],
- "Son remis : la session audio repasse à l'app": ["Sound back on: the audio session goes back to the app", "Sonido activado: la sesión de audio vuelve a la app", "Звук включён: аудиосессия возвращается приложению"]
+ "Son remis : la session audio repasse à l'app": ["Sound back on: the audio session goes back to the app", "Sonido activado: la sesión de audio vuelve a la app", "Звук включён: аудиосессия возвращается приложению"],
+ "Modération : Twitch injoignable": ["Moderation: Twitch unreachable", "Moderación: Twitch inaccesible", "Модерация: Twitch недоступен"],
+ "Modération refusée par Twitch": ["Moderation refused by Twitch", "Moderación rechazada por Twitch", "Twitch отклонил действие модерации"],
+ "Personne bannie du chat": ["User banned from the chat", "Usuario baneado del chat", "Пользователь забанен в чате"],
+ "Personne exclue du chat": ["User timed out from the chat", "Usuario expulsado del chat por un tiempo", "Пользователь получил тайм-аут в чате"],
+ "Bannissement levé": ["Ban lifted", "Baneo levantado", "Бан снят"],
+ "Message retiré du chat": ["Message deleted from the chat", "Mensaje borrado del chat", "Сообщение удалено из чата"],
+ "Outils de modération activés": ["Moderation tools enabled", "Herramientas de moderación activadas", "Инструменты модерации включены"],
+ "outils de modération compris": ["moderation tools included", "herramientas de moderación incluidas", "включая инструменты модерации"],
+ "Double appui en direct : ±10 s": ["Live double tap: ±10 s", "Doble toque en directo: ±10 s", "Двойное касание в эфире: ±10 с"]
 }

@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.102",
+          "buildVersion": "471",
+          "date": "2026-12-08T17:55:58Z",
+          "localizedDescription": "- Twitch Recap (Settings → Twitch Recap): your year on Twitch — hours watched, your most watched channels with their hours, categories, emotes, chat messages, gifted subs — and your streamer recap if you stream. Past years too, and the new one shows up on its own each December. Needs the web session.\n- My reports: new “In test build” status: the fix or feature is already in the test build, not yet in the regular app. “In progress” still means I’m working on it.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-471/TwitchUnblock.ipa",
+          "size": 5367924,
+          "commit": "2147209919f4fb5373748d97c9f57e106d42afe8"
+        },
+        {
           "version": "1.7.100",
           "buildVersion": "469",
           "date": "2026-12-08T16:18:39Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-440/TwitchUnblock.ipa",
           "size": 4979815,
           "commit": "9631fcd0aebc816764429881fc1df9140cbb53da"
-        },
-        {
-          "version": "1.7.69",
-          "buildVersion": "439",
-          "date": "2026-11-29T19:27:58Z",
-          "localizedDescription": "- Continue watching: Remove from the list now also forgets the position on your account, so your other devices and the website no longer bring the old position back.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-439/TwitchUnblock.ipa",
-          "size": 4976501,
-          "commit": "d51dffa64ce0000139e1b50f85a215a8e2045792"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.100",
-      "versionDate": "2026-12-08T16:18:39Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-469/TwitchUnblock.ipa",
-      "size": 5285837
+      "version": "1.7.102",
+      "versionDate": "2026-12-08T17:55:58Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-471/TwitchUnblock.ipa",
+      "size": 5367924
     }
   ],
   "news": []

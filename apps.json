@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.99",
+          "buildVersion": "468",
+          "date": "2026-12-08T10:27:33Z",
+          "localizedDescription": "- Fewer ads when a live opens from the Twitch source: since 8 December, Twitch adds an extra 15-second ad to lives opened like an embedded player, so the app now asks like Twitch's pop-out player (same quality).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-468/TwitchUnblock.ipa",
+          "size": 5285958,
+          "commit": "a323aa798517b53ddcf5f86a901da44f2e312589"
+        },
+        {
           "version": "1.7.98",
           "buildVersion": "467",
           "date": "2026-12-08T07:41:01Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-459/TwitchUnblock.ipa",
           "size": 5131713,
           "commit": "5fdd3e49fc6aac16629eb0805733c05641dc99c9"
-        },
-        {
-          "version": "1.7.87",
-          "buildVersion": "458",
-          "date": "2026-12-05T12:48:17Z",
-          "localizedDescription": "- Settings → About: a \"Support me on Ko-fi\" link under the Discord one.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-458/TwitchUnblock.ipa",
-          "size": 5126843,
-          "commit": "86e55f300877c4a4d13a034bf954334da7ceb1ed"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.98",
-      "versionDate": "2026-12-08T07:41:01Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-467/TwitchUnblock.ipa",
-      "size": 5285968
+      "version": "1.7.99",
+      "versionDate": "2026-12-08T10:27:33Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-468/TwitchUnblock.ipa",
+      "size": 5285958
     }
   ],
   "news": []

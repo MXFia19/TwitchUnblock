@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.71",
+          "buildVersion": "71",
+          "date": "2026-12-08T10:25:38Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-71/TwitchUnblockTV.ipa",
+          "size": 3087063,
+          "commit": "a323aa798517b53ddcf5f86a901da44f2e312589"
+        },
+        {
           "version": "0.1.70",
           "buildVersion": "70",
           "date": "2026-12-02T18:31:39Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-48/TwitchUnblockTV.ipa",
           "size": 2896511,
           "commit": "e6a3401daa28c8276c9d8afcf78019e4974480ee"
-        },
-        {
-          "version": "0.1.47",
-          "buildVersion": "47",
-          "date": "2026-11-10T20:42:48Z",
-          "localizedDescription": "- Ad breaks counted for the website's /stats now include the live source and whether it was a Twitch pre-roll or the channel's own break",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-47/TwitchUnblockTV.ipa",
-          "size": 2894632,
-          "commit": "788f75b5812b372489de7dcf06c8d2b9e7ab6b96"
         }
       ],
-      "version": "0.1.70",
-      "versionDate": "2026-12-02T18:31:39Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-70/TwitchUnblockTV.ipa",
-      "size": 3074155
+      "version": "0.1.71",
+      "versionDate": "2026-12-08T10:25:38Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-71/TwitchUnblockTV.ipa",
+      "size": 3087063
     }
   ]
 }

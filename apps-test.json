@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.97",
+          "buildVersion": "466",
+          "date": "2026-12-08T07:03:42Z",
+          "localizedDescription": "- Double-tapping the left or right of a live now goes back or forward 10 s by default, like on a VOD (in landscape, the middle still shows or hides the chat).\n- Muted, the app no longer pauses other apps: a movie can play with sound while a muted live stays in picture in picture.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-466/TwitchUnblock.ipa",
+          "size": 5231805,
+          "commit": "b5fc948c1a6d716cf43bd01a620902e6c474f091"
+        },
+        {
           "version": "1.7.95",
           "buildVersion": "465",
           "date": "2026-12-07T11:23:00Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-436/TwitchUnblock.ipa",
           "size": 4945185,
           "commit": "91618b261e22056264fdb3b3892b805e1d6df163"
-        },
-        {
-          "version": "1.7.65",
-          "buildVersion": "435",
-          "date": "2026-11-29T03:05:52Z",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-435/TwitchUnblock.ipa",
-          "size": 4940763,
-          "commit": "1e45da51a00a449b2807ac480494a2c1d897c3b9"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.95",
-      "versionDate": "2026-12-07T11:23:00Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-465/TwitchUnblock.ipa",
-      "size": 5228267
+      "version": "1.7.97",
+      "versionDate": "2026-12-08T07:03:42Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-466/TwitchUnblock.ipa",
+      "size": 5231805
     }
   ],
   "news": []

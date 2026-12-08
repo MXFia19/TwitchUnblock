@@ -7,7 +7,7 @@ import SwiftUI
 //  AdminFeedbackService.
 // ═══════════════════════════════════════════════════════════════════════════
 
-private let feedbackStatuses = ["new", "seen", "accepted", "progress", "done", "refused"]
+private let feedbackStatuses = ["new", "seen", "accepted", "progress", "test", "done", "refused"]
 
 // MARK: – Liste
 struct AdminFeedbackList: View {

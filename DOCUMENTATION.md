@@ -1215,7 +1215,7 @@ iPhone apps.
   Twitch account (a switch, on by default); otherwise you can add a nickname —
   so the developer knows it's you from one report to the next (both remembered
   on the device). **My reports** shows where each one stands
-  (received, seen, accepted, in progress — 🧪 “in test build” in the test build: the fix or feature is already in it —, done, declined) and the developer's reply,
+  (received, seen, accepted, in progress, done, declined — 🧪 plus *in test build* in the test build: the fix or feature is already in it, not yet in the regular app) and the developer's reply,
   and lets you answer back; a badge flags new replies, and open conversations
   refresh on their own. A reply (or a new status) also shows up as a banner
   inside the app — notifications allowed or not; replies are checked every

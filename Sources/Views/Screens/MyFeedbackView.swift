@@ -177,6 +177,7 @@ struct FeedbackStatusPill: View {
             case "seen":     return .tPrimary
             case "accepted": return .tOutplayer
             case "progress": return .tWarning
+            case "test":     return Color(hex: "2dd4bf")
             case "done":     return .tSuccess
             case "refused":  return .tDanger
             default:         return .tMuted

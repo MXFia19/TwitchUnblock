@@ -175,7 +175,7 @@ final class FeedbackStore: ObservableObject {
         guard !accountRouteMissing.contains(base) else { return }
         if !force, let last = accountCheckedAt[userId], Date().timeIntervalSince(last) < 600 { return }
         accountCheckedAt[userId] = Date()
-        let (answer, status) = await send("/api/feedback/mine", [:], base: base, bearer: token)
+        let (answer, status) = await send("/api/feedback/mine?testStatus=1", [:], base: base, bearer: token)
         if status == 404 { accountRouteMissing.insert(base); return }
         // Déconnexion ou autre compte pendant la requête (AppStore garde le
         // compte sous « twitch_user_id ») : rien n'est ajouté.
@@ -238,7 +238,7 @@ final class FeedbackStore: ObservableObject {
             for start in stride(from: 0, to: list.count, by: 30) {
                 let chunk = Array(list[start ..< min(start + 30, list.count)])
                 let items = chunk.map { ["id": $0.id, "token": $0.token] }
-                guard let data = await post("/api/feedback/thread", ["items": items], base: base),
+                guard let data = await post("/api/feedback/thread?testStatus=1", ["items": items], base: base),
                       let states = try? JSONDecoder().decode(ThreadsResponse.self, from: data).items
                 else { continue }
                 reached = true
@@ -335,7 +335,7 @@ final class FeedbackStore: ObservableObject {
         // développeur peut demander de l'activer et de refaire le bug).
         let journal = await MainActor.run { AppLogger.shared.journalForReport() }
         if !journal.isEmpty { body["journal"] = journal }
-        let (answer, status) = await send("/api/feedback/reply", body, base: r.origin)
+        let (answer, status) = await send("/api/feedback/reply?testStatus=1", body, base: r.origin)
         // Fermée par le développeur, ou pleine, entre-temps : gardé avec le
         // retour, la vue retire le champ de réponse et dit pourquoi.
         if status == 403 || status == 409, let answer,

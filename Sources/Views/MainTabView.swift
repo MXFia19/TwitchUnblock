@@ -748,13 +748,17 @@ struct MainTabView: View {
         .onChange(of: store.pendingChannel) { login in
             guard let login else { return }
             store.pendingChannel = nil
-            // Une page en remplace une autre : le retour prévu à l'ouverture
-            // de la première tient.
-            if channelSheet == nil {
-                channelReturnsToPlayer = playerMode != nil && playerVisible && !closingPlayer
+            // Demandée depuis une autre feuille (Réglages → Rétrospective
+            // Twitch…) : SwiftUI n'en présente pas une seconde par-dessus, la
+            // page n'apparaissait qu'à la fermeture des Réglages. Cette
+            // feuille se ferme d'abord, la page s'ouvre une fois la fermeture
+            // finie (même délai que afterClosingPresentations).
+            if otherSheetOpen {
+                closeOtherSheets()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { presentChannelSheet(login) }
+            } else {
+                presentChannelSheet(login)
             }
-            if playerVisible { hidePlayer(.easeInOut(duration: 0.2)) { playerVisible = false } }
-            channelSheet = ChannelSheetItem(login: login)
         }
         // Une vidéo lancée depuis la page s'ouvre elle-même en grand : pas
         // de retour au lecteur d'avant (closeChannelSheet).
@@ -994,9 +998,38 @@ struct MainTabView: View {
     /// Découvrir n'y joue pas d'aperçu : il continuait sous « Signaler un
     /// problème » ou le minuteur, avec le son s'il avait été rallumé.
     private var presentationOpen: Bool {
+        otherSheetOpen || channelSheet != nil || showMultiLive
+    }
+
+    /// Une feuille autre que la page d'une chaîne est ouverte (Réglages,
+    /// signalement, menus du lecteur…). Pas la mosaïque : elle se ferme
+    /// d'elle-même avant de lancer quoi que ce soit (onWatch).
+    private var otherSheetOpen: Bool {
         showSettings || showFeedback || showMyFeedback || showPlayerMenu || showClipSheet
-            || showDownloadSheet || showSleepSheet || showGotoTime || channelSheet != nil
-            || showMultiLive
+            || showDownloadSheet || showSleepSheet || showGotoTime
+    }
+
+    private func closeOtherSheets() {
+        showSettings = false
+        showFeedback = false
+        showMyFeedback = false
+        showPlayerMenu = false
+        showClipSheet = false
+        showDownloadSheet = false
+        showSleepSheet = false
+        showGotoTime = false
+    }
+
+    /// Page d'une chaîne, par-dessus l'onglet en cours ; le lecteur se
+    /// réduit le temps de la page (voir .onChange(of: store.pendingChannel)).
+    private func presentChannelSheet(_ login: String) {
+        // Une page en remplace une autre : le retour prévu à l'ouverture
+        // de la première tient.
+        if channelSheet == nil {
+            channelReturnsToPlayer = playerMode != nil && playerVisible && !closingPlayer
+        }
+        if playerVisible { hidePlayer(.easeInOut(duration: 0.2)) { playerVisible = false } }
+        channelSheet = ChannelSheetItem(login: login)
     }
 
     /// Hauteur que la mini-barre et la barre du multi-live, posées par-dessus
@@ -1035,14 +1068,7 @@ struct MainTabView: View {
     /// pas). Tout se ferme, puis l'action part une fois la fermeture finie.
     private func afterClosingPresentations(_ action: @escaping () -> Void) {
         guard presentationOpen else { action(); return }
-        showSettings = false
-        showFeedback = false
-        showMyFeedback = false
-        showPlayerMenu = false
-        showClipSheet = false
-        showDownloadSheet = false
-        showSleepSheet = false
-        showGotoTime = false
+        closeOtherSheets()
         closeChannelSheet()
         showMultiLive = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { action() }

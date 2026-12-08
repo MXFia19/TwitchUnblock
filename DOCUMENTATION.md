@@ -1555,7 +1555,7 @@ Hidden while “No Twitch account” is on. Without the web session, the page as
 Test build. Hidden while “No Twitch account” is on. Without the web session, the page asks you to connect it first with **Connect** (*Connecter*).
 
 - **Years** — chips · The newest year is shown first and found on its own each December; tap an older year (since 2023) to see it.
-- **Your most watched channels** (*Tes chaînes les plus regardées*) — list · Hours watched per channel; tap a channel to open its page.
+- **Your most watched channels** (*Tes chaînes les plus regardées*) — list · Hours watched per channel; tap a channel to open its page (Settings close first).
 - **Your full recap on twitch.tv** (*Ta rétrospective complète sur twitch.tv*) — link · Opens twitch.tv/annual-recap.
 
 ### Settings → Channel points

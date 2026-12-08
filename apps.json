@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.100",
+          "buildVersion": "469",
+          "date": "2026-12-08T16:18:39Z",
+          "localizedDescription": "- My reports: the “In progress” status is now called “In test build”: the fix or feature is already in the test build, not yet in the regular app.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-469/TwitchUnblock.ipa",
+          "size": 5285837,
+          "commit": "85eebff9840c193b0a62503bd216836d6655e1bd"
+        },
+        {
           "version": "1.7.99",
           "buildVersion": "468",
           "date": "2026-12-08T10:27:33Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-460/TwitchUnblock.ipa",
           "size": 5137700,
           "commit": "25802bee43842ccc7702b9a78822b6068e1eae96"
-        },
-        {
-          "version": "1.7.88",
-          "buildVersion": "459",
-          "date": "2026-12-05T13:08:20Z",
-          "localizedDescription": "- Discord and Ko-fi buttons in the header, next to the bug report button.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-459/TwitchUnblock.ipa",
-          "size": 5131713,
-          "commit": "5fdd3e49fc6aac16629eb0805733c05641dc99c9"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.99",
-      "versionDate": "2026-12-08T10:27:33Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-468/TwitchUnblock.ipa",
-      "size": 5285958
+      "version": "1.7.100",
+      "versionDate": "2026-12-08T16:18:39Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-469/TwitchUnblock.ipa",
+      "size": 5285837
     }
   ],
   "news": []

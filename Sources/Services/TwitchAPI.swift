@@ -149,15 +149,21 @@ private func gqlPublicRequest(_ query: String, deviceID: Bool) -> URLRequest? {
 }
 
 // MARK: – Access Token
-/// Requête du jeton d'un direct, comme Streamlink (lecteur « embed ») :
-/// getAccessToken, et Mon proxy qui la fait passer par son proxy.
+/// Requête du jeton d'un direct, lecteur « popout » (la fenêtre détachée du
+/// lecteur de Twitch) : getAccessToken, et Mon proxy qui la fait passer par
+/// son proxy.
 private func liveTokenQuery(_ login: String) -> String {
-    "query { streamPlaybackAccessToken(channelName: \"\(gqlStr(login))\", params: {platform: \"site\", playerBackend: \"mediaplayer\", playerType: \"embed\"}) { value signature } }"
+    "query { streamPlaybackAccessToken(channelName: \"\(gqlStr(login))\", params: {platform: \"web\", playerBackend: \"mediaplayer\", playerType: \"popout\"}) { value signature } }"
 }
 
-/// Jeton du direct demandé comme Streamlink (lecteur « embed », sans
-/// Device-ID ; PR #12 d'ihavenoface) : Twitch y coud bien moins de pubs.
-/// Le Worker (source Twitch officielle du site) et l'app Android font de même.
+/// Jeton du direct sans Device-ID (PR #12 d'ihavenoface) : Twitch y coud bien
+/// moins de pubs. Lecteur « popout » depuis le 08/12, et plus « embed » comme
+/// Streamlink : depuis la nuit du 07 au 08/12, Twitch coud aux séances
+/// « embed » une pub de 15 s que les autres n'ont pas (mesuré le 08/12 depuis
+/// la Belgique, 163 séances neuves par type : une pub à l'ouverture dans
+/// 17,8 % des séances « embed », 9,8 % en « popout » comme en « site », même
+/// qualité). Le Worker (source Twitch officielle du site, relais de Sofia) et
+/// l'app Android font de même.
 private func getAccessToken(id: String, isLive: Bool) async -> (value: String, signature: String)? {
     logger.debug("TOKEN", "Récupération token \(isLive ? "live" : "VOD") pour \"\(id)\"")
     let q = isLive

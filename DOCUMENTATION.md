@@ -392,7 +392,11 @@ iPhone apps.
   them. The Twitch source asks for its playback token like Streamlink (embed
   player, no Device-ID), which Twitch serves with far fewer ads (pre-rolls and
   pods of 3–6 ads every few minutes went away in the contributor's
-  measurements; the channel's own breaks still come). The countdown runs to
+  measurements; the channel's own breaks still come). 🧪 In the test build it
+  asks like Twitch's pop-out player instead, still with no Device-ID: since
+  the night of 7–8 December 2026, Twitch adds an extra 15-second ad when an
+  embed-player live opens (measured on 8 December: an ad at the start of
+  17.8% of embed sessions, 9.8% with the pop-out player, same quality). The countdown runs to
   the end of the whole pod: Twitch announces each ad only as it starts, so it
   used to restart with every ad. Higher qualities still switch to the ad-free source (1080p at
   most) for the length of a break and come back after, as before; filtering

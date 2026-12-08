@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.97",
+          "buildVersion": "466",
+          "date": "2026-12-08T07:03:42Z",
+          "localizedDescription": "- Double-tapping the left or right of a live now goes back or forward 10 s by default, like on a VOD (in landscape, the middle still shows or hides the chat).\n- Muted, the app no longer pauses other apps: a movie can play with sound while a muted live stays in picture in picture.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-466/TwitchUnblock.ipa",
+          "size": 5231805,
+          "commit": "b5fc948c1a6d716cf43bd01a620902e6c474f091"
+        },
+        {
           "version": "1.7.95",
           "buildVersion": "465",
           "date": "2026-12-07T11:23:00Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-457/TwitchUnblock.ipa",
           "size": 5126566,
           "commit": "ce3a676fe29841c0d6216d98bbb8f43e872730de"
-        },
-        {
-          "version": "1.7.85",
-          "buildVersion": "456",
-          "date": "2026-12-05T11:10:56Z",
-          "localizedDescription": "- Chat: alternating line background (Settings → Chat, off by default), every other line tinted in gray or a color, synced with the website and Android\n- Update alert: \"Later\" now keeps that version quiet for 3 days, and a new \"Update alerts\" setting (Settings → About) turns the alert off",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-456/TwitchUnblock.ipa",
-          "size": 5121951,
-          "commit": "390b5b041902f8b28f57ca7f7313ff8df82913d6"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.95",
-      "versionDate": "2026-12-07T11:23:00Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-465/TwitchUnblock.ipa",
-      "size": 5228267
+      "version": "1.7.97",
+      "versionDate": "2026-12-08T07:03:42Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-466/TwitchUnblock.ipa",
+      "size": 5231805
     }
   ],
   "news": []

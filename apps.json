@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.104",
+          "buildVersion": "473",
+          "date": "2026-12-08T18:37:29Z",
+          "localizedDescription": "- Twitch Recap: when your new recap comes out each December, a card on Home tells you, and “See my recap” opens it. You can hide that card in Settings → Customize.\n- Twitch Recap: tapping a channel now closes Settings and opens its page right away (it used to open only after you closed Settings).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-473/TwitchUnblock.ipa",
+          "size": 5381046,
+          "commit": "7f3825dda476cc0c9447095df27ff6fb91159bf1"
+        },
+        {
           "version": "1.7.103",
           "buildVersion": "472",
           "date": "2026-12-08T18:18:36Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-463/TwitchUnblock.ipa",
           "size": 5149440,
           "commit": "db908d348970a2686f905b3cb64e47492026bd05"
-        },
-        {
-          "version": "1.7.91",
-          "buildVersion": "462",
-          "date": "2026-12-05T20:13:48Z",
-          "localizedDescription": "- Scrolling up in the chat now reliably pauses it until you tap Follow or scroll back down, instead of jumping back to the newest messages.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-462/TwitchUnblock.ipa",
-          "size": 5143704,
-          "commit": "86c973ea36a3710acf3fbeed0217f71bf54f00de"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.103",
-      "versionDate": "2026-12-08T18:18:36Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-472/TwitchUnblock.ipa",
-      "size": 5372112
+      "version": "1.7.104",
+      "versionDate": "2026-12-08T18:37:29Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-473/TwitchUnblock.ipa",
+      "size": 5381046
     }
   ],
   "news": []

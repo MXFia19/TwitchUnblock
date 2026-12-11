@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.106",
+          "buildVersion": "475",
+          "date": "2026-12-11T11:56:52Z",
+          "localizedDescription": "- During an ad break, the live keeps going in 360p: the player switches to Twitch's preview stream, which almost never has ads, then comes back to your quality when the break is over (Settings → Player → During ad breaks: live in 360p, on by default).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-475/TwitchUnblock.ipa",
+          "size": 5400686,
+          "commit": "6bf87ddd5ff610e408bfe04b3aeeec0909ef5f42"
+        },
+        {
           "version": "1.7.105",
           "buildVersion": "474",
           "date": "2026-12-11T11:36:58Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-444/TwitchUnblock.ipa",
           "size": 5037204,
           "commit": "843026d1318ac19ea91741cf05449f7bd0bd69bc"
-        },
-        {
-          "version": "1.7.73",
-          "buildVersion": "443",
-          "date": "2026-11-30T19:44:18Z",
-          "localizedDescription": "- VODs from channels streaming in 1440p now offer their original quality as \"1440p (Source)\", no account needed (Twitch stopped at 1080p, sometimes 720p).\n- An HEVC or AV1 original that your device can't decode in hardware is left out.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-443/TwitchUnblock.ipa",
-          "size": 5035857,
-          "commit": "08556c3003f9bf7c64f95ef5efa690c573c1e25f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.105",
-      "versionDate": "2026-12-11T11:36:58Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-474/TwitchUnblock.ipa",
-      "size": 5381044
+      "version": "1.7.106",
+      "versionDate": "2026-12-11T11:56:52Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-475/TwitchUnblock.ipa",
+      "size": 5400686
     }
   ],
   "news": []

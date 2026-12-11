@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.106",
+          "buildVersion": "475",
+          "date": "2026-12-11T11:56:52Z",
+          "localizedDescription": "- During an ad break, the live keeps going in 360p: the player switches to Twitch's preview stream, which almost never has ads, then comes back to your quality when the break is over (Settings → Player → During ad breaks: live in 360p, on by default).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-475/TwitchUnblock.ipa",
+          "size": 5400686,
+          "commit": "6bf87ddd5ff610e408bfe04b3aeeec0909ef5f42"
+        },
+        {
           "version": "1.7.105",
           "buildVersion": "474",
           "date": "2026-12-11T11:36:58Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-465/TwitchUnblock.ipa",
           "size": 5228267,
           "commit": "0efec829d0430bbe07065f626f9395676a4dcb62"
-        },
-        {
-          "version": "1.7.94",
-          "buildVersion": "464",
-          "date": "2026-12-06T12:27:31Z",
-          "localizedDescription": "- The \"Claim bonus\" button for channel point chests now shows a spinner and stays greyed out until Twitch answers; extra taps no longer show an error.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-464/TwitchUnblock.ipa",
-          "size": 5150185,
-          "commit": "ca0f49c8804496701d9d09e5db96a12d6342d69b"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.105",
-      "versionDate": "2026-12-11T11:36:58Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-474/TwitchUnblock.ipa",
-      "size": 5381044
+      "version": "1.7.106",
+      "versionDate": "2026-12-11T11:56:52Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-475/TwitchUnblock.ipa",
+      "size": 5400686
     }
   ],
   "news": []

@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.73",
+          "buildVersion": "73",
+          "date": "2026-12-11T12:22:33Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-73/TwitchUnblockTV.ipa",
+          "size": 3095089,
+          "commit": "30010e5875eb4323d83ec0e5bb1fb3f2109c76d2"
+        },
+        {
           "version": "0.1.72",
           "buildVersion": "72",
           "date": "2026-12-11T11:42:11Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-51/TwitchUnblockTV.ipa",
           "size": 2943870,
           "commit": "2526a3381794a5164a045c3dcf30be884c396a41"
-        },
-        {
-          "version": "0.1.50",
-          "buildVersion": "50",
-          "date": "2026-11-15T14:51:59Z",
-          "localizedDescription": "- VODs with no sound on Twitch are now announced at the top of the video.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-50/TwitchUnblockTV.ipa",
-          "size": 2911730,
-          "commit": "4f1e8c11054d3f06874db5b1e47f6408d367dd69"
         }
       ],
-      "version": "0.1.72",
-      "versionDate": "2026-12-11T11:42:11Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-72/TwitchUnblockTV.ipa",
-      "size": 3092614
+      "version": "0.1.73",
+      "versionDate": "2026-12-11T12:22:33Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-73/TwitchUnblockTV.ipa",
+      "size": 3095089
     }
   ]
 }

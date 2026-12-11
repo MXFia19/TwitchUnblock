@@ -214,6 +214,7 @@ enum Backup {
             "ios_autoPurgeCache": store.autoPurgeImageCache,
             "ios_lowLatency": store.lowLatency,
             "ios_subAdFree": store.subAdFree,
+            "ios_adBackup": store.adBackup,
             "ios_immersivePlayer": store.immersivePlayer,
             "ios_liveActivity": store.liveActivity,
             "ios_cellularQuality": store.cellularQuality,
@@ -589,6 +590,7 @@ enum Backup {
         bool("ios_autoPurgeCache") { store.autoPurgeImageCache = $0 }
         bool("ios_lowLatency") { store.lowLatency = $0 }
         bool("ios_subAdFree") { store.subAdFree = $0 }
+        bool("ios_adBackup") { store.adBackup = $0 }
         bool("ios_immersivePlayer") { store.immersivePlayer = $0 }
         bool("ios_liveActivity") { store.liveActivity = $0 }
         if let q = s["ios_cellularQuality"] as? String, kCellularQualityPrefs.contains(q) {

@@ -1257,6 +1257,36 @@ private func usherLiveURL(login: String, token: (value: String, signature: Strin
     return comps.url
 }
 
+// MARK: – Pauses pub : flux autoplay de Twitch
+/// Flux d'aperçu de Twitch (lecteur « autoplay », platform « android » : la
+/// vidéo qui se lance seule dans les listes de Twitch), lu le temps d'une
+/// pause pub de la source en cours (MainTabView.startAdBackup). 360p au plus,
+/// mais Twitch n'y coud presque jamais de pub : mesuré depuis la Belgique les
+/// 08 et 09/12, il était sans pub pendant 301 des 304 pubs d'un jeton
+/// « embed » ouvert en même temps la nuit, et 125 sur 125 l'après-midi.
+/// Jeton sans Device-ID, demandé depuis l'appareil comme Twitch officiel.
+/// nil : jeton refusé, Twitch injoignable, ou aucune qualité vidéo.
+func autoplayLive(login: String, lowLatency: Bool) async -> MasterPlaylist? {
+    guard login.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }), !login.isEmpty else { return nil }
+    let q = "query { streamPlaybackAccessToken(channelName: \"\(gqlStr(login))\", params: {platform: \"android\", playerBackend: \"mediaplayer\", playerType: \"autoplay\"}) { value signature } }"
+    guard let json = try? await twitchGQL(q, deviceID: false) as? [String: Any],
+          let data = json["data"] as? [String: Any],
+          let token = data["streamPlaybackAccessToken"] as? [String: Any],
+          let value = token["value"] as? String,
+          let sig = token["signature"] as? String,
+          let url = usherLiveURL(login: login, token: (value, sig), lowLatency: lowLatency),
+          let (body, resp) = try? await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: 5)),
+          (resp as? HTTPURLResponse)?.statusCode == 200,
+          let text = String(data: body, encoding: .utf8) else {
+        logger.warn("PUB", "Flux autoplay injoignable", login)
+        return nil
+    }
+    let master = parseMaster(text, baseURL: url)
+    guard master.variants.values.contains(where: { $0.height > 0 }) else { return nil }
+    logger.info("PUB", "Flux autoplay de Twitch", "\(master.links.count) qualités")
+    return master
+}
+
 // MARK: – Lives verticaux (Dual Format)
 /// Image verticale d'un direct en « Dual Format » (le streamer envoie aussi
 /// une image 9:16, que l'app de Twitch montre téléphone tenu droit). Seule la

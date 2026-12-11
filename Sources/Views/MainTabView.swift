@@ -72,6 +72,10 @@ struct MainTabView: View {
     @State private var hqLive: HQLive? = nil
     /// Retour prévu au flux du compte après une pause pub.
     @State private var hqReturnTask: Task<Void, Never>? = nil
+    /// Pauses pub : flux autoplay de Twitch le temps de la pause (voir
+    /// AdBackupSession), et le retour prévu.
+    @State private var adBackup = AdBackupSession()
+    @State private var adBackupTask: Task<Void, Never>? = nil
     /// Bascule annoncée dans le lecteur (4 s), et son effacement.
     @State private var hqNotice: String? = nil
     @State private var hqNoticeTask: Task<Void, Never>? = nil
@@ -910,6 +914,10 @@ struct MainTabView: View {
         // Qualités supérieures : lecture reprise sur la source sans pub, dont
         // le retour au compte s'était arrêté avec la pause (scheduleHQReturn).
         .onChange(of: playerPlaying) { playing in
+            // Pareil pour le flux autoplay d'une pause pub (scheduleAdBackupReturn).
+            if playing, adBackup.current != nil, adBackupTask == nil {
+                scheduleAdBackupReturn(after: 2)
+            }
             guard playing, hqLive?.onAdFree == true, hqReturnTask == nil else { return }
             scheduleHQReturn(after: 2)
         }
@@ -3034,11 +3042,16 @@ struct MainTabView: View {
     /// elle, la refait). Sur la source sans pub : une pause de la chaîne
     /// (écran violet), que le retour attend.
     private func adBreakChanged(_ left: Int?) {
+        // Pause encore à l'écran ? (startAdBackup, après sa recherche.)
+        adBackup.breakLeft = left
         // Pause pub sur une source habituelle : un abonné y a peut-être droit
-        // au direct sans pub par son compte.
+        // au direct sans pub par son compte ; sinon, le flux autoplay de
+        // Twitch le temps de la pause (si son jeton est sans pub, la relecture
+        // par le compte l'emporte : nouvelle lecture, recherche ignorée).
         if hqLive == nil, left != nil, linksAreLive, dvrSourceChannel == nil,
            !switchingSource, !closingPlayer, liveSourceUsed != "account" {
             subAdFreeOnAdBreak()
+            if let left, playerPlaying { startAdBackup(remaining: left) }
         }
         guard var live = hqLive, linksAreLive, dvrSourceChannel == nil,
               !switchingSource, !closingPlayer else { return }
@@ -3214,6 +3227,15 @@ struct MainTabView: View {
     /// autres sources — et la source habituelle est relue pour les pauses
     /// suivantes ; rien où basculer d'ici là.
     private func hqStreamFailed() {
+        // Flux autoplay d'une pause pub en échec : retour aux liens d'avant
+        // (leur pub y est filtrée et annoncée), et plus de flux autoplay pour
+        // ce direct.
+        if adBackup.current != nil {
+            logger.warn("PUB", "Flux autoplay en échec", "retour à la source d'avant")
+            adBackup.off = true
+            returnFromAdBackup()
+            return
+        }
         guard var live = hqLive, !live.adFree.isEmpty, linksAreLive,
               dvrSourceChannel == nil, !switchingSource else { return }
         guard live.onAdFree else {
@@ -3315,6 +3337,9 @@ struct MainTabView: View {
         hqReturnTask?.cancel()
         hqReturnTask = nil
         hqLive = nil
+        adBackupTask?.cancel()
+        adBackupTask = nil
+        adBackup = AdBackupSession()
         hqNoticeTask?.cancel()
         hqNoticeTask = nil
         hqNotice = nil
@@ -3322,6 +3347,149 @@ struct MainTabView: View {
         portraitMaster = nil
         verticalOn = false
         verticalBackup = nil
+    }
+
+    // MARK: – Pauses pub : flux autoplay de Twitch
+    /// Pause pub à l'écran sur la source en cours (adBreakChanged), réglage
+    /// « Pendant les pubs : direct en 360p » actif : le flux d'aperçu de
+    /// Twitch (lecteur « autoplay », 360p au plus), que Twitch sert presque
+    /// toujours sans pub, le temps de la pause — comme un changement de
+    /// qualité : lecteur, chat et Live Activity restent. Seulement si le bord
+    /// de sa playlist est sans pub ; sinon rien ne change (pub filtrée,
+    /// compte à rebours). Pas pendant les qualités supérieures (HQLive a sa
+    /// propre bascule), l'image verticale, ni l'enregistrement (DVR).
+    private func startAdBackup(remaining left: Int) {
+        guard store.adBackup, hqLive == nil, !verticalOn, adBackup.current == nil,
+              !adBackup.busy, !adBackup.off, linksAreLive, dvrSourceChannel == nil,
+              case .live(let channel)? = playerMode, let main = qualityLinks, !main.isEmpty else { return }
+        // Un essai toutes les 20 s au plus : une pause sans flux propre ne
+        // relance pas une demande à chaque seconde du compte à rebours.
+        if let last = adBackup.lastTry, Date().timeIntervalSince(last) < 20 { return }
+        adBackup.busy = true
+        adBackup.lastTry = Date()
+        let gen = loadGeneration
+        let mainVariants = qualityVariants
+        let mainSource = liveSourceUsed
+        let lowLatency = store.lowLatency
+        Task { @MainActor in
+            let master = await autoplayLive(login: channel.lowercased(), lowLatency: lowLatency)
+            guard gen == loadGeneration else { return }
+            guard let master, !master.links.isEmpty else {
+                adBackup.busy = false
+                return
+            }
+            // Le bord de sa playlist doit être sans pub : sinon Twitch y a mis
+            // la pub aussi, et la bascule ne gagnerait rien.
+            let backup = LivePlaylistLoader.wrap(master.links, lowLatency: lowLatency)
+            let key = currentQuality(backup, variants: master.variants)
+            guard let url = backup[key].flatMap({ URL(string: $0) }).flatMap({ LivePlaylistLoader.unwrap($0) }),
+                  let pending = await AdBreakMonitor.adWait(at: url, window: hqEdgeWindow, timeout: 3) else {
+                if gen == loadGeneration { adBackup.busy = false }
+                logger.warn("PUB", "Flux autoplay injoignable", "pub gardée")
+                return
+            }
+            guard gen == loadGeneration else { return }
+            adBackup.busy = false
+            guard pending == 0 else {
+                logger.info("PUB", "Pub aussi sur le flux autoplay", "pub gardée")
+                return
+            }
+            // Pause finie pendant la recherche, ou lecture changée entre-temps
+            // (autre source, qualités supérieures, image verticale, pause).
+            guard let now = adBackup.breakLeft, qualityLinks == main, hqLive == nil, !verticalOn,
+                  linksAreLive, dvrSourceChannel == nil, !switchingSource, !closingPlayer,
+                  playerPlaying, adBackup.current == nil else { return }
+            // Pub revenue moins de 30 s après un retour : la pause n'était pas
+            // finie, ou Twitch en remet. Deux fois de suite : plus de flux
+            // autoplay pour ce direct (chaque bascule recharge l'image).
+            if let back = adBackup.lastReturn, Date().timeIntervalSince(back) < 30 {
+                adBackup.quickAds += 1
+                if adBackup.quickAds >= 2 {
+                    adBackup.off = true
+                    logger.warn("PUB", "Pubs répétées après le retour", "plus de flux autoplay pour ce direct")
+                    return
+                }
+            } else {
+                adBackup.quickAds = 0
+            }
+            adBackup.current = AdBackupLive(main: main, mainVariants: mainVariants, mainSource: mainSource)
+            qualityLinks = backup
+            qualityVariants = master.variants
+            let q = hqQualityLabel(backup, master.variants)
+            showHQNotice(store.t("hq_ad_fallback").replacingOccurrences(of: "{q}", with: q), once: "hq_ad_fallback")
+            logger.info("PUB", "Pause pub : flux autoplay de Twitch", "\(q) · \(now) s")
+            scheduleAdBackupReturn(after: TimeInterval(now) + 2)
+        }
+    }
+
+    /// Retour aux liens d'avant la pause, `delay` s plus tard, quand le bord
+    /// de leur playlist est sans pub (fin de la pause, et pas de pub annoncée
+    /// après coup). Vingt vérifications au plus, puis retour quand même : une
+    /// pub restante y est filtrée et annoncée, comme sans ce secours. Lecture
+    /// en pause : la tâche s'arrête, la reprise la relance (onChange
+    /// playerPlaying).
+    private func scheduleAdBackupReturn(after delay: TimeInterval) {
+        adBackupTask?.cancel()
+        let gen = loadGeneration
+        adBackupTask = Task { @MainActor in
+            var wait = delay
+            var checks = 0
+            while true {
+                try? await Task.sleep(nanoseconds: UInt64(max(1, wait) * 1_000_000_000))
+                guard !Task.isCancelled, gen == loadGeneration, let live = adBackup.current else { return }
+                guard playerPlaying else {
+                    adBackupTask = nil
+                    return
+                }
+                checks += 1
+                guard checks <= 20 else {
+                    logger.warn("PUB", "Pub toujours là après 20 vérifications", "retour à la source d'avant")
+                    returnFromAdBackup()
+                    return
+                }
+                // Bascule ou erreur en cours : un peu plus tard.
+                guard linksAreLive, !switchingSource, errorMsg == nil,
+                      let link = live.main[currentQuality(live.main, variants: live.mainVariants)],
+                      let url = URL(string: link).flatMap({ LivePlaylistLoader.unwrap($0) }) else {
+                    wait = 5
+                    continue
+                }
+                let pending = await AdBreakMonitor.adWait(at: url, window: hqEdgeWindow)
+                guard !Task.isCancelled, gen == loadGeneration, adBackup.current != nil else { return }
+                guard playerPlaying else {
+                    adBackupTask = nil
+                    return
+                }
+                // Injoignable : nouvel essai un peu plus tard.
+                guard let pending else {
+                    wait = 5
+                    continue
+                }
+                if pending > 0 {
+                    wait = min(pending + 1, 30)
+                    logger.debug("PUB", "Pub encore au bord de la source d'avant", "nouvel essai dans \(Int(wait)) s")
+                    continue
+                }
+                returnFromAdBackup()
+                return
+            }
+        }
+    }
+
+    /// Fin de la pause pub : retour aux liens d'avant, dans la qualité qu'ils
+    /// avaient (la qualité choisie n'a pas changé pendant la pause).
+    private func returnFromAdBackup() {
+        adBackupTask?.cancel()
+        adBackupTask = nil
+        guard let live = adBackup.current else { return }
+        adBackup.current = nil
+        adBackup.lastReturn = Date()
+        qualityLinks = live.main
+        qualityVariants = live.mainVariants
+        liveSourceUsed = live.mainSource
+        let q = hqQualityLabel(live.main, live.mainVariants)
+        showHQNotice(store.t("hq_ad_back").replacingOccurrences(of: "{q}", with: q), once: "hq_ad_back")
+        logger.info("PUB", "Fin de la pause pub : retour à la source d'avant", q)
     }
 
     // MARK: – Image verticale (Dual Format)
@@ -3607,6 +3775,31 @@ private struct HQLive {
     var quickAds = 0
     /// Bascules faites : l'avis « par ton compte » n'est plus redit après.
     var switches = 0
+}
+
+/// Pauses pub d'un direct passées sur le flux autoplay de Twitch
+/// (AppStore.adBackup ; MainTabView.startAdBackup), remis à zéro à chaque
+/// lecture (resetHQLive).
+private struct AdBackupSession {
+    /// Sur le flux autoplay en ce moment : les liens d'avant, pour le retour.
+    var current: AdBackupLive? = nil
+    /// Secondes restantes de la pause à l'écran (adBreakChanged), nil hors pause.
+    var breakLeft: Int? = nil
+    /// Recherche du flux autoplay en cours, et dernier essai.
+    var busy = false
+    var lastTry: Date? = nil
+    /// Dernier retour, et pubs revenues juste après (voir startAdBackup).
+    var lastReturn: Date? = nil
+    var quickAds = 0
+    /// Plus de flux autoplay pour ce direct (pubs en boucle, flux en échec).
+    var off = false
+}
+
+/// Liens d'avant la pause pub, retrouvés à sa fin (returnFromAdBackup).
+private struct AdBackupLive {
+    let main: QualityLinks
+    let mainVariants: [String: VariantInfo]
+    let mainSource: String?
 }
 
 // MARK: – Mini-lecteur (lecteur réduit)

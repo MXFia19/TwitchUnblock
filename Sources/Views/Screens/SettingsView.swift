@@ -1757,6 +1757,11 @@ struct SettingsView: View {
                     .opacity(store.subAdFree ? 1 : 0.5)
                 Divider().background(Color.tBorder)
             }
+            // Pauses pub de Twitch : le flux d'aperçu (« autoplay », 360p) le
+            // temps de la pause (MainTabView.startAdBackup). Sans compte aussi.
+            toggleRow(store.t("ad_backup"), store.t("ad_backup_sub"),
+                      $store.adBackup, log: "Direct en 360p pendant les pubs")
+            Divider().background(Color.tBorder)
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.t("live_source_order"))
                     .font(.tCardTitle)

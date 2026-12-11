@@ -1286,6 +1286,8 @@ let kJapaneseStrings: [String: String] = [
     "sched_local_hint": "日時は端末のタイムゾーンで表示しています。",
     "higher_qualities": "より高い画質（チャンネルが提供している場合）",
     "higher_qualities_sub": "Enhanced Broadcasting を使うチャンネルの 1440p 以上（HEVC や AV1 の場合あり）。Twitch はログイン中のアカウントにしか提供しないため、1440p はあなたのアカウント（Web セッション、上の設定）経由で再生されます。サブスクや Turbo がない場合、Twitch の広告枠の間は広告なしの 1080p に切り替わり、終わると元に戻ります。この端末で再生できる形式：{c}。次に開く配信から適用されます。",
+    "ad_backup": "広告中：360p で配信を表示",
+    "ad_backup_sub": "Twitch が配信に広告枠を入れると、プレーヤーは Twitch のプレビュー用ストリーム（「autoplay」）に切り替わります。こちらにはほとんど広告が入りませんが、画質は最大 360p です。広告枠が終わると元の画質に戻ります。こちらにも広告がある場合は何も変わらず、これまでどおり広告は除かれ、カウントダウンが表示されます。",
     "version_build": "バージョン {v}（ビルド {b}）",
     "version_copied": "バージョンをコピーしました",
     "version_copy_hint": "タップしてコピー",

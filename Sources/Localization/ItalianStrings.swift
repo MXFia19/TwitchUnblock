@@ -873,6 +873,8 @@ let kItalianStrings: [String: String] = [
     "cellular_quality_sub": "Con i dati mobili, dirette e VOD partono con questa qualità. “Auto” segue la velocità della connessione, evitando che il video si blocchi quando la rete peggiora.",
     "higher_qualities": "Qualità superiori (se il canale le offre)",
     "higher_qualities_sub": "1440p e oltre, a volte in HEVC o AV1, sui canali che trasmettono con Enhanced Broadcasting. Twitch le fornisce solo a un account connesso: il 1440p passa dal tuo account (sessione web, impostazione qui sopra). Senza abbonamento né Turbo, durante le pause pubblicitarie di Twitch la riproduzione passa a 1080p senza pubblicità, poi torna. Decodificati da questo dispositivo: {c}. Si applica alla prossima diretta aperta.",
+    "ad_backup": "Durante le pause pubblicitarie: diretta in 360p",
+    "ad_backup_sub": "Quando Twitch inserisce una pausa pubblicitaria nella diretta, il player passa al flusso di anteprima di Twitch (“autoplay”), quasi sempre senza pubblicità ma al massimo in 360p, poi torna alla tua qualità alla fine della pausa. Se anche lì c'è una pubblicità, non cambia nulla: la pubblicità viene filtrata e compare il suo conto alla rovescia, come senza questa impostazione.",
     "q_auto": "Auto (segue la velocità)",
     "q_same_wifi": "Come con il Wi-Fi",
     "slow_network_quality": "Connessione lenta: qualità automatica",

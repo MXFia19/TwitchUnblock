@@ -460,6 +460,14 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(subAdFree, forKey: "cfg_sub_adfree") }
     }
 
+    /// Pause pub de Twitch sur le direct : le flux d'aperçu de Twitch (lecteur
+    /// « autoplay », 360p au plus, presque jamais de pub) le temps de la pause,
+    /// puis retour à la qualité d'avant (MainTabView.startAdBackup). Activé
+    /// par défaut.
+    @Published var adBackup: Bool = true {
+        didSet { UserDefaults.standard.set(adBackup, forKey: "cfg_ad_backup") }
+    }
+
     /// Chaînes où une source a été choisie à la main pendant une lecture par
     /// le compte : le compte n'y est plus essayé jusqu'au prochain lancement,
     /// sinon getLive le remettrait en tête et le menu ne servirait à rien.
@@ -1222,6 +1230,7 @@ final class AppStore: ObservableObject {
         liveSourceOrder    = liveSourceSteps().filter { $0 != "worker" }
         ud.set(liveSourceOrder, forKey: "liveSourceOrder")
         subAdFree          = ud.object(forKey: "cfg_sub_adfree") as? Bool ?? true
+        adBackup           = ud.object(forKey: "cfg_ad_backup") as? Bool ?? true
         spatialAudio       = ud.string(forKey: SpatialAudio.key) == "off" ? "off" : "auto"
         dropsProgress      = ud.object(forKey: "cfg_drops_progress")  as? Bool ?? true
         autoClaimDrops     = ud.object(forKey: "cfg_drops_autoclaim") as? Bool ?? true

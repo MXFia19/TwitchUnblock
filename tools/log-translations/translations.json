@@ -846,5 +846,22 @@
  "Message retiré du chat": ["Message deleted from the chat", "Mensaje borrado del chat", "Сообщение удалено из чата"],
  "Outils de modération activés": ["Moderation tools enabled", "Herramientas de moderación activadas", "Инструменты модерации включены"],
  "outils de modération compris": ["moderation tools included", "herramientas de moderación incluidas", "включая инструменты модерации"],
- "Double appui en direct : ±10 s": ["Live double tap: ±10 s", "Doble toque en directo: ±10 s", "Двойное касание в эфире: ±10 с"]
+ "Double appui en direct : ±10 s": ["Live double tap: ±10 s", "Doble toque en directo: ±10 s", "Двойное касание в эфире: ±10 с"],
+ "Direct en 360p pendant les pubs": ["Live in 360p during ad breaks", "Directo en 360p durante las pausas publicitarias", "Трансляция в 360p во время рекламы"],
+ "Fin de la pause pub : retour à la source d'avant": ["Ad break over: back to the previous source", "Fin de la pausa publicitaria: vuelta a la fuente anterior", "Рекламная пауза закончилась: возврат к прежнему источнику"],
+ "Flux autoplay de Twitch": ["Twitch's autoplay stream", "Flujo autoplay de Twitch", "Поток autoplay Twitch"],
+ "Flux autoplay injoignable": ["Autoplay stream unreachable", "Flujo autoplay inaccesible", "Поток autoplay недоступен"],
+ "Pause pub : flux autoplay de Twitch": ["Ad break: Twitch's autoplay stream", "Pausa publicitaria: flujo autoplay de Twitch", "Рекламная пауза: поток autoplay Twitch"],
+ "plus de flux autoplay pour ce direct": ["no more autoplay stream for this live", "no más flujo autoplay para este directo", "больше без потока autoplay для этой трансляции"],
+ "Pub aussi sur le flux autoplay": ["Ad on the autoplay stream too", "Anuncio también en el flujo autoplay", "Реклама и в потоке autoplay"],
+ "Pub encore au bord de la source d'avant": ["Ad still at the edge of the previous source", "Anuncio aún en el borde de la fuente anterior", "Реклама всё ещё на краю прежнего источника"],
+ "pub gardée": ["ad kept", "anuncio mantenido", "реклама остаётся"],
+ "Pub toujours là après 20 vérifications": ["Ad still there after 20 checks", "Anuncio todavía presente tras 20 comprobaciones", "Реклама всё ещё идёт после 20 проверок"],
+ "Pubs répétées après le retour": ["Ads again right after returning", "Anuncios de nuevo justo después de volver", "Реклама снова сразу после возврата"],
+ "retour à la source d'avant": ["back to the previous source", "vuelta a la fuente anterior", "возврат к прежнему источнику"],
+ "Flux autoplay en échec": ["Autoplay stream failed", "Fallo del flujo autoplay", "Сбой потока autoplay"],
+ "Champ retiré de la requête": ["Field removed from the query", "Campo quitado de la consulta", "Поле удалено из запроса"],
+ "Dernière année": ["Latest year", "Último año", "Последний год"],
+ "Rétrospective disponible, annoncée sur l'accueil": ["Recap available, announced on Home", "Resumen disponible, anunciado en Inicio", "Итоги доступны, объявлены на главной"],
+ "Rétrospective refusée par Twitch": ["Recap refused by Twitch", "Resumen rechazado por Twitch", "Twitch отказал в итогах"]
 }

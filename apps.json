@@ -221,6 +221,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.109",
+          "buildVersion": "476",
+          "date": "2026-12-12T10:29:30Z",
+          "localizedDescription": "- Top streams: filter by tag, like in a category. The Tag button next to the language keeps only the streams carrying every tag you pick, also with Load more.\n- iOS 17: after swiping the player down to the mini bar, the app no longer stops responding to touches.\n- VOD chat: when you scroll up to read older messages, the chat no longer slides down by itself as new messages arrive.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-476/TwitchUnblock.ipa",
+          "size": 5404500,
+          "commit": "558c26e7ce72257e006ada6799aa80d9947805b3"
+        },
+        {
           "version": "1.7.106",
           "buildVersion": "475",
           "date": "2026-12-11T11:56:52Z",
@@ -300,25 +309,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-466/TwitchUnblock.ipa",
           "size": 5231805,
           "commit": "b5fc948c1a6d716cf43bd01a620902e6c474f091"
-        },
-        {
-          "version": "1.7.95",
-          "buildVersion": "465",
-          "date": "2026-12-07T11:23:00Z",
-          "localizedDescription": "- Categories: a new Tag button filters a category's streams by one or more tags, like on twitch.tv.\n- Settings → Customize: \"Followed channels order\" can put the channels you watch most on this device first.\n- Settings → General → Appearance: a new Text size setting changes the size of the text in the whole app, from 80 % to 200 %, or follows the system.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-465/TwitchUnblock.ipa",
-          "size": 5228267,
-          "commit": "0efec829d0430bbe07065f626f9395676a4dcb62"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.106",
-      "versionDate": "2026-12-11T11:56:52Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-475/TwitchUnblock.ipa",
-      "size": 5400686
+      "version": "1.7.109",
+      "versionDate": "2026-12-12T10:29:30Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-476/TwitchUnblock.ipa",
+      "size": 5404500
     }
   ],
   "news": []

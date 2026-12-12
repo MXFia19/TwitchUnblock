@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.112",
+          "buildVersion": "481",
+          "date": "2026-12-12T19:01:20Z",
+          "localizedDescription": "- During an ad break, the player now first tries your other source (official Twitch or Bulgaria) in your quality, and only falls back to the 360p preview stream if that one has an ad too\n- The ad-break setting is now called \"During ad breaks: another source or 360p\"\n- Your own channel no longer shows a Follow button (Twitch doesn't let an account follow itself)\n- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-481/TwitchUnblock.ipa",
+          "size": 5411103,
+          "commit": "fb73e676d665421b52bbca399fa07a3a1b2bb1ab"
+        },
+        {
           "version": "1.7.110",
           "buildVersion": "479",
           "date": "2026-12-12T18:39:30Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-448/TwitchUnblock.ipa",
           "size": 5092205,
           "commit": "9fc85ee0918e385b82682d9f7b6dc192e9acb246"
-        },
-        {
-          "version": "1.7.76",
-          "buildVersion": "446",
-          "date": "2026-12-01T20:57:03Z",
-          "localizedDescription": "- Settings → Player: add up to five \"My source\" and five \"My proxy\" entries, each with its own place in the source order.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-446/TwitchUnblock.ipa",
-          "size": 5059617,
-          "commit": "44f20e5c60fe48e75e9258e8279d2d696e569e6f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.110",
-      "versionDate": "2026-12-12T18:39:30Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
-      "size": 5404622
+      "version": "1.7.112",
+      "versionDate": "2026-12-12T19:01:20Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-481/TwitchUnblock.ipa",
+      "size": 5411103
     }
   ],
   "news": []

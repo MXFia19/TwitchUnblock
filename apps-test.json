@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.110",
+          "buildVersion": "479",
+          "date": "2026-12-12T18:39:30Z",
+          "localizedDescription": "- Opening a clip now says \"Loading clip...\" instead of \"Loading VOD...\"\n- The Playlists tab of a channel page now shows its playlists (Twitch refused the request, so it was always empty)",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
+          "size": 5404622,
+          "commit": "cde17758cf2d7c05a41249202b4fa86ceee473c1"
+        },
+        {
           "version": "1.7.109",
           "buildVersion": "476",
           "date": "2026-12-12T10:29:30Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-446/TwitchUnblock.ipa",
           "size": 5059617,
           "commit": "44f20e5c60fe48e75e9258e8279d2d696e569e6f"
-        },
-        {
-          "version": "1.7.75",
-          "buildVersion": "445",
-          "date": "2026-12-01T19:35:31Z",
-          "localizedDescription": "- Announcements can now show \"Report a bug\" and \"Suggest an idea\" buttons that open the report form directly.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-445/TwitchUnblock.ipa",
-          "size": 5046081,
-          "commit": "68b34ea7a927c3037c9171b68a415d4acf4e115f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.109",
-      "versionDate": "2026-12-12T10:29:30Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-476/TwitchUnblock.ipa",
-      "size": 5404500
+      "version": "1.7.110",
+      "versionDate": "2026-12-12T18:39:30Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
+      "size": 5404622
     }
   ],
   "news": []

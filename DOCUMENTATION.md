@@ -1101,6 +1101,10 @@ iPhone apps.
   with every tag stay, like on twitch.tv (case doesn't matter), even when the
   list goes past the first 100. The tags are forgotten when you leave the
   category; ✕ on a tag removes it.
+* 🏷️ **Filter the top streams by tag** (🧪 test builds) — Home → **Top
+  streams** has the same **Tag** chip, next to the language: only the streams
+  with every tag, in your language or worldwide, page after page with **Load
+  more** (also when you're signed in). The tags stay until you close the app.
 * 🔎 **Suggestions while you type** — Search suggests channels as you type.
   Each one shows its avatar (with a red ring when live), a LIVE badge and
   the viewer count, and channels you've hidden are marked.
@@ -1618,7 +1622,7 @@ Choices the app remembers that you make outside Settings:
 - **Enable moderation tools** (*Activer les outils de modération*) — off by default · In the chat's **In chat** list or on a person's card, when you moderate the channel. It asks Twitch for the moderation permission; later sign-ins ask for it again until you sign out. 🧪 Test builds only for now.
 - **Pin to the top of Following** (*Épingler en tête des suivis*) — Long-press a stream or a channel to keep its live at the top of Following. Synced with your Twitch account (Sync my settings).
 - **Hide this channel** / **Hide this category** / **Hide the “…” tag** (*Masquer cette chaîne* / *Masquer cette catégorie* / *Masquer le tag « … »*) — Long-press a stream or a category. These fill Settings → General → Hidden channels and categories. Synced with your Twitch account (Sync my settings).
-- **Home** — The grid/list button switches **Streams as a list**. The last live tab (Following, Top streams, Offline) is remembered, but the Top language chip (your language or World) isn't. Closing the web session reminder with ✕ hides it for 7 days. Announcements and developer polls closed with ✕ stay closed.
+- **Home** — The grid/list button switches **Streams as a list**. The last live tab (Following, Top streams, Offline) is remembered, but the Top language chip (your language or World) isn't, and the Top **Tag** filter lasts until you close the app (🧪 Test builds only for now). Closing the web session reminder with ✕ hides it for 7 days. Announcements and developer polls closed with ✕ stay closed.
 - **Categories** — The Followed / All tab and the language filter (shared by every category) are remembered; the sort chips are not, nor the **Tag** filter (🧪 Test builds only for now).
 - **Multi-live** — The mosaic's chat button switches **Chat in multi-live**. The list of videos in the multi-live is kept on the device.
 - **Download sheet** — Its Wi-Fi only switch is **Download on Wi-Fi only**. The quality it suggests is your preferred one, at most 720p.

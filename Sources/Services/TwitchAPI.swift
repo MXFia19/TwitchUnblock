@@ -2973,11 +2973,13 @@ func getTopStreamsGQL(lang: String?) async -> [TwitchStream] {
 
 /// Une page du top des lives sans jeton : 30, le plafond de Twitch pour
 /// `streams` à la racine, quel que soit le Client-ID. Sert à l'accueil sans
-/// compte (« Charger plus ») et à compléter le top.
-func getTopStreamsPageGQL(lang: String?,
-                          after: String?) async -> (streams: [TwitchStream], next: String?, refused: Bool)? {
+/// compte (« Charger plus ») et à compléter le top. `tags` : seulement les
+/// lives qui portent tous ces tags (filtre de twitch.tv, sans tenir compte
+/// de la casse ; aussi avec un compte, Helix ne filtrant pas par tag).
+func getTopStreamsPageGQL(lang: String?, after: String?,
+                          tags: [String] = []) async -> (streams: [TwitchStream], next: String?, refused: Bool)? {
     let q = """
-    query($langs: [Language!], $after: Cursor) { streams(first: 30, after: $after, options: { broadcasterLanguages: $langs }) {
+    query($langs: [Language!], $tags: [String!], $after: Cursor) { streams(first: 30, after: $after, options: { broadcasterLanguages: $langs, freeformTags: $tags }) {
       edges { cursor node { title viewersCount createdAt previewImageURL(width: 440, height: 248) game { id displayName } freeformTags { name }
         broadcaster { id login displayName } } }
       pageInfo { hasNextPage }
@@ -2985,6 +2987,7 @@ func getTopStreamsPageGQL(lang: String?,
     """
     var vars: [String: Any] = [:]
     if let langs = gqlLanguages(lang) { vars["langs"] = langs }
+    if !tags.isEmpty { vars["tags"] = tags }
     guard let page = await gqlListPage(q, vars, after: after) else { return nil }
     if page.refused { return ([], nil, true) }
     guard let streams = page.data?["streams"] as? [String: Any],

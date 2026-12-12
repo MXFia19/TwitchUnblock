@@ -1286,6 +1286,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "cat_tag_ph": "新增標籤…",
     "cat_tag_sub": "只顯示帶有此標籤的直播（多個標籤以空格分隔）",
     "cat_tag_none": "此分類中沒有帶有此標籤的直播。",
+    "top_tag_none": "目前沒有帶有此標籤的直播。",
     "text_size": "文字大小",
     "text_size_sub": "套用到整個 App，取代系統的設定",
     "text_size_page_sub": "套用到 App 內所有文字。影片上的控制按鈕維持原本大小。",

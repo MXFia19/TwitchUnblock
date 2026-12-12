@@ -74,6 +74,7 @@ let kItalianStrings: [String: String] = [
     "cat_tag_ph": "Aggiungi un tag…",
     "cat_tag_sub": "Solo le dirette con questo tag (più tag: separali con uno spazio)",
     "cat_tag_none": "Nessuna diretta con questo tag in questa categoria.",
+    "top_tag_none": "Nessuna diretta con questo tag al momento.",
     "text_size": "Dimensione del testo",
     "text_size_sub": "Per tutta l'app, al posto di quella di sistema",
     "text_size_page_sub": "Si applica a tutto il testo dell'app. I comandi sopra il video mantengono la loro dimensione.",

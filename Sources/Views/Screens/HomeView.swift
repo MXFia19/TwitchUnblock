@@ -45,6 +45,14 @@ struct HomeView: View {
     /// Feuille des chaînes et catégories masquées (ligne « N masqués · Gérer »).
     @State private var showHidden     = false
     @State private var topLang: TopLang = .local
+    /// Tags exigés dans le top (carte de la to-do du 09/12, comme dans les
+    /// catégories), gardés tant que l'app tourne. Avec des tags, le top passe
+    /// par GQL même avec un compte (topViaGQL) : Helix ne filtre pas par tag.
+    @State private var topTags: [String] = []
+    /// Ligne des tags ouverte (bouton « Tag »), et ce qu'on y tape.
+    @State private var topTagBarOpen = false
+    @State private var topTagDraft = ""
+    @FocusState private var topTagFocused: Bool
     @State private var loadingFollowed = false
     /// Vrai d'emblée : l'accueil est recréé à chaque retour sur l'onglet, et
     /// le top se charge aussitôt (loadAll) ; sinon « Aucune chaîne en live »
@@ -736,29 +744,42 @@ struct HomeView: View {
 
     // MARK: – Onglet « Top »
     @ViewBuilder private var topTab: some View {
-        HStack(spacing: TSpace.xs) {
-            TChip(title: TopLanguage.name(TopLanguage.resolved(store.topLang), in: store.lang), isOn: topLang == .local) {
-                topLang = .local
-                Task { await loadTopStreams(.local) }
+        // Défile de côté : le bouton « Tag » montre les tags choisis.
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: TSpace.xs) {
+                TChip(title: TopLanguage.name(TopLanguage.resolved(store.topLang), in: store.lang), isOn: topLang == .local) {
+                    topLang = .local
+                    Task { await loadTopStreams(.local) }
+                }
+                TChip(title: store.t("top_world"), isOn: topLang == .all) {
+                    topLang = .all
+                    Task { await loadTopStreams(.all) }
+                }
+                TChip(title: topTags.isEmpty ? store.t("cat_tag") : topTags.joined(separator: ", "),
+                      icon: "tag", isOn: !topTags.isEmpty) {
+                    withAnimation(.easeOut(duration: 0.18)) { topTagBarOpen.toggle() }
+                    topTagFocused = topTagBarOpen
+                }
+                .accessibilityHint(store.t("cat_tag_sub"))
             }
-            TChip(title: store.t("top_world"), isOn: topLang == .all) {
-                topLang = .all
-                Task { await loadTopStreams(.all) }
-            }
-            Spacer(minLength: 0)
+            .padding(.horizontal, TSpace.lg)
         }
-        .padding(.horizontal, TSpace.lg)
+
+        if topTagBarOpen || !topTags.isEmpty {
+            TagFilterBar(tags: topTags, streams: topStreams, draft: $topTagDraft, focused: $topTagFocused) { setTopTags($0) }
+        }
 
         // Chaînes et catégories masquées écartées, dans l'ordre de Twitch.
         // Avec le compte, 50 au plus (Helix en donne 100 quand il y a des
-        // masqués) ; sans, tout ce qui a été chargé, page après page.
+        // masqués) ; sans, ou avec des tags (GQL), tout ce qui a été chargé,
+        // page après page.
         let top = HiddenContent.fill(top: topStreams, keep: store.showsStream,
-                                     limit: store.twitchToken == nil ? nil : 50)
+                                     limit: topViaGQL ? nil : 50)
         if loadingTop {
             TLoader()
         } else if topStreams.isEmpty {
-            TEmptyState(icon: "antenna.radiowaves.left.and.right",
-                        title: store.t("no_live"))
+            TEmptyState(icon: topTags.isEmpty ? "antenna.radiowaves.left.and.right" : "tag",
+                        title: store.t(topTags.isEmpty ? "no_live" : "top_tag_none"))
         } else {
             if top.streams.isEmpty {
                 TEmptyState(icon: "antenna.radiowaves.left.and.right",
@@ -853,8 +874,22 @@ struct HomeView: View {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
+    /// Top lu par GQL, page après page : sans compte, ou avec des tags (Helix
+    /// ne filtre pas par tag).
+    private var topViaGQL: Bool { store.twitchToken == nil || !topTags.isEmpty }
+
+    /// Nouveaux tags du top : il repart de la 1ʳᵉ page.
+    private func setTopTags(_ new: [String]) {
+        guard new != topTags else { return }
+        topTags = new
+        logger.info("RECHERCHE", "Filtre par tag", new.isEmpty ? "aucun" : new.joined(separator: ", "))
+        topStreams = []
+        Task { await loadTopStreams(topLang) }
+    }
+
     @MainActor private func loadTopStreams(_ l: TopLang, isRefresh: Bool = false) async {
         let lang = l == .local ? TopLanguage.resolved(store.topLang) : nil
+        let wanted = topTags
         topGen += 1
         let gen = topGen
         if topStreams.isEmpty && !isRefresh { loadingTop = true }
@@ -862,7 +897,7 @@ struct HomeView: View {
         // plus » reste affiché, et les pages qu'il a ajoutées restent aussi
         // (voir plus bas). Tout disparaissait toutes les 3 min, la liste
         // rétrécissant sous le doigt.
-        let silent = isRefresh && store.twitchToken == nil
+        let silent = isRefresh && topViaGQL
         if !silent {
             // Plus de « Charger plus » pendant le rechargement : l'ancienne suite
             // n'est peut-être plus la bonne (autre langue), et la garde
@@ -870,14 +905,20 @@ struct HomeView: View {
             topNext = nil
             topRefused = false
         }
-        guard let token = store.twitchToken else {
-            // Sans compte : même top, par la requête publique, par pages de
-            // 30 ; la suite passe par le Client-ID d'Android (loadMoreTop).
-            // Chaque rechargement repart de la 1ʳᵉ page ; en cas d'échec, la
-            // liste est gardée (sans suite, sauf rafraîchissement automatique).
-            let page = await getTopStreamsPageGQL(lang: lang, after: nil)
+        guard let token = store.twitchToken, wanted.isEmpty else {
+            // Sans compte, ou avec des tags : même top, par la requête
+            // publique, par pages de 30 ; la suite passe par le Client-ID
+            // d'Android (loadMoreTop). Chaque rechargement repart de la 1ʳᵉ
+            // page ; en cas d'échec, la liste est gardée (sans suite, sauf
+            // rafraîchissement automatique).
+            let page = await getTopStreamsPageGQL(lang: lang, after: nil, tags: wanted)
             // Un chargement plus récent est parti : c'est lui qui conclut.
             guard gen == topGen else { return }
+            // Tags choisis, aucun live ne les porte : liste vide, pas une panne.
+            if let page, page.streams.isEmpty, !wanted.isEmpty, !page.refused {
+                topStreams = []
+                topNext = nil
+            }
             if let page, !page.streams.isEmpty {
                 if silent, topStreams.count > 30 {
                     // Plus d'une page de 30 : seule la 1ʳᵉ est remplacée, la
@@ -929,20 +970,21 @@ struct HomeView: View {
     /// Page suivante du top sans compte (30 lives), sans doublon : les lives
     /// bougent d'une page à l'autre. Si Twitch refuse la suite, un message.
     @MainActor private func loadMoreTop() async {
-        guard let after = topNext, !loadingMoreTop, store.twitchToken == nil else { return }
+        guard let after = topNext, !loadingMoreTop, topViaGQL else { return }
         let l = topLang
         let lang = l == .local ? TopLanguage.resolved(store.topLang) : nil
+        let wanted = topTags
         loadingMoreTop = true
         defer { loadingMoreTop = false }
         let result = await loadMorePages(
             after: .gql(after), current: topStreams, token: nil,
             gql: { cur in
-                guard let p = await getTopStreamsPageGQL(lang: lang, after: cur) else { return nil }
+                guard let p = await getTopStreamsPageGQL(lang: lang, after: cur, tags: wanted) else { return nil }
                 return (p.streams, p.next, p.refused)
             },
             helix: { _, _ in nil })
-        // Top rechargé entre-temps (tirage, langue) : il est reparti de la 1ʳᵉ page.
-        guard l == topLang, topNext == after else { return }
+        // Top rechargé entre-temps (tirage, langue, tags) : il est reparti de la 1ʳᵉ page.
+        guard l == topLang, wanted == topTags, topNext == after else { return }
         // 1ʳᵉ page relue pendant ce temps (rafraîchissement qui garde la
         // suite) : sans les lives qu'elle a amenés.
         let known = Set(topStreams.map { $0.userLogin.lowercased() })
@@ -957,7 +999,9 @@ struct HomeView: View {
     /// 100 au lieu de 50, une fois.
     @MainActor private func refillTopIfNeeded() async {
         guard !topStreams.isEmpty, !loadingTop, !store.hidden.isEmpty else { return }
-        if store.twitchToken == nil {
+        // Avec des tags, même connecté : la page suivante (GQL), jamais un
+        // nouveau tirage, qui repasserait ici sans fin.
+        if topViaGQL {
             let visible = HiddenContent.fill(top: topStreams, keep: store.showsStream).streams.count
             guard visible < 24, topNext != nil, !loadingMoreTop else { return }
             await loadMoreTop()

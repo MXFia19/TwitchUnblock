@@ -635,7 +635,9 @@ struct CategoryStreamsView: View {
             }
             .padding(.bottom, TSpace.md)
 
-            if tagBarOpen || !tags.isEmpty { tagBar }
+            if tagBarOpen || !tags.isEmpty {
+                TagFilterBar(tags: tags, streams: streams, draft: $tagDraft, focused: $tagFocused) { setTags($0) }
+            }
 
             if loading {
                 Spacer()
@@ -835,75 +837,6 @@ struct CategoryStreamsView: View {
             .padding(.horizontal, TSpace.lg)
             .padding(.bottom, TSpace.sm)
         }
-    }
-
-    /// Tags exigés (✕ pour en retirer un), champ pour en ajouter (séparés par
-    /// des espaces), puis les tags les plus courants des lives chargés, à
-    /// toucher pour les ajouter.
-    private var tagBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: TSpace.sm) {
-                ForEach(tags, id: \.self) { tag in
-                    TChip(title: tag, icon: "xmark", isOn: true) { setTags(tags.filter { $0 != tag }) }
-                }
-                if tags.count < 5 {
-                    TextField(store.t("cat_tag_ph"), text: $tagDraft)
-                        .font(.tLabel)
-                        .foregroundColor(.tText)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .submitLabel(.search)
-                        .focused($tagFocused)
-                        .onSubmit { addTags(tagDraft) }
-                        .padding(.horizontal, TSpace.md)
-                        .frame(width: 140)
-                        .frame(minHeight: 32)
-                        .background(Color.tSurface)
-                        .cornerRadius(TRadius.chip)
-                        .accessibilityLabel(store.t("cat_tag"))
-                        .accessibilityHint(store.t("cat_tag_sub"))
-                    ForEach(tagSuggestions, id: \.self) { tag in
-                        TChip(title: tag, icon: "plus", isOn: false) { addTags(tag) }
-                    }
-                }
-            }
-            .padding(.horizontal, TSpace.lg)
-        }
-        .padding(.bottom, TSpace.md)
-    }
-
-    /// Les tags les plus courants des lives chargés (12 au plus), sans ceux
-    /// déjà choisis ; ceux qui commencent par ce qu'on tape, s'il y en a.
-    private var tagSuggestions: [String] {
-        let chosen = Set(tags.map { $0.lowercased() })
-        let typed = tagDraft.trimmingCharacters(in: .whitespaces).drop(while: { $0 == "#" }).lowercased()
-        var counts: [String: (name: String, n: Int)] = [:]
-        for stream in streams {
-            for t in stream.tags {
-                let k = t.lowercased()
-                guard !chosen.contains(k), typed.isEmpty || k.hasPrefix(typed) else { continue }
-                counts[k, default: (name: t, n: 0)].n += 1
-            }
-        }
-        return counts.values
-            .sorted { $0.n != $1.n ? $0.n > $1.n : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            .prefix(12)
-            .map(\.name)
-    }
-
-    /// Tags tapés ou touchés : séparés par des espaces ou des virgules, « # »
-    /// enlevé ; lettres et chiffres seulement, 25 caractères au plus (comme
-    /// sur Twitch). La casse tapée est gardée, sans doublon.
-    private func addTags(_ raw: String) {
-        var out = tags
-        for word in raw.split(whereSeparator: { $0 == " " || $0 == "," || $0.isNewline }) {
-            let v = String(word.drop(while: { $0 == "#" }))
-            guard (1...25).contains(v.count), v.allSatisfy({ $0.isLetter || $0.isNumber }),
-                  !out.contains(where: { $0.caseInsensitiveCompare(v) == .orderedSame }) else { continue }
-            out.append(v)
-        }
-        tagDraft = ""
-        setTags(Array(out.prefix(5)))
     }
 
     /// Nouvelle liste de tags : les lives sont rechargés.

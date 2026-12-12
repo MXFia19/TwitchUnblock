@@ -75,6 +75,7 @@ let kJapaneseStrings: [String: String] = [
     "cat_tag_ph": "タグを追加…",
     "cat_tag_sub": "このタグが付いた配信だけを表示（複数ならスペースで区切る）",
     "cat_tag_none": "このカテゴリーにはこのタグの配信がありません。",
+    "top_tag_none": "現在このタグの配信はありません。",
     "text_size": "文字サイズ",
     "text_size_sub": "システムの設定の代わりに、アプリ全体に適用",
     "text_size_page_sub": "アプリ内のすべての文字に適用されます。動画の上の操作ボタンはそのままのサイズです。",

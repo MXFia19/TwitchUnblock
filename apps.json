@@ -230,6 +230,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.110",
+          "buildVersion": "479",
+          "date": "2026-12-12T18:39:30Z",
+          "localizedDescription": "- Opening a clip now says \"Loading clip...\" instead of \"Loading VOD...\"\n- The Playlists tab of a channel page now shows its playlists (Twitch refused the request, so it was always empty)",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
+          "size": 5404622,
+          "commit": "cde17758cf2d7c05a41249202b4fa86ceee473c1"
+        },
+        {
           "version": "1.7.109",
           "buildVersion": "476",
           "date": "2026-12-12T10:29:30Z",
@@ -309,25 +318,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-467/TwitchUnblock.ipa",
           "size": 5285968,
           "commit": "e3418994d370c4305e6c3c6d773c643b9ecb0777"
-        },
-        {
-          "version": "1.7.97",
-          "buildVersion": "466",
-          "date": "2026-12-08T07:03:42Z",
-          "localizedDescription": "- Double-tapping the left or right of a live now goes back or forward 10 s by default, like on a VOD (in landscape, the middle still shows or hides the chat).\n- Muted, the app no longer pauses other apps: a movie can play with sound while a muted live stays in picture in picture.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-466/TwitchUnblock.ipa",
-          "size": 5231805,
-          "commit": "b5fc948c1a6d716cf43bd01a620902e6c474f091"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.109",
-      "versionDate": "2026-12-12T10:29:30Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-476/TwitchUnblock.ipa",
-      "size": 5404500
+      "version": "1.7.110",
+      "versionDate": "2026-12-12T18:39:30Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
+      "size": 5404622
     }
   ],
   "news": []

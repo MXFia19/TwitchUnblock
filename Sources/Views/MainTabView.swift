@@ -3393,7 +3393,7 @@ struct MainTabView: View {
             if let alt = await alternateLive(login: channel.lowercased(), current: mainSource, lowLatency: lowLatency) {
                 guard gen == loadGeneration else { return }
                 switch await clean(alt.master) {
-                case .some(.some(let links)): picked = (links, alt.master.variants, alt.source)
+                case .some(.some(let links)): picked = (links: links, variants: alt.master.variants, source: Optional(alt.source))
                 case .some(.none): logger.info("PUB", "Pub aussi sur l'autre source", alt.source)
                 case .none: logger.warn("PUB", "Autre source injoignable", alt.source)
                 }
@@ -3407,7 +3407,7 @@ struct MainTabView: View {
                     return
                 }
                 switch await clean(master) {
-                case .some(.some(let links)): picked = (links, master.variants, nil)
+                case .some(.some(let links)): picked = (links: links, variants: master.variants, source: String?.none)
                 case .some(.none):
                     if gen == loadGeneration { adBackup.busy = false }
                     logger.info("PUB", "Pub aussi sur le flux autoplay", "pub gardée")

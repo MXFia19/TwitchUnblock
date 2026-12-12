@@ -1298,11 +1298,13 @@ func alternateLive(login: String, current: String?, lowLatency: Bool) async -> (
     guard login.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }), !login.isEmpty else { return nil }
     if current == "twitch" {
         let found = await bulgariaLiveLinks(login: login)
-        return found.links.isEmpty ? nil : (found, "bg")
+        if found.links.isEmpty { return nil }
+        return (master: found, source: "bg")
     }
     guard let token = await getAccessToken(id: login, isLive: true) else { return nil }
     let found = await usherLiveLinks(login: login, token: token, lowLatency: lowLatency, timeout: 5)
-    return found.links.isEmpty ? nil : (found, "twitch")
+    if found.links.isEmpty { return nil }
+    return (master: found, source: "twitch")
 }
 
 // MARK: – Lives verticaux (Dual Format)

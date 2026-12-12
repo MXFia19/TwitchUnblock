@@ -129,6 +129,9 @@ struct VodChatView: View {
                             guard autoScroll, !userScrolling else { return }
                             proxy.scrollTo(bottomAnchor, anchor: .bottom)
                         }
+                        // Mode lecture : plus de purge des anciens messages, qui
+                        // faisait glisser la vue (VodChatService.pauseTrim).
+                        .onChange(of: autoScroll) { vod.pauseTrim = !$0 }
 
                         // État vide / chargement
                         if vod.messages.isEmpty {

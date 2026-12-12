@@ -70,6 +70,13 @@ final class VodChatService: ObservableObject {
     private var failures = 0
 
     private let maxMessages = 200
+    private let maxMessagesPaused = 600   // plafond dur pendant la lecture (pauseTrim)
+    /// Vrai quand on est remonté lire les anciens messages (VodChatView, mode
+    /// lecture) : les plus anciens ne sont plus purgés à chaque message, comme
+    /// dans le chat du direct (ChatService.pauseTrim). Purgés en haut de la
+    /// liste, ils faisaient glisser la vue vers les nouveaux : le chat
+    /// « descendait tout seul » pendant la lecture.
+    var pauseTrim = false
     private let lookahead: Double = 30  // charge la suite tant qu'on a moins de 30 s d'avance
 
     /// Hash de la persisted query utilisée par le site (capturé au cartographe).
@@ -306,7 +313,8 @@ final class VodChatService: ObservableObject {
             if isShown(m) { m.alt = !lastAlt; lastAlt = m.alt }
             list.insert(m, at: 0)
         }
-        if list.count > maxMessages { list = Array(list.prefix(maxMessages)) }
+        let cap = pauseTrim ? maxMessagesPaused : maxMessages
+        if list.count > cap { list = Array(list.prefix(cap)) }
         messages = list
     }
 

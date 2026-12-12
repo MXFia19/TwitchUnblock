@@ -478,8 +478,8 @@ struct MainTabView: View {
                     .background(EdgeSwipeCloser(enabled: store.edgeSwipeClose && playerVisible && !closingPlayer) {
                         stopPlayer()
                     })
-                    // Réduit sous iOS 16, une fois effacé : derrière l'app
-                    // (playerTucked), plus par-dessus tout.
+                    // Réduit sous iOS 16 ou 17, une fois effacé : derrière
+                    // l'app (playerTucked), plus par-dessus tout.
                     .zIndex(playerVisible || !playerTucked ? 100 : -1)
                     .transition(.opacity)
             }
@@ -955,10 +955,12 @@ struct MainTabView: View {
         // prenaient les touchers, et l'app ne répondait plus — le son et le
         // PiP, eux, continuaient. Une fois le fondu fini, il passe derrière
         // l'app, sans quitter la fenêtre (son, PiP) ; il repasse devant dès
-        // qu'il revient. iOS 17 et plus : rien ne change.
+        // qu'il revient. Même chose sous iOS 17 (17.2, fb_mxgrwhap : lecteur
+        // glissé vers le bas, plus aucun toucher ne passait, le direct
+        // continuait dans la mini-barre). iOS 18 et plus : rien ne change.
         .onChange(of: playerVisible) { visible in
             if visible { playerTucked = false; return }
-            if #available(iOS 17, *) { return }
+            if #available(iOS 18, *) { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 if !playerVisible { playerTucked = true }
             }

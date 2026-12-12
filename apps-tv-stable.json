@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.74",
+          "buildVersion": "74",
+          "date": "2026-12-12T11:58:01Z",
+          "localizedDescription": "- Settings → Recent errors has the \"Detailed log\" switch and \"Send the log to the developer\".",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-74/TwitchUnblockTV.ipa",
+          "size": 3094784,
+          "commit": "42fec47f626e0ff4286f60daf78f447869799a96"
+        },
+        {
           "version": "0.1.66",
           "buildVersion": "66",
           "date": "2026-12-02T07:29:34Z",
@@ -70,10 +79,10 @@
           "commit": "31361aace31427663ca25a06adabd44206b8dd28"
         }
       ],
-      "version": "0.1.66",
-      "versionDate": "2026-12-02T07:29:34Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-66/TwitchUnblockTV.ipa",
-      "size": 3027326
+      "version": "0.1.74",
+      "versionDate": "2026-12-12T11:58:01Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-74/TwitchUnblockTV.ipa",
+      "size": 3094784
     }
   ]
 }

@@ -29,7 +29,7 @@ An open-source app for iPhone, iPad and Apple TV.
 
 #### 📺 Watching
 - **No subscription needed:** every live and every VOD, at full quality.
-- **Fewer ads:** the ad segments it recognizes are cut before playback, and 🧪 during an ad break the live keeps going in 360p through Twitch’s preview stream. Subscribed or on Turbo? No ads at all, through your account.
+- **Fewer ads:** the ad segments it recognizes are cut before playback, and during an ad break the live keeps going in 360p through Twitch’s preview stream. Subscribed or on Turbo? No ads at all, through your account.
 - **Live sources in your order:** the Bulgaria relay (test), official Twitch, or your own source or proxy.
 - **A real player:** picture in picture, a mini player, background audio, AirPlay, sleep timer, speed from 0.25× to 2×, double-tap ±10 s, pinch to zoom.
 - **Rewind a live** (DVR), or stay close to the live edge with low latency.
@@ -40,7 +40,7 @@ An open-source app for iPhone, iPad and Apple TV.
 #### 💬 Chat
 - **The real Twitch chat:** read, send and reply, with Twitch, BTTV, FFZ and 7TV emotes, badges and recent messages.
 - **Polls, predictions, hype trains, raids and pinned messages.** On VODs, the chat replays in sync.
-- **Who's in the chat, and tools for moderators:** delete a message, timeout, ban. 🧪
+- **Who's in the chat, and tools for moderators:** delete a message, timeout, ban.
 - **Your layout:** resize it, pick one of three landscape layouts or drag it over the video, and set sizes and filters.
 
 #### 🎁 With your Twitch account

@@ -230,6 +230,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.112",
+          "buildVersion": "481",
+          "date": "2026-12-12T19:01:20Z",
+          "localizedDescription": "- During an ad break, the player now first tries your other source (official Twitch or Bulgaria) in your quality, and only falls back to the 360p preview stream if that one has an ad too\n- The ad-break setting is now called \"During ad breaks: another source or 360p\"\n- Your own channel no longer shows a Follow button (Twitch doesn't let an account follow itself)\n- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-481/TwitchUnblock.ipa",
+          "size": 5411103,
+          "commit": "fb73e676d665421b52bbca399fa07a3a1b2bb1ab"
+        },
+        {
           "version": "1.7.110",
           "buildVersion": "479",
           "date": "2026-12-12T18:39:30Z",
@@ -309,25 +318,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-468/TwitchUnblock.ipa",
           "size": 5285958,
           "commit": "a323aa798517b53ddcf5f86a901da44f2e312589"
-        },
-        {
-          "version": "1.7.98",
-          "buildVersion": "467",
-          "date": "2026-12-08T07:41:01Z",
-          "localizedDescription": "- The chat's ⋯ menu now shows who's in the chat, like Twitch's Community tab: the channel, its moderators, its VIPs and everyone else, with a search. Twitch only gives the full list to moderators; for everyone else, it lists the people who chatted.\n- Moderators get moderation tools on a person's card: delete a message, timeout (1 min to 24 h), ban and unban. The first time, they ask Twitch for one more permission.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-467/TwitchUnblock.ipa",
-          "size": 5285968,
-          "commit": "e3418994d370c4305e6c3c6d773c643b9ecb0777"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.110",
-      "versionDate": "2026-12-12T18:39:30Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
-      "size": 5404622
+      "version": "1.7.112",
+      "versionDate": "2026-12-12T19:01:20Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-481/TwitchUnblock.ipa",
+      "size": 5411103
     }
   ],
   "news": []

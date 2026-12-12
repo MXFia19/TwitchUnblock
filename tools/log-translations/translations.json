@@ -854,6 +854,8 @@
  "Pause pub : flux autoplay de Twitch": ["Ad break: Twitch's autoplay stream", "Pausa publicitaria: flujo autoplay de Twitch", "Рекламная пауза: поток autoplay Twitch"],
  "plus de flux autoplay pour ce direct": ["no more autoplay stream for this live", "no más flujo autoplay para este directo", "больше без потока autoplay для этой трансляции"],
  "Pub aussi sur le flux autoplay": ["Ad on the autoplay stream too", "Anuncio también en el flujo autoplay", "Реклама и в потоке autoplay"],
+ "Pub aussi sur l'autre source": ["Ad on the other source too", "Anuncio también en la otra fuente", "Реклама и в другом источнике"],
+ "Autre source injoignable": ["Other source unreachable", "Otra fuente inaccesible", "Другой источник недоступен"],
  "Pub encore au bord de la source d'avant": ["Ad still at the edge of the previous source", "Anuncio aún en el borde de la fuente anterior", "Реклама всё ещё на краю прежнего источника"],
  "pub gardée": ["ad kept", "anuncio mantenido", "реклама остаётся"],
  "Pub toujours là après 20 vérifications": ["Ad still there after 20 checks", "Anuncio todavía presente tras 20 comprobaciones", "Реклама всё ещё идёт после 20 проверок"],

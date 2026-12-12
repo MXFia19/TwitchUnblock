@@ -400,7 +400,7 @@ iPhone apps.
   ad-free source. Waiting through a break is not counted as a stall, so it no
   longer lowers the quality or pushes the live further from the edge.
   Contributed by [ihavenoface](https://github.com/ihavenoface) (PR #11, #12).
-* 📺 **360p without ads during ad breaks** — when Twitch puts an ad break,
+* 📺 **Another source or 360p without ads during ad breaks** — when Twitch puts an ad break,
   or an ad at the start, into the live, the player asks Twitch for its
   preview stream (the “autoplay” player that starts by itself in Twitch’s
   lists: 360p at most, no Device-ID) and, if the edge of its playlist has no
@@ -413,9 +413,16 @@ iPhone apps.
   (afternoon). If it has an ad too, or can’t be reached, nothing changes
   (filtered ad, countdown); after two breaks in a row right after a return,
   or if that stream fails, the live stays on its source until it is opened
-  again. Settings → Player → *During ad breaks: live in 360p*, on by
-  default. Main player only; Higher qualities through your account keep
-  their own switch to the 1080p ad-free source.
+  again. 🧪 Before that stream, the player tries your **other source in
+  your quality**: official Twitch (a token asked from the device) when you
+  watch through another source, or the Bulgaria relay when you already
+  watch through official Twitch. Twitch stitches ads per session, so a
+  break on one source is often missing on the other; it is only used if the
+  edge of its playlist has no ad, its name shows in the player's source
+  menu during the break, and the live goes back to your source the same
+  way afterwards. Settings → Player → *During ad breaks: another source or
+  360p*, on by default. Main player only; Higher qualities through your
+  account keep their own switch to the 1080p ad-free source.
 * 🎚️ **A VOD quality the CDN refuses is skipped** — when Twitch's CDN refuses a
   quality of a VOD (HTTP 403/404, “You do not have permission…”), the player
   no longer stops on “Retry”: it sets that quality aside for this VOD and plays
@@ -1109,7 +1116,9 @@ iPhone apps.
 * ➕ **Follow without an account** — signed out, **Follow** keeps the channel
   on this device. It shows in Following and live notifications cover it
   (Settings → Features in testing → Live notifications). Following a
-  channel you had hidden shows it again.
+  channel you had hidden shows it again. 🧪 Your own channel (the
+  account you're signed in with) has no **Follow** button: Twitch refuses to
+  let an account follow itself.
 * 🗳️ **Developer polls** — when I run a poll, a card shows on Home under
   the announcement. You vote anonymously (one vote per device), can change
   your vote until the poll ends, and can pick several answers when the poll
@@ -1499,7 +1508,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Low latency mode** (*Mode faible latence*) — on by default · Stays as close to live as possible, like on Twitch. It may buffer a bit more on a slow connection. Applies to the next stream you open.
 - **Watch ad-free with my sub** (*Regarder sans pub avec mon abonnement*) — on by default · If you're subscribed to the channel (or have Turbo), the stream goes through your Twitch account: no ad breaks, just like on Twitch, and Twitch sees your account watching. Needs the web session. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
 - **Higher qualities (if the channel offers them)** (*Qualités supérieures (si la chaîne les propose)*) — off by default · 1440p and above, sometimes in HEVC or AV1, on channels using Enhanced Broadcasting; they go through your account (web session). Without a sub or Turbo, playback drops to 1080p without ads during Twitch ad breaks, then comes back. The row shows what this device can decode. Greyed out while “Watch ad-free with my sub” is off, and hidden while “No Twitch account” is on. Applies to the next stream you open.
-- **During ad breaks: live in 360p** (*Pendant les pubs : direct en 360p*) — on by default · When Twitch puts an ad break (or an ad at the start) into the live, the player switches to Twitch’s preview stream (the “autoplay” player, 360p at most), which Twitch almost never fills with ads, then comes back to your quality when the break is over. If that stream has an ad too, nothing changes: the ad is filtered out and its countdown shows. Main player only (not multi-live), not with Higher qualities through your account (they have their own switch) nor the vertical picture. Synced with your Twitch account (Sync my settings).
+- **During ad breaks: another source or 360p** (*Pendant les pubs : autre source ou 360p*) 🧪 — on by default · When Twitch puts an ad break (or an ad at the start) into the live, the player first tries the other source in your quality (official Twitch, or Bulgaria if you already watch through official Twitch); if it has an ad too, Twitch’s preview stream (the “autoplay” player, 360p at most), which Twitch almost never fills with ads. It comes back to your source and quality when the break is over. If both have an ad, nothing changes: the ad is filtered out and its countdown shows. Main player only (not multi-live), not with Higher qualities through your account (they have their own switch) nor the vertical picture. Synced with your Twitch account (Sync my settings).
 - **Live source order** (*Ordre des sources du direct*) — default: Bulgaria (test), then Official Twitch (ads) (*Bulgarie (test)*, *Twitch officiel (pubs)*) · Sources are tried in this order: if one doesn't answer, the next takes over. Reorder them with **Move up** / **Move down** (*Monter* / *Descendre*), or reset with **Default order** (*Ordre par défaut*). Your own sources and proxies go first, and picking a source in the player's menu moves it to the top. No source blocks the channel's own ad breaks; if you're subscribed, use “Watch ad-free with my sub”.
 - **My source** (*Ma source*) — empty by default · Address of your own luminous-ttv server (https://…); it goes to the top of the source order. **Add a source** (*Ajouter une source*) adds more, up to 5.
 - **My proxy** (*Mon proxy*) — empty by default · Your own HTTP proxy (host:port, e.g. a TTV LOL PRO proxy), with an optional **Username** and **Password** (*Identifiant* / *Mot de passe*). The playback token and the stream's playlists go through it; the video itself still comes from Twitch. It goes to the top of the source order, and the next source takes over if it doesn't answer. **Test the proxy** (*Tester le proxy*) checks it. Pasting user:pass@host:port fills the three fields, and **Add a proxy** (*Ajouter un proxy*) adds more, up to 5. The password stays in the device's keychain, never in the backup.

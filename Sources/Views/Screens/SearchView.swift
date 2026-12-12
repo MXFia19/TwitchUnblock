@@ -680,7 +680,7 @@ struct SearchView: View {
             // (« Chaînes suivies ») dès qu'elle est en live.
             // Avec une session web, c'est un vrai suivi Twitch ; sans, il reste
             // sur cet appareil.
-            if !channelName.isEmpty, let on = follow.isFollowing {
+            if !channelName.isEmpty, !store.isOwnChannel(channelName), let on = follow.isFollowing {
                 let local = store.twitchWebToken == nil
                 HStack(spacing: TSpace.sm) {
                     Button {

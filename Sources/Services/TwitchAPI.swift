@@ -1287,6 +1287,24 @@ func autoplayLive(login: String, lowLatency: Bool) async -> MasterPlaylist? {
     return master
 }
 
+/// Autre source du direct pour une pause pub (MainTabView.startAdBackup),
+/// dans toutes ses qualités : Twitch officiel (jeton « embed » demandé depuis
+/// l'appareil) si la source en cours en est une autre, sinon le relais de
+/// Sofia. Une nouvelle séance : Twitch coud ses pubs par séance, et une pause
+/// sur une source manque souvent à l'autre (fb_mxj2xmid). nil : rien de
+/// joignable à temps.
+func alternateLive(login: String, current: String?, lowLatency: Bool) async -> (master: MasterPlaylist, source: String)? {
+    let login = login.lowercased()
+    guard login.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }), !login.isEmpty else { return nil }
+    if current == "twitch" {
+        let found = await bulgariaLiveLinks(login: login)
+        return found.links.isEmpty ? nil : (found, "bg")
+    }
+    guard let token = await getAccessToken(id: login, isLive: true) else { return nil }
+    let found = await usherLiveLinks(login: login, token: token, lowLatency: lowLatency, timeout: 5)
+    return found.links.isEmpty ? nil : (found, "twitch")
+}
+
 // MARK: – Lives verticaux (Dual Format)
 /// Image verticale d'un direct en « Dual Format » (le streamer envoie aussi
 /// une image 9:16, que l'app de Twitch montre téléphone tenu droit). Seule la

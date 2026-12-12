@@ -193,6 +193,13 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// Chaîne du compte connecté : pas de bouton Suivre (Twitch refuse de se
+    /// suivre soi-même, « service error » dans le journal de fb_mxjlla9z).
+    func isOwnChannel(_ login: String) -> Bool {
+        guard let me = twitchLogin?.lowercased(), !me.isEmpty else { return false }
+        return me == login.lowercased()
+    }
+
     // MARK: – Points
     /// Réclamer automatiquement les coffres bonus dès qu'ils sont disponibles.
     @Published var autoClaimChest: Bool = true {

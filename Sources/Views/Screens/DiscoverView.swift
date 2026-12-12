@@ -890,7 +890,7 @@ private struct DiscoverFollowButton: View {
 
     var body: some View {
         Group {
-            if let on = follow.isFollowing {
+            if !store.isOwnChannel(login), let on = follow.isFollowing {
                 Button {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     if on {

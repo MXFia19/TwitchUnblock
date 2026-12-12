@@ -3351,15 +3351,19 @@ struct MainTabView: View {
         verticalBackup = nil
     }
 
-    // MARK: – Pauses pub : flux autoplay de Twitch
+    // MARK: – Pauses pub : autre source, ou flux autoplay de Twitch
     /// Pause pub à l'écran sur la source en cours (adBreakChanged), réglage
-    /// « Pendant les pubs : direct en 360p » actif : le flux d'aperçu de
-    /// Twitch (lecteur « autoplay », 360p au plus), que Twitch sert presque
-    /// toujours sans pub, le temps de la pause — comme un changement de
-    /// qualité : lecteur, chat et Live Activity restent. Seulement si le bord
-    /// de sa playlist est sans pub ; sinon rien ne change (pub filtrée,
-    /// compte à rebours). Pas pendant les qualités supérieures (HQLive a sa
-    /// propre bascule), l'image verticale, ni l'enregistrement (DVR).
+    /// « Pendant les pubs : autre source ou 360p » actif, le temps de la
+    /// pause — comme un changement de qualité : lecteur, chat et Live
+    /// Activity restent. D'abord l'autre source (Twitch officiel depuis
+    /// l'appareil, ou le relais de Sofia si c'est déjà Twitch officiel), dans
+    /// toutes ses qualités : Twitch coud ses pubs par séance, et une pause
+    /// d'une source manque souvent à l'autre (fb_mxj2xmid). Sinon le flux
+    /// d'aperçu de Twitch (lecteur « autoplay », 360p au plus), que Twitch
+    /// sert presque toujours sans pub. Chacun seulement si le bord de sa
+    /// playlist est sans pub ; sinon rien ne change (pub filtrée, compte à
+    /// rebours). Pas pendant les qualités supérieures (HQLive a sa propre
+    /// bascule), l'image verticale, ni l'enregistrement (DVR).
     private func startAdBackup(remaining left: Int) {
         guard store.adBackup, hqLive == nil, !verticalOn, adBackup.current == nil,
               !adBackup.busy, !adBackup.off, linksAreLive, dvrSourceChannel == nil,
@@ -3374,28 +3378,48 @@ struct MainTabView: View {
         let mainSource = liveSourceUsed
         let lowLatency = store.lowLatency
         Task { @MainActor in
-            let master = await autoplayLive(login: channel.lowercased(), lowLatency: lowLatency)
-            guard gen == loadGeneration else { return }
-            guard let master, !master.links.isEmpty else {
-                adBackup.busy = false
-                return
+            /// Liens prêts à lire si le bord de leur playlist est sans pub
+            /// (sinon Twitch y a mis la pub aussi, et la bascule ne gagnerait
+            /// rien) ; .some(nil) s'il a une pub, .none s'il est injoignable.
+            func clean(_ master: MasterPlaylist) async -> QualityLinks?? {
+                let links = LivePlaylistLoader.wrap(master.links, lowLatency: lowLatency)
+                let key = currentQuality(links, variants: master.variants)
+                guard let url = links[key].flatMap({ URL(string: $0) }).flatMap({ LivePlaylistLoader.unwrap($0) }),
+                      let pending = await AdBreakMonitor.adWait(at: url, window: hqEdgeWindow, timeout: 3) else { return .none }
+                return .some(pending == 0 ? links : nil)
             }
-            // Le bord de sa playlist doit être sans pub : sinon Twitch y a mis
-            // la pub aussi, et la bascule ne gagnerait rien.
-            let backup = LivePlaylistLoader.wrap(master.links, lowLatency: lowLatency)
-            let key = currentQuality(backup, variants: master.variants)
-            guard let url = backup[key].flatMap({ URL(string: $0) }).flatMap({ LivePlaylistLoader.unwrap($0) }),
-                  let pending = await AdBreakMonitor.adWait(at: url, window: hqEdgeWindow, timeout: 3) else {
-                if gen == loadGeneration { adBackup.busy = false }
-                logger.warn("PUB", "Flux autoplay injoignable", "pub gardée")
-                return
+            var picked: (links: QualityLinks, variants: [String: VariantInfo], source: String?)? = nil
+            // 1. L'autre source, dans ta qualité.
+            if let alt = await alternateLive(login: channel.lowercased(), current: mainSource, lowLatency: lowLatency) {
+                guard gen == loadGeneration else { return }
+                switch await clean(alt.master) {
+                case .some(.some(let links)): picked = (links, alt.master.variants, alt.source)
+                case .some(.none): logger.info("PUB", "Pub aussi sur l'autre source", alt.source)
+                case .none: logger.warn("PUB", "Autre source injoignable", alt.source)
+                }
             }
-            guard gen == loadGeneration else { return }
+            // 2. Sinon le flux autoplay, 360p au plus.
+            if picked == nil {
+                let master = await autoplayLive(login: channel.lowercased(), lowLatency: lowLatency)
+                guard gen == loadGeneration else { return }
+                guard let master, !master.links.isEmpty else {
+                    adBackup.busy = false
+                    return
+                }
+                switch await clean(master) {
+                case .some(.some(let links)): picked = (links, master.variants, nil)
+                case .some(.none):
+                    if gen == loadGeneration { adBackup.busy = false }
+                    logger.info("PUB", "Pub aussi sur le flux autoplay", "pub gardée")
+                    return
+                case .none:
+                    if gen == loadGeneration { adBackup.busy = false }
+                    logger.warn("PUB", "Flux autoplay injoignable", "pub gardée")
+                    return
+                }
+            }
+            guard gen == loadGeneration, let picked else { return }
             adBackup.busy = false
-            guard pending == 0 else {
-                logger.info("PUB", "Pub aussi sur le flux autoplay", "pub gardée")
-                return
-            }
             // Pause finie pendant la recherche, ou lecture changée entre-temps
             // (autre source, qualités supérieures, image verticale, pause).
             guard let now = adBackup.breakLeft, qualityLinks == main, hqLive == nil, !verticalOn,
@@ -3414,12 +3438,21 @@ struct MainTabView: View {
             } else {
                 adBackup.quickAds = 0
             }
-            adBackup.current = AdBackupLive(main: main, mainVariants: mainVariants, mainSource: mainSource)
-            qualityLinks = backup
-            qualityVariants = master.variants
-            let q = hqQualityLabel(backup, master.variants)
-            showHQNotice(store.t("hq_ad_fallback").replacingOccurrences(of: "{q}", with: q), once: "hq_ad_fallback")
-            logger.info("PUB", "Pause pub : flux autoplay de Twitch", "\(q) · \(now) s")
+            adBackup.current = AdBackupLive(main: main, mainVariants: mainVariants, mainSource: mainSource,
+                                            altSource: picked.source)
+            qualityLinks = picked.links
+            qualityVariants = picked.variants
+            let q = hqQualityLabel(picked.links, picked.variants)
+            if let alt = picked.source {
+                // L'autre source : son nom dans le menu du lecteur, le temps de la pause.
+                liveSourceUsed = alt
+                let name = adSourceName(alt)
+                showHQNotice(store.t("ad_alt_on").replacingOccurrences(of: "{s}", with: name), once: "ad_alt_on")
+                logger.info("PUB", "Pause pub : autre source", "\(alt) · \(q) · \(now) s")
+            } else {
+                showHQNotice(store.t("hq_ad_fallback").replacingOccurrences(of: "{q}", with: q), once: "hq_ad_fallback")
+                logger.info("PUB", "Pause pub : flux autoplay de Twitch", "\(q) · \(now) s")
+            }
             scheduleAdBackupReturn(after: TimeInterval(now) + 2)
         }
     }
@@ -3478,6 +3511,12 @@ struct MainTabView: View {
         }
     }
 
+    /// Nom d'une source dans les avis d'une pause pub, sans sa précision
+    /// entre parenthèses (« Twitch officiel », pas « Twitch officiel (pubs) »).
+    private func adSourceName(_ id: String) -> String {
+        store.liveSourceName(id).replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression)
+    }
+
     /// Fin de la pause pub : retour aux liens d'avant, dans la qualité qu'ils
     /// avaient (la qualité choisie n'a pas changé pendant la pause).
     private func returnFromAdBackup() {
@@ -3490,7 +3529,12 @@ struct MainTabView: View {
         qualityVariants = live.mainVariants
         liveSourceUsed = live.mainSource
         let q = hqQualityLabel(live.main, live.mainVariants)
-        showHQNotice(store.t("hq_ad_back").replacingOccurrences(of: "{q}", with: q), once: "hq_ad_back")
+        if live.altSource != nil, let back = live.mainSource {
+            showHQNotice(store.t("ad_alt_back").replacingOccurrences(of: "{s}", with: adSourceName(back)),
+                         once: "ad_alt_back")
+        } else {
+            showHQNotice(store.t("hq_ad_back").replacingOccurrences(of: "{q}", with: q), once: "hq_ad_back")
+        }
         logger.info("PUB", "Fin de la pause pub : retour à la source d'avant", q)
     }
 
@@ -3779,11 +3823,12 @@ private struct HQLive {
     var switches = 0
 }
 
-/// Pauses pub d'un direct passées sur le flux autoplay de Twitch
-/// (AppStore.adBackup ; MainTabView.startAdBackup), remis à zéro à chaque
-/// lecture (resetHQLive).
+/// Pauses pub d'un direct passées sur une autre source ou le flux autoplay
+/// de Twitch (AppStore.adBackup ; MainTabView.startAdBackup), remis à zéro à
+/// chaque lecture (resetHQLive).
 private struct AdBackupSession {
-    /// Sur le flux autoplay en ce moment : les liens d'avant, pour le retour.
+    /// Sur l'autre source ou le flux autoplay en ce moment : les liens
+    /// d'avant, pour le retour.
     var current: AdBackupLive? = nil
     /// Secondes restantes de la pause à l'écran (adBreakChanged), nil hors pause.
     var breakLeft: Int? = nil
@@ -3802,6 +3847,8 @@ private struct AdBackupLive {
     let main: QualityLinks
     let mainVariants: [String: VariantInfo]
     let mainSource: String?
+    /// Autre source lue pendant la pause (« twitch », « bg ») ; nil : flux autoplay.
+    var altSource: String? = nil
 }
 
 // MARK: – Mini-lecteur (lecteur réduit)

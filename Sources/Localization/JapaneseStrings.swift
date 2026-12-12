@@ -102,6 +102,7 @@ let kJapaneseStrings: [String: String] = [
     "btn_clear": "クリア",
     "loading": "読み込み中...",
     "loading_vod": "VOD を読み込み中...",
+    "loading_clip": "クリップを読み込み中...",
     "loading_channels": "フォロー中のチャンネルを読み込み中...",
     "loading_top": "人気の配信を読み込み中...",
     "vod_ready": "VOD を再生中です！",

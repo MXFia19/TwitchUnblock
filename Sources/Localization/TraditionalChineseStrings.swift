@@ -81,6 +81,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "btn_clear": "清除",
     "loading": "載入中…",
     "loading_vod": "正在載入 VOD…",
+    "loading_clip": "正在載入精華片段…",
     "loading_channels": "正在載入你的頻道…",
     "loading_top": "正在載入熱門…",
     "vod_ready": "VOD 播放中！",

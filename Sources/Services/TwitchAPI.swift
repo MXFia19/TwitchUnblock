@@ -3562,7 +3562,7 @@ func getCollections(login: String) async -> [PlaylistData] {
       items(first: 50) { totalCount edges { node { ... on Video {
         id title lengthSeconds createdAt previewThumbnailURL(width: 320, height: 180)
       } } } }
-    } } } }
+    } } } } }
     """
     guard let d = await gqlRequest(q, ["l": login.lowercased()]),
           let user = d["user"] as? [String: Any],

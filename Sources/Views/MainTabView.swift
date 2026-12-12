@@ -1158,7 +1158,7 @@ struct MainTabView: View {
                     // par-dessus tout, sans issue).
                     VStack(spacing: TSpace.md) {
                         ProgressView().tint(.tPrimary).scaleEffect(1.3)
-                        Text(store.t(isLivePlaying ? "loading" : "loading_vod"))
+                        Text(store.t(isLivePlaying ? "loading" : isClipPlaying ? "loading_clip" : "loading_vod"))
                             .font(.tCardTitle).foregroundColor(.tMuted)
                         if let source = loadingSource {
                             Text(store.t("loading_source")

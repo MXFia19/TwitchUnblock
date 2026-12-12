@@ -100,6 +100,7 @@ let kRussianStrings: [String: String] = [
     "btn_clear": "Очистить",
     "loading": "Загрузка...",
     "loading_vod": "Загрузка VOD...",
+    "loading_clip": "Загрузка клипа...",
     "loading_channels": "Загрузка ваших каналов...",
     "loading_top": "Загрузка топа...",
     "vod_ready": "VOD воспроизводится!",

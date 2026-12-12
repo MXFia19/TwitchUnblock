@@ -101,6 +101,7 @@ let kItalianStrings: [String: String] = [
     "btn_clear": "Cancella",
     "loading": "Caricamento...",
     "loading_vod": "Caricamento VOD...",
+    "loading_clip": "Caricamento clip...",
     "loading_channels": "Caricamento dei tuoi canali...",
     "loading_top": "Caricamento delle dirette più seguite...",
     "vod_ready": "VOD in riproduzione!",

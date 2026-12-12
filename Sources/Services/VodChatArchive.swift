@@ -217,7 +217,7 @@ enum VodChatArchive {
         let dest = dir.appendingPathComponent(name)
         if FileManager.default.fileExists(atPath: dest.path) { return name }
         guard let u = URL(string: url),
-              let (data, resp) = try? await URLSession.shared.data(from: u),
+              let (data, resp) = try? await URLSession.shared.tracedData(from: u),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               (try? data.write(to: dest, options: .atomic)) != nil else { return nil }
         return name

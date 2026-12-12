@@ -52,7 +52,7 @@ final class AnnouncementService: ObservableObject {
         guard let url = URL(string: "\(APIConfig.base)/api/announcement") else { return }
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return }
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return }
         QuotaPause.note(resp)
         guard (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
@@ -131,7 +131,7 @@ final class AnnouncementService: ObservableObject {
             "id": UsageService.shared.installId,
             "emoji": emoji.map { $0 as Any } ?? NSNull(),
         ])
-        return ((try? await URLSession.shared.data(for: req))?.1 as? HTTPURLResponse)?.statusCode ?? 0
+        return ((try? await URLSession.shared.tracedData(for: req))?.1 as? HTTPURLResponse)?.statusCode ?? 0
     }
 
     private func setReaction(_ emoji: String?, for id: String) {

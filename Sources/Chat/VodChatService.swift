@@ -19,6 +19,9 @@ final class VodChatService: ObservableObject {
     @Published var ready        = false
     @Published var channelLogin = ""
     @Published var errorMsg: String? = nil
+    /// Fond alterné : ce message s'affiche-t-il (filtres des réglages) ?
+    /// Fourni par VodChatView, comme pour le chat du direct.
+    var isShown: (ChatMessage) -> Bool = { _ in true }
 
     private var videoId   = ""
     /// Chaîne de la VOD (badges d'abonné de la fiche d'un badge touché).
@@ -67,6 +70,13 @@ final class VodChatService: ObservableObject {
     private var failures = 0
 
     private let maxMessages = 200
+    private let maxMessagesPaused = 600   // plafond dur pendant la lecture (pauseTrim)
+    /// Vrai quand on est remonté lire les anciens messages (VodChatView, mode
+    /// lecture) : les plus anciens ne sont plus purgés à chaque message, comme
+    /// dans le chat du direct (ChatService.pauseTrim). Purgés en haut de la
+    /// liste, ils faisaient glisser la vue vers les nouveaux : le chat
+    /// « descendait tout seul » pendant la lecture.
+    var pauseTrim = false
     private let lookahead: Double = 30  // charge la suite tant qu'on a moins de 30 s d'avance
 
     /// Hash de la persisted query utilisée par le site (capturé au cartographe).
@@ -293,6 +303,21 @@ final class VodChatService: ObservableObject {
     }
 
     /// Fait passer dans `messages` tout ce qui est déjà passé dans la vidéo.
+    /// Ajoute en tête (le plus récent en premier) des commentaires rangés du
+    /// plus ancien au plus récent, en une seule mise à jour de l'affichage ;
+    /// fond alterné fixé comme dans le chat du direct.
+    private func push(_ out: [ChatMessage]) {
+        var list = messages
+        var lastAlt = list.first(where: isShown)?.alt ?? true
+        for var m in out {
+            if isShown(m) { m.alt = !lastAlt; lastAlt = m.alt }
+            list.insert(m, at: 0)
+        }
+        let cap = pauseTrim ? maxMessagesPaused : maxMessages
+        if list.count > cap { list = Array(list.prefix(cap)) }
+        messages = list
+    }
+
     private func release(upTo offset: Double) {
         var out: [ChatMessage] = []
         while let f = buffer.first, f.offset <= offset {
@@ -300,8 +325,7 @@ final class VodChatService: ObservableObject {
             buffer.removeFirst()
         }
         guard !out.isEmpty else { return }
-        for m in out { messages.insert(m, at: 0) }
-        if messages.count > maxMessages { messages = Array(messages.prefix(maxMessages)) }
+        push(out)
     }
 
     /// Hors ligne : `t` est la position dans la vidéo téléchargée, qui
@@ -322,8 +346,7 @@ final class VodChatService: ObservableObject {
             offlineNext += 1
         }
         guard !out.isEmpty else { return }
-        for m in out { messages.insert(m, at: 0) }
-        if messages.count > maxMessages { messages = Array(messages.prefix(maxMessages)) }
+        push(out)
     }
 
     private func offlineMessage(_ c: OfflineChat.Comment, images: [String: String]) -> ChatMessage {
@@ -428,7 +451,7 @@ final class VodChatService: ObservableObject {
         req.setValue(kGQLClientID,       forHTTPHeaderField: "Client-ID")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["query": query])
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (data, _) = try? await URLSession.shared.tracedData(for: req) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 

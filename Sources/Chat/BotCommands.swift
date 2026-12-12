@@ -33,7 +33,7 @@ enum BotCommandsAPI {
         guard let u = URL(string: url) else { return nil }
         var req = URLRequest(url: u, timeoutInterval: 10)
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { f.mark(); return nil }
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { f.mark(); return nil }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         // 404 et autres refus : la chaîne n'utilise pas ce bot.
         guard code == 200 else { if code == 429 || code >= 500 { f.mark() }; return nil }

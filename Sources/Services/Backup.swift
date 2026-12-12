@@ -156,11 +156,13 @@ enum Backup {
             "showRecent": store.showRecentChannels,
             "pinned": store.pinnedStreamers,
             "pinnedByViewers": store.customization.pinnedByViewers,
+            "followSort": store.customization.followedSort.rawValue,
             "themeAccent": store.accent.rawValue,
             "themeBg": store.background.rawValue,
             "ios_showDiscoverTab": store.showDiscoverTab,
             "ios_customization": customization,
             "timestamps": store.chatTimestamps,
+            "chatAltBg": store.chatAltBg.map { $0 as Any } ?? NSNull(),
             "timeFormat": store.timeFormat,
             "keepDeleted": store.chatShowDeleted,
             "loadHistory": store.chatLoadRecent,
@@ -212,12 +214,14 @@ enum Backup {
             "ios_autoPurgeCache": store.autoPurgeImageCache,
             "ios_lowLatency": store.lowLatency,
             "ios_subAdFree": store.subAdFree,
+            "ios_adBackup": store.adBackup,
             "ios_immersivePlayer": store.immersivePlayer,
             "ios_liveActivity": store.liveActivity,
             "ios_cellularQuality": store.cellularQuality,
             "ios_higherQualities": store.higherQualities,
             "ios_fillScreen": store.fillScreen,
             "ios_pipOnLeave": store.pipOnLeave,
+            "ios_backgroundPlayback": store.backgroundPlayback,
             "ios_landscapeChat": store.landscapeChat.rawValue,
             "ios_chatOverlayLayout": store.chatOverlayLayout.raw,
             "ios_edgeSwipeClose": store.edgeSwipeClose,
@@ -240,6 +244,7 @@ enum Backup {
             "ios_chatSyncNudge": store.chatSyncNudge,
             "ios_showLatency": store.showLatency,
             "ios_liquidGlass": store.liquidGlass,
+            "ios_textSize": UserDefaults.standard.string(forKey: TextSize.key) ?? "",
             "ios_dropsProgress": store.dropsProgress,
             "ios_autoClaimDrops": store.autoClaimDrops,
             "ios_dropsNotify": store.dropsNotify,
@@ -474,15 +479,27 @@ enum Backup {
             store.customization = c
             ok("ios_customization")
         } else {
-            // Sauvegarde du site : seul ce choix de la personnalisation y est.
+            // Sauvegarde du site : seuls ces choix de la personnalisation y sont.
             bool("pinnedByViewers") { store.customization.pinnedByViewers = $0 }
+            if let v = s["followSort"] as? String, let sort = FollowedChannelSort(rawValue: v) {
+                store.customization.followedSort = sort
+                ok("followSort")
+            }
         }
         // Apparence (noms du site) : un fond que l'app n'a pas (« auto »,
         // « light » du site) est ignoré.
         if let v = s["themeAccent"] as? String, let a = AccentTheme(rawValue: v) { store.accent = a; ok("themeAccent") }
         if let v = s["themeBg"] as? String, let b = BackgroundTheme(rawValue: v) { store.background = b; ok("themeBg") }
         bool("ios_liquidGlass") { store.liquidGlass = $0 }
+        // Taille du texte : "" (celle d'iOS) ou un cran connu.
+        if let v = s["ios_textSize"] as? String, v.isEmpty || TextSize.size(v) != nil {
+            UserDefaults.standard.set(v, forKey: TextSize.key)
+            ok("ios_textSize")
+        }
         bool("timestamps") { store.chatTimestamps = $0 }
+        // Fond alterné (nom du site) : null ou "" = coupé, sinon une couleur connue.
+        if s["chatAltBg"] is NSNull || s["chatAltBg"] as? String == "" { store.chatAltBg = nil; ok("chatAltBg") }
+        else if let v = s["chatAltBg"] as? String, ChatStyle.altKeys.contains(v) { store.chatAltBg = v; ok("chatAltBg") }
         if let v = s["timeFormat"] as? String, ["auto", "12", "24"].contains(v) { store.timeFormat = v; ok("timeFormat") }
         bool("keepDeleted") { store.chatShowDeleted = $0 }
         bool("loadHistory") { store.chatLoadRecent = $0 }
@@ -573,6 +590,7 @@ enum Backup {
         bool("ios_autoPurgeCache") { store.autoPurgeImageCache = $0 }
         bool("ios_lowLatency") { store.lowLatency = $0 }
         bool("ios_subAdFree") { store.subAdFree = $0 }
+        bool("ios_adBackup") { store.adBackup = $0 }
         bool("ios_immersivePlayer") { store.immersivePlayer = $0 }
         bool("ios_liveActivity") { store.liveActivity = $0 }
         if let q = s["ios_cellularQuality"] as? String, kCellularQualityPrefs.contains(q) {
@@ -582,6 +600,11 @@ enum Backup {
         bool("ios_higherQualities") { store.higherQualities = $0 }
         bool("ios_fillScreen") { store.fillScreen = $0 }
         bool("ios_pipOnLeave") { store.pipOnLeave = $0 }
+        // Lecture en arrière-plan : seules les trois valeurs du réglage.
+        if let v = s["ios_backgroundPlayback"] as? String, ["continue", "audio", "pause"].contains(v) {
+            store.backgroundPlayback = v
+            ok("ios_backgroundPlayback")
+        }
         if let v = s["ios_landscapeChat"] as? String, let lc = LandscapeChat(rawValue: v) {
             store.landscapeChat = lc
             ok("ios_landscapeChat")
@@ -640,8 +663,9 @@ enum Backup {
         // Ni reprises ni ignorées : lues ailleurs (chaînes épinglées,
         // notifications : `apply`), ou doublons d'un réglage déjà repris
         // (audio seul et Découvrir, déjà dans la qualité et la
-        // personnalisation ; ordre d'épinglage, dans la personnalisation).
-        let elsewhere: Set<String> = ["pinned", "pinnedByViewers", "ios_liveNotif", "ios_notifMuted",
+        // personnalisation ; ordre d'épinglage et des suivies, dans la
+        // personnalisation).
+        let elsewhere: Set<String> = ["pinned", "pinnedByViewers", "followSort", "ios_liveNotif", "ios_notifMuted",
                                       "ios_preferAudioOnly", "ios_showDiscoverTab"]
         let ignored = s.keys.filter { !applied.contains($0) && !elsewhere.contains($0) }.count
         return (applied.count, ignored)

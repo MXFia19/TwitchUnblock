@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 struct LogsView: View {
     @ObservedObject private var appLogger = AppLogger.shared
     @State private var filter: LogLevel? = nil
+    /// Filtre « Détail » : lignes normales et détaillées mêlées, dans l'ordre.
+    @State private var showDetail = false
     @State private var expandedIds: Set<Int> = []
     @State private var showClearAlert = false
     /// Langue de l'app : le journal, écrit en français, s'affiche traduit
@@ -18,9 +20,13 @@ struct LogsView: View {
     private func tr(_ text: String) -> String { LogTranslator.translate(text, lang) }
 
     private var filtered: [LogEntry] {
+        if showDetail { return appLogger.mergedLogs() }
         guard let f = filter else { return appLogger.logs }
         return appLogger.logs.filter { $0.level == f }
     }
+
+    /// Journal vide : ni ligne normale, ni ligne détaillée.
+    private var nothing: Bool { appLogger.logs.isEmpty && appLogger.traceLogs.isEmpty }
 
     // Journal exporté : ici, son en-tête seulement (version, système,
     // appareil et nombre de lignes par niveau, pour situer un rapport et
@@ -32,8 +38,9 @@ struct LogsView: View {
         let counts = LogLevel.allCases.map { "\($0.rawValue) \(appLogger.count($0))" }.joined(separator: " · ")
         let header = "TwitchUnblock \(version) · \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)"
             + " · \(Self.deviceModel) · \(lang.rawValue)\n\(counts)\n\n"
-        // L'en-tête dit la langue de l'app ; les lignes partent en anglais.
-        return LogsExport(header: header, entries: appLogger.logs, lang: .en)
+        // L'en-tête dit la langue de l'app ; les lignes partent en anglais
+        // (les lignes détaillées, mêlées aux autres, telles qu'écrites).
+        return LogsExport(header: header, entries: appLogger.mergedLogs(), lang: .en)
     }
 
     /// Modèle exact de l'appareil (« iPhone15,2 »).
@@ -56,20 +63,44 @@ struct LogsView: View {
     var body: some View {
         VStack(spacing: 0) {
 
+            // ── Journal détaillé ────────────────────────────────────
+            // Coupé par défaut : à activer pour un signalement, avant de
+            // refaire le bug (ses lignes partent alors avec).
+            Toggle(isOn: Binding(get: { appLogger.detailed }, set: { appLogger.setDetailed($0) })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t("logs_detailed")).font(.system(size: 13, weight: .semibold)).foregroundColor(.tText)
+                    Text(t("logs_detailed_hint")).font(.system(size: 11)).foregroundColor(.tMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(.tPrimary)
+            .padding(.horizontal, 12).padding(.vertical, 10)
+            .background(Color.tCard)
+            .overlay(Divider().background(Color.tBorder), alignment: .bottom)
+
             // ── Filtres ─────────────────────────────────────────────
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     filterChip(label: t("logs_all").replacingOccurrences(of: "{n}", with: "\(appLogger.logs.count)"),
-                               active: filter == nil) {
+                               active: filter == nil && !showDetail) {
                         filter = nil
+                        showDetail = false
+                    }
+                    // Lignes détaillées, mêlées aux autres (seulement s'il y en a).
+                    if !appLogger.traceLogs.isEmpty {
+                        filterChip(label: "\(t("logs_detail_chip")) \(appLogger.traceLogs.count)", active: showDetail) {
+                            showDetail.toggle()
+                            filter = nil
+                        }
                     }
                     // Nombre de lignes de chaque niveau : les erreurs se voient
                     // sans parcourir le journal.
                     ForEach(LogLevel.allCases, id: \.self) { level in
                         let n = appLogger.count(level)
                         filterChip(label: n > 0 ? "\(t("log_level_\(level.rawValue)")) \(n)" : t("log_level_\(level.rawValue)"),
-                                   active: filter == level) {
+                                   active: filter == level && !showDetail) {
                             filter = (filter == level) ? nil : level
+                            showDetail = false
                         }
                     }
                 }
@@ -87,7 +118,7 @@ struct LogsView: View {
                 ShareLink(item: export, preview: SharePreview(t("logs_title"))) {
                     actionLabel(t("logs_share"))
                 }
-                .disabled(appLogger.logs.isEmpty)
+                .disabled(nothing)
 
                 // Fichier .txt : Enregistrer dans Fichiers, AirDrop, Mail…
                 // (écrit seulement quand on choisit où l'envoyer).
@@ -95,7 +126,7 @@ struct LogsView: View {
                           preview: SharePreview(exportFileName)) {
                     actionLabel(t("logs_file"))
                 }
-                .disabled(appLogger.logs.isEmpty)
+                .disabled(nothing)
 
                 Button {
                     showClearAlert = true
@@ -107,7 +138,7 @@ struct LogsView: View {
                         .background(Color(hex: "3a1a1a"))
                         .cornerRadius(8)
                 }
-                .disabled(appLogger.logs.isEmpty)
+                .disabled(nothing)
 
                 Spacer()
                 Text(translatePlural("logs_count", filtered.count, lang).replacingOccurrences(of: "{n}", with: "\(filtered.count)"))
@@ -119,10 +150,10 @@ struct LogsView: View {
             if filtered.isEmpty {
                 VStack(spacing: 8) {
                     Text("📋").font(.system(size: 48))
-                    Text(appLogger.logs.isEmpty ? t("logs_empty") : t("logs_no_match"))
+                    Text(nothing ? t("logs_empty") : t("logs_no_match"))
                         .font(.system(size: 18, weight: .bold)).foregroundColor(.tText)
                     // Le conseil seulement quand le journal est vide (pas quand un filtre ne trouve rien).
-                    if appLogger.logs.isEmpty {
+                    if nothing {
                         Text(t("logs_empty_hint"))
                             .font(.system(size: 13)).foregroundColor(.tMuted)
                             .multilineTextAlignment(.center)

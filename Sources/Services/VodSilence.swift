@@ -239,7 +239,7 @@ enum VodSilence {
         guard let raw = links.values.sorted().first(where: { !targets($0).isEmpty }) else { return .unknown }
         for target in targets(raw) {
             let source = target.path.contains("/chunked/")
-            guard let (data, response) = try? await URLSession.shared.data(from: target),
+            guard let (data, response) = try? await URLSession.shared.tracedData(from: target),
                   (response as? HTTPURLResponse)?.statusCode == 200,
                   let text = String(data: data, encoding: .utf8) else { continue }
             let (urls, fmp4) = segments(text, base: target)

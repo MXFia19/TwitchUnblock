@@ -62,20 +62,33 @@ struct CustomizeView: View {
                                       locked: c.visibleHomeChips == [key] && c.shows(home: key))
                     }
                     .onMove { move(\.homeOrder, c.homeChips, from: $0, to: $1) }
+                    // Ordre des autres chaînes suivies (Suivies, Hors ligne).
+                    Picker(selection: followedSort) {
+                        ForEach(FollowedChannelSort.allCases) { sort in
+                            Text(store.t(sort.labelKey)).tag(sort)
+                        }
+                    } label: {
+                        Label(store.t("follow_sort"), systemImage: "arrow.up.arrow.down").foregroundColor(.tText)
+                    }
+                    .tint(.tPrimary)
+                    .listRowBackground(Color.tCard)
                     // Directs des chaînes épinglées, en tête des Suivies.
                     toggle(store.t("cust_pinned_viewers"), icon: "pin.fill",
                            $store.customization.pinnedByViewers, log: "Épinglées triées par spectateurs")
                 } header: {
                     Text(store.t("cust_home_tabs"))
                 } footer: {
-                    Text(store.t("cust_pinned_viewers_foot"))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(store.t("follow_sort_sub"))
+                        Text(store.t("cust_pinned_viewers_foot"))
+                    }
                 }
 
                 Section {
-                    // Cartes de connexion : déjà masquées sans compte Twitch.
+                    // Cartes de connexion et rétrospective : déjà masquées sans compte Twitch.
                     ForEach(UICustomization.homeCards, id: \.self) { key in
                         visibilityRow(key, in: \.hiddenHome,
-                                      forcedOff: store.accountHidden && ["login", "web"].contains(key))
+                                      forcedOff: store.accountHidden && ["login", "web", "recap"].contains(key))
                     }
                 } header: {
                     Text(store.t("cust_home_cards"))
@@ -251,6 +264,15 @@ struct CustomizeView: View {
                 })
     }
 
+    /// Ordre des chaînes suivies : par spectateurs, ou les plus regardées.
+    private var followedSort: Binding<FollowedChannelSort> {
+        Binding(get: { store.customization.followedSort },
+                set: { sort in
+                    logger.settingChanged("Chaînes suivies · ordre", value: sort == .watched ? "les plus regardées" : "spectateurs")
+                    store.customization.followedSort = sort
+                })
+    }
+
     /// Ordre des catégories suivies : les plus regardées d'abord, ou A → Z.
     private var categorySort: Binding<FollowedCategorySort> {
         Binding(get: { store.customization.followedCategoriesSort },
@@ -271,6 +293,7 @@ struct CustomizeView: View {
         case "poll":         return (store.t("cust_dev_poll"), "checklist")
         case "login":        return (store.t("cust_login_card"), "person.crop.circle.badge.plus")
         case "web":          return (store.t("cust_web_banner"), "globe")
+        case "recap":        return (store.t("cust_recap_card"), "calendar")
         case "continue":     return (store.t("continue_watching"), "play.circle.fill")
         case "categories":   return (store.t("cust_categories"), "square.grid.2x2.fill")
         // Page d'une chaîne

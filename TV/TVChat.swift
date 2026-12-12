@@ -368,7 +368,7 @@ final class TVChatModel: ObservableObject {
         req.setValue(kGQLClientID, forHTTPHeaderField: "Client-ID")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = data
-        guard let (out, _) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (out, _) = try? await URLSession.shared.tracedData(for: req) else { return nil }
         return try? JSONSerialization.jsonObject(with: out) as? [String: Any]
     }
 
@@ -527,7 +527,7 @@ actor TVThirdPartyEmotes {
 
     private static func json(_ address: String) async -> Any? {
         guard let url = URL(string: address),
-              let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+              let (data, _) = try? await URLSession.shared.tracedData(from: url) else { return nil }
         return try? JSONSerialization.jsonObject(with: data)
     }
 }

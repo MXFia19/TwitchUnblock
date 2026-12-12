@@ -350,7 +350,7 @@ final class TVSession: ObservableObject {
             .joined(separator: "&")
             .data(using: .utf8)
         // Twitch répond en JSON même en erreur (« authorization_pending »…).
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (data, _) = try? await URLSession.shared.tracedData(for: req) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
@@ -359,7 +359,7 @@ final class TVSession: ObservableObject {
         guard let url = URL(string: "https://id.twitch.tv/oauth2/validate") else { return nil }
         var req = URLRequest(url: url, timeoutInterval: 10)
         req.setValue("OAuth \(token)", forHTTPHeaderField: "Authorization")
-        guard let (_, resp) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (_, resp) = try? await URLSession.shared.tracedData(for: req) else { return nil }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 200 { return true }
         return code == 401 ? false : nil

@@ -516,6 +516,12 @@ struct CategoriesView: View {
 }
 
 // MARK: – Lives d'une catégorie
+/// Le live porte tous ces tags, sans tenir compte de la casse : la suite par
+/// Helix, qui ne sait pas filtrer par tag.
+private func streamHasTags(_ s: TwitchStream, _ wanted: [String]) -> Bool {
+    wanted.allSatisfy { w in s.tags.contains { $0.caseInsensitiveCompare(w) == .orderedSame } }
+}
+
 struct CategoryStreamsView: View {
     let category: TwitchCategory
     /// Suivie sur le compte Twitch (session web) : le cœur est plein, et le
@@ -541,6 +547,14 @@ struct CategoryStreamsView: View {
     @State private var loadingMore = false
     @State private var errorMsg: String? = nil
     @State private var sort: StreamSort = .viewersDesc
+    /// Tags exigés (filtre de twitch.tv, tous à la fois), 5 au plus ; oubliés
+    /// en quittant la catégorie (fb_mxcjo3rd). Avec des tags, la liste passe
+    /// par GQL même avec un compte : Helix ne sait pas filtrer par tag.
+    @State private var tags: [String] = []
+    /// Champ des tags ouvert (bouton « Tag »), et ce qu'on y tape.
+    @State private var tagBarOpen = false
+    @State private var tagDraft = ""
+    @FocusState private var tagFocused: Bool
     @State private var showHidden = false
     /// Suivi Twitch retiré depuis cette page.
     @State private var leftOnTwitch = false
@@ -607,6 +621,12 @@ struct CategoryStreamsView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: TSpace.sm) {
                     languageMenu
+                    TChip(title: tags.isEmpty ? store.t("cat_tag") : tags.joined(separator: ", "),
+                          icon: "tag", isOn: !tags.isEmpty) {
+                        withAnimation(.easeOut(duration: 0.18)) { tagBarOpen.toggle() }
+                        tagFocused = tagBarOpen
+                    }
+                    .accessibilityHint(store.t("cat_tag_sub"))
                     ForEach(StreamSort.allCases) { s in
                         TChip(title: s.label(store), icon: s.icon, isOn: sort == s) { sort = s }
                     }
@@ -614,6 +634,10 @@ struct CategoryStreamsView: View {
                 .padding(.horizontal, TSpace.lg)
             }
             .padding(.bottom, TSpace.md)
+
+            if tagBarOpen || !tags.isEmpty {
+                TagFilterBar(tags: tags, streams: streams, draft: $tagDraft, focused: $tagFocused) { setTags($0) }
+            }
 
             if loading {
                 Spacer()
@@ -626,8 +650,8 @@ struct CategoryStreamsView: View {
                 }
             } else if streams.isEmpty {
                 PullToReload(reload: { await load() }) {
-                    TEmptyState(icon: "antenna.radiowaves.left.and.right",
-                                title: store.t("no_live"))
+                    TEmptyState(icon: tags.isEmpty ? "antenna.radiowaves.left.and.right" : "tag",
+                                title: store.t(tags.isEmpty ? "no_live" : "cat_tag_none"))
                 }
             } else {
                 let shown = sorted
@@ -815,6 +839,17 @@ struct CategoryStreamsView: View {
         }
     }
 
+    /// Nouvelle liste de tags : les lives sont rechargés.
+    private func setTags(_ new: [String]) {
+        guard new != tags else { return }
+        tags = new
+        logger.info("RECHERCHE", "Filtre par tag", new.isEmpty ? "aucun" : new.joined(separator: ", "))
+        streams = []
+        cursor = nil
+        locked = false
+        Task { await load() }
+    }
+
     /// Langue des lives (la même pour toutes les catégories) : toutes, celle
     /// de l'appareil, ou une autre. Refait seulement quand le choix, la
     /// langue de l'interface ou le thème change (KeyedView) : pendant une
@@ -867,13 +902,15 @@ struct CategoryStreamsView: View {
         // langue (Français puis aussitôt English) n'est plus la bonne, c'est
         // la demande de la nouvelle langue qui conclut.
         let lang = store.categoryLang
+        let wanted = tags
         if streams.isEmpty { loading = true }
         errorMsg = nil
-        guard let token = store.twitchToken else {
+        guard let token = store.twitchToken, wanted.isEmpty else {
             // Sans compte : les lives les plus regardés (GQL public) par pages
             // de 100 ; la suite passe par le Client-ID d'Android (loadMore).
-            let page = await getStreamsByCategoryPageGQL(gameId: category.id, lang: lang, after: nil)
-            guard lang == store.categoryLang else { return }
+            // Avec des tags aussi, même connecté : Helix ne filtre pas par tag.
+            let page = await getStreamsByCategoryPageGQL(gameId: category.id, lang: lang, after: nil, tags: wanted)
+            guard lang == store.categoryLang, wanted == tags else { return }
             if let page {
                 listGen += 1
                 streams = page.streams
@@ -887,16 +924,16 @@ struct CategoryStreamsView: View {
         }
         do {
             let page = try await getStreamsByCategory(token: token, gameId: category.id, lang: lang)
-            guard lang == store.categoryLang else { return }
+            guard lang == store.categoryLang, wanted == tags else { return }
             listGen += 1
             streams = page.streams
             cursor  = page.cursor.map { ListCursor.helix($0) }
             locked  = false
         } catch is CancellationError {
-            if lang == store.categoryLang { loading = false }
+            if lang == store.categoryLang, wanted == tags { loading = false }
             return
         } catch {
-            guard lang == store.categoryLang else { return }
+            guard lang == store.categoryLang, wanted == tags else { return }
             errorMsg = store.t("err_loading")
         }
         loading = false
@@ -907,6 +944,7 @@ struct CategoryStreamsView: View {
     @MainActor private func loadMore() async {
         guard let c = cursor, !loadingMore else { return }
         let lang = store.categoryLang
+        let wanted = tags
         let gameId = category.id
         let gen = listGen
         loadingMore = true
@@ -914,17 +952,20 @@ struct CategoryStreamsView: View {
         let result = await loadMorePages(
             after: c, current: streams, token: store.twitchToken,
             gql: { after in
-                guard let p = await getStreamsByCategoryPageGQL(gameId: gameId, lang: lang, after: after) else { return nil }
+                guard let p = await getStreamsByCategoryPageGQL(gameId: gameId, lang: lang, after: after, tags: wanted)
+                else { return nil }
                 return (p.streams, p.next, p.refused)
             },
             helix: { token, after in
                 guard let p = try? await getStreamsByCategory(token: token, gameId: gameId, cursor: after, lang: lang)
                 else { return nil }
-                return (p.streams, p.cursor)
+                // Tags : filtrés ici (une page peut n'en garder aucun ;
+                // loadMorePages lit alors la suivante).
+                return (wanted.isEmpty ? p.streams : p.streams.filter { streamHasTags($0, wanted) }, p.cursor)
             })
-        // Langue changée, ou liste rechargée entre-temps (tirer pour
+        // Langue ou tags changés, ou liste rechargée entre-temps (tirer pour
         // rafraîchir) : cette page suivait l'ancienne liste.
-        guard gen == listGen, lang == store.categoryLang else { return }
+        guard gen == listGen, lang == store.categoryLang, wanted == tags else { return }
         streams += result.fresh
         cursor = result.cursor
         locked = result.locked

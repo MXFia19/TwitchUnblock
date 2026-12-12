@@ -11,7 +11,7 @@ struct ChatMenuSheet: View {
     let isAuthenticated: Bool
     @Binding var chatOnly: Bool
     var allowsChatOnly = true
-    /// Service IRC : sert à lister les personnes présentes (tags `membership`).
+    /// Service IRC : personnes qui ont écrit, modérateur ou non (liste « Dans le chat »).
     @ObservedObject var chat: ChatService
 
     var onReloadEmotes: () -> Void
@@ -334,11 +334,13 @@ struct UsernameColorSheet: View {
     }
 }
 
-// MARK: – Liste des chatteurs
-/// Twitch n'expose plus d'API publique de présence (voir TwitchAPI.swift) : la
-/// seule source restante est la capacité IRC `membership`, que Twitch n'honore
-/// que sur les canaux de taille modeste. On affiche donc ce que le chat nous a
-/// réellement annoncé, et on le dit clairement quand il ne dit rien.
+// MARK: – Personnes dans le chat
+/// Comme l'onglet Communauté de Twitch : la chaîne, ses modérateurs, ses VIP
+/// puis les autres, chacun par ordre alphabétique. Twitch ne donne la liste
+/// entière qu'aux modérateurs (Helix, outils de modération activés) ; pour
+/// les autres, les personnes qui ont écrit depuis l'ouverture du chat
+/// (historique compris), rangées d'après leurs badges — l'IRC (`membership`)
+/// n'annonce plus que nous-mêmes. Toucher quelqu'un ouvre sa fiche.
 struct ChattersSheet: View {
     @ObservedObject var chat: ChatService
 
@@ -346,68 +348,246 @@ struct ChattersSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var filter = ""
+    @State private var people: [Person] = []
+    @State private var total = 0
+    /// Liste donnée par Twitch (modérateur) plutôt que tirée du chat.
+    @State private var fromTwitch = false
+    @State private var loading = false
+    @State private var errorText: String? = nil
+    @State private var enabling = false
+    /// Fiche ouverte : le dernier message de la personne, ou une fiche sans
+    /// message (« person-… ») si elle n'a rien écrit d'encore gardé.
+    @State private var selected: ChatMessage? = nil
 
-    private var logins: [String] {
+    enum Role: Int, CaseIterable { case broadcaster, mod, vip, viewer }
+
+    struct Person: Identifiable {
+        let login: String
+        let name: String
+        let userId: String
+        let role: Role
+        let color: Color?
+        var id: String { login }
+    }
+
+    /// Lignes dessinées par section : la recherche trouve les autres.
+    private let shownPerSection = 500
+
+    private var filtered: [Person] {
         let kw = filter.trimmingCharacters(in: .whitespaces).lowercased()
-        let all = chat.presentUsers.sorted()
-        return kw.isEmpty ? all : all.filter { $0.contains(kw) }
+            .replacingOccurrences(of: "@", with: "")
+        return kw.isEmpty ? people : people.filter { $0.login.contains(kw) || $0.name.lowercased().contains(kw) }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: TSpace.sm) {
-                Text(store.t("menu_chatters")).font(.tSection).foregroundColor(.tText)
-                if !chat.presentUsers.isEmpty {
-                    Text("\(chat.presentUsers.count)")
+                Text(store.t("chat_users")).font(.tSection).foregroundColor(.tText)
+                if total > 0 {
+                    Text("\(total)")
                         .font(.tBadge).foregroundColor(.white)
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(Color.tPrimary).cornerRadius(8)
                 }
                 Spacer()
+                TIconButton(icon: "arrow.clockwise") { Task { await load() } }
+                    .accessibilityLabel(store.t("cu_refresh"))
                 TIconButton(icon: "xmark") { dismiss() }
             }
             .padding(TSpace.lg)
 
             Divider().background(Color.tBorder)
 
-            if chat.presentUsers.isEmpty {
-                Spacer()
-                TEmptyState(
-                    icon: "person.2.slash",
-                    title: store.t(chat.presenceSupported ? "menu_chatters_empty"
-                                                          : "menu_chatters_waiting"),
-                    message: store.t("menu_chatters_note")
-                )
+            TSearchField(text: $filter, placeholder: store.t("cu_search_ph"))
                 .padding(.horizontal, TSpace.lg)
-                Spacer()
-            } else {
-                TSearchField(text: $filter, placeholder: store.t("menu_chatters_search"))
-                    .padding(.horizontal, TSpace.lg)
-                    .padding(.vertical, TSpace.md)
+                .padding(.vertical, TSpace.md)
 
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(logins, id: \.self) { login in
-                            HStack(spacing: TSpace.sm) {
-                                Image(systemName: "person.fill")
-                                    .font(.system(size: 11)).foregroundColor(.tMuted)
-                                Text(login).font(.tBody).foregroundColor(.tText)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, TSpace.lg)
-                            .padding(.vertical, 7)
-                        }
-
-                        Text(store.t("menu_chatters_note"))
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    note
+                    if loading {
+                        ProgressView().tint(.tMuted)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, TSpace.xl)
+                    } else if filtered.isEmpty {
+                        Text(store.t(filter.isEmpty ? "cu_empty" : "no_result"))
                             .font(.tMeta).foregroundColor(.tMuted)
-                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, TSpace.lg)
-                            .padding(.top, TSpace.lg)
+                            .padding(.vertical, TSpace.md)
+                    } else {
+                        ForEach(Role.allCases, id: \.self) { role in
+                            let list = filtered.filter { $0.role == role }
+                            if !list.isEmpty {
+                                sectionTitle(store.t(sectionKey(role)), count: list.count)
+                                ForEach(list.prefix(shownPerSection)) { p in row(p) }
+                                if list.count > shownPerSection {
+                                    Text(store.t("cu_more").replacingOccurrences(of: "{n}", with: "\(list.count - shownPerSection)"))
+                                        .font(.tMeta).foregroundColor(.tMuted)
+                                        .padding(.horizontal, TSpace.lg)
+                                        .padding(.vertical, TSpace.sm)
+                                }
+                            }
+                        }
                     }
-                    .padding(.bottom, TSpace.xl)
                 }
+                .padding(.bottom, TSpace.xl)
             }
         }
         .background(Color.tDark)
+        .task { await load() }
+        // Modérateur reconnu après l'ouverture (USERSTATE) : la liste se refait.
+        .onChange(of: chat.isModerator) { _ in Task { await load() } }
+        .sheet(item: $selected) { msg in
+            MessageSheet(message: msg, chat: chat,
+                         canSend: chat.isAuthenticated && !chat.readOnly,
+                         canMention: false,
+                         style: store.chatStyle(chrome: false, translucent: false))
+                .environmentObject(store)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    /// Avis du haut : outils à activer (modérateur), refus de Twitch, liste
+    /// tirée du chat.
+    @ViewBuilder private var note: some View {
+        let needsTools = chat.isModerator && !store.modToolsGranted
+        if needsTools || errorText != nil || !fromTwitch {
+            VStack(alignment: .leading, spacing: TSpace.sm) {
+                if needsTools {
+                    Text(store.t("cu_mod_hint"))
+                        .font(.tMeta).foregroundColor(.tText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        Task { @MainActor in
+                            enabling = true
+                            if await store.enableModTools() { await load() }
+                            enabling = false
+                        }
+                    } label: {
+                        HStack(spacing: TSpace.sm) {
+                            if enabling { ProgressView().scaleEffect(0.7).tint(.white) }
+                            Text(store.t("cu_mod_enable")).font(.tLabel)
+                        }
+                        .foregroundColor(.white)
+                        .padding(.horizontal, TSpace.md).padding(.vertical, TSpace.sm)
+                        .background(Color.tPrimary).cornerRadius(TRadius.control)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(enabling)
+                }
+                if let errorText {
+                    Text(errorText)
+                        .font(.tMeta).foregroundColor(.tWarning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !fromTwitch && !needsTools {
+                    Text(store.t("cu_note"))
+                        .font(.tMeta).foregroundColor(.tMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.horizontal, TSpace.lg)
+            .padding(.bottom, TSpace.md)
+        }
+    }
+
+    private func sectionKey(_ role: Role) -> String {
+        switch role {
+        case .broadcaster: return "cu_broadcaster"
+        case .mod:         return "cu_mods"
+        case .vip:         return "cu_vips"
+        case .viewer:      return fromTwitch ? "cu_viewers" : "cu_chatters"
+        }
+    }
+
+    private func sectionTitle(_ title: String, count: Int) -> some View {
+        Text("\(title.uppercased()) · \(count)")
+            .font(.tBadge).foregroundColor(.tMuted)
+            .padding(.horizontal, TSpace.lg)
+            .padding(.top, TSpace.md).padding(.bottom, TSpace.xs)
+    }
+
+    private func row(_ p: Person) -> some View {
+        Button { open(p) } label: {
+            HStack(spacing: TSpace.sm) {
+                Text(p.name)
+                    .font(.tBody.weight(.semibold))
+                    .foregroundColor(p.color ?? .tText)
+                    .lineLimit(1)
+                // Pseudo différent du nom affiché (caractères non latins).
+                if p.name.lowercased() != p.login {
+                    Text(p.login).font(.tMeta).foregroundColor(.tMuted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, TSpace.lg)
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func open(_ p: Person) {
+        if let last = chat.messagesFrom(userName: p.login).last {
+            selected = last
+            return
+        }
+        selected = ChatMessage(id: "person-" + p.login, userId: p.userId, userName: p.login,
+                               displayName: p.name, color: p.color ?? .tPrimary, badges: [],
+                               tokens: [], timestamp: Date())
+    }
+
+    /// Rôle d'après les badges vus dans le chat, et les VIP (GQL public).
+    private func person(login: String, name: String, userId: String,
+                        seen: ChatService.Chatter?, vips: Set<String>, channel: String) -> Person {
+        let badges = seen?.badgeIds ?? []
+        func has(_ set: String) -> Bool { badges.contains { $0.hasPrefix(set + "/") } }
+        let role: Role = login == channel || has("broadcaster") ? .broadcaster
+            : has("moderator") || has("lead_moderator") ? .mod
+            : vips.contains(login) || has("vip") ? .vip : .viewer
+        return Person(login: login, name: name.isEmpty ? login : name, userId: userId,
+                      role: role, color: seen?.color)
+    }
+
+    /// La liste de Twitch pour un modérateur qui a activé les outils, sinon
+    /// les personnes qui ont écrit.
+    @MainActor private func load() async {
+        errorText = nil
+        let seen = chat.chatters
+        let channel = chat.channelName
+        if chat.isModerator, store.modToolsGranted, let token = store.twitchToken,
+           let me = store.twitchUserId, !me.isEmpty {
+            loading = true
+            var broadcaster = chat.channelId ?? ""
+            if broadcaster.isEmpty { broadcaster = await getTwitchUserId(login: channel) ?? "" }
+            async let vipsTask = getChannelVips(login: channel)
+            var users: [HelixChatter] = []
+            var count = 0
+            var failure: HelixResult? = HelixResult(status: 0, message: "")
+            if !broadcaster.isEmpty {
+                let r = await getChatters(broadcasterId: broadcaster, moderatorId: me, token: token)
+                users = r.users
+                count = r.total
+                failure = r.error
+            }
+            let vips = await vipsTask
+            loading = false
+            if let failure {
+                errorText = store.t(failure.errorKey).replacingOccurrences(of: "{m}", with: failure.detail)
+            } else {
+                fromTwitch = true
+                total = count
+                people = users
+                    .map { person(login: $0.login, name: $0.name, userId: $0.id, seen: seen[$0.login], vips: vips, channel: channel) }
+                    .sorted { $0.login < $1.login }
+                return
+            }
+        }
+        fromTwitch = false
+        people = seen.values
+            .map { person(login: $0.login, name: $0.displayName, userId: $0.userId, seen: $0, vips: [], channel: channel) }
+            .sorted { $0.login < $1.login }
+        total = people.count
     }
 }

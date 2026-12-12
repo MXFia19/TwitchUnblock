@@ -299,6 +299,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// PiP démarré : le parent réduit le lecteur ; bouton « agrandir » de la
     /// fenêtre : il le rend en grand (MainTabView, voir PlayerPiP).
     private let onPiPStart: () -> Void
+    /// PiP sur le point de démarrer : le parent efface déjà le lecteur, pendant
+    /// que l'image file vers la fenêtre.
+    private let onPiPWillStart: () -> Void
     private let onPiPRestore: () -> Void
     /// Retour au lecteur demandé par la fenêtre PiP, en cours : AVKit arrête
     /// lui-même le PiP, rien à arrêter de plus (stopPiPForPlayer).
@@ -336,12 +339,14 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
          onProgress: @escaping (Double) -> Void,
          onLatency:  @escaping (Double?) -> Void,
          onBehind:   @escaping (Double?) -> Void = { _ in },
+         onPiPWillStart: @escaping () -> Void = {},
          onPiPStart: @escaping () -> Void = {},
          onPiPRestore: @escaping () -> Void = {}) {
         self.isLive     = isLive
         self.onProgress = onProgress
         self.onLatency  = onLatency
         self.onBehind   = onBehind
+        self.onPiPWillStart = onPiPWillStart
         self.onPiPStart = onPiPStart
         self.onPiPRestore = onPiPRestore
         super.init()
@@ -382,7 +387,11 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // PiP ne passe pas par setPlaying, le bouton restait sur « lecture ».
         timeControlObs = player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
             DispatchQueue.main.async {
+                logger.mark("LECTEUR · état de lecture (timeControlStatus)")
                 guard let self, self.player.currentItem != nil else { return }
+                logger.trace("LECTEUR", "Lecture : " + (p.timeControlStatus == .playing ? "en cours"
+                    : p.timeControlStatus == .paused ? "en pause" : "en attente"),
+                             p.reasonForWaitingToPlay?.rawValue)
                 // Pause ou attente : la vitesse tenue ne se mesure que sur
                 // une lecture continue.
                 if p.timeControlStatus != .playing { self.rateProbe.reset() }
@@ -409,12 +418,15 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
             self.rateProbe.reset()
         }
         // AirPlay ne lit pas les playlists réécrites : retour à celle du CDN.
-        externalObs = player.observe(\.isExternalPlaybackActive, options: [.new]) { [weak self] _, _ in
+        externalObs = player.observe(\.isExternalPlaybackActive, options: [.new]) { [weak self] p, _ in
+            logger.trace("LECTEUR", p.isExternalPlaybackActive ? "AirPlay actif" : "AirPlay coupé")
             DispatchQueue.main.async { self?.fallBackForAirPlay() }
         }
         // Son coupé par le bouton ou par la pause pub : l'icône suit.
         mutedObs = player.observe(\.isMuted, options: [.initial, .new]) { [weak self] p, _ in
             let value = p.isMuted
+            // Muet : les autres apps gardent leur son (voir PlaybackAudio).
+            PlaybackAudio.shared.setSilent("player", value)
             DispatchQueue.main.async { if self?.muted != value { self?.muted = value } }
         }
         setupRemoteCommands()
@@ -529,6 +541,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// `position` vaut encore 0, la VOD repartait de 0:00 et cette position
     /// écrasait la reprise.
     func switchQuality(to url: URL) {
+        logger.trace("LECTEUR", "Changement de qualité demandé", "\(isLive ? "direct" : "hors direct") · \(url.scheme ?? "?")://\(url.host ?? "?")")
         if isLive {
             load(url: url, behind: pendingBehind ?? heldBehind)
         } else {
@@ -585,9 +598,18 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         failureRefused = false
         failed = false
         pausedByUser = false
-        if self.isLive { LiveDiagnostics.logAudioRoute("début du direct") }
+        // Étapes notées (journal détaillé, et dernière étape d'un « Fil
+        // principal bloqué ») : un changement de qualité qui gèle l'app dit
+        // ainsi sur quel appel (fb_mx68b5n8 : 10 s puis -11819).
+        let began = Date()
+        logger.step("LECTEUR", "Chargement : début", "\(self.isLive ? "direct" : "hors direct") · \(url.scheme ?? "?")://\(url.host ?? "?") · départ \(seek.isFinite ? Int(seek) : 0) s")
+        if self.isLive {
+            logger.step("LECTEUR", "Chargement : sortie audio lue")
+            LiveDiagnostics.logAudioRoute("début du direct")
+        }
 
         // Adresse `tuunmute://` : passages coupés rétablis (VodUnmuteLoader).
+        logger.step("LECTEUR", "Chargement : nouvel élément")
         let item = VodUnmuteLoader.playerItem(url: url)
         loadedItem = item
         if seek > 5 {
@@ -601,25 +623,31 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // Coupé pour une VOD téléchargée en AirPlay (fallBackForAirPlay) :
         // rétabli pour la lecture suivante, sur le même lecteur.
         player.allowsExternalPlayback = true
+        logger.step("LECTEUR", "Chargement : remplacement de l'élément")
         player.replaceCurrentItem(with: item)
         // play() rend à la lecture la vitesse par défaut, qui survit au
         // changement d'élément : 1× pour un direct, même après une VOD en
         // accéléré (retour au direct sur le même lecteur).
         player.defaultRate = self.isLive ? 1 : Float(speed)
+        logger.step("LECTEUR", "Chargement : play()")
         player.play()
         // AirPlay déjà actif (autre qualité, relance, bascule direct ↔
         // enregistrement) : l'état ne change pas, l'observateur ne voit rien,
         // et le récepteur ne sait pas lire une adresse maison. Repli tout de suite.
+        logger.step("LECTEUR", "Chargement : AirPlay vérifié")
         if player.isExternalPlaybackActive { fallBackForAirPlay() }
         isPlaying = true
         lastCatchUp = Date()   // laisse le flux démarrer avant tout rattrapage
+        logger.step("LECTEUR", "Chargement : écran verrouillé et activité")
         refreshNowPlaying(force: true)
         updateActivity()
+        logger.trace("LECTEUR", "Chargement : fini", "\(Int(Date().timeIntervalSince(began) * 1000)) ms sur le fil principal")
     }
 
     /// Prêt : le départ en attente s'applique ; en échec : la carte.
     private func observeStatus(_ item: AVPlayerItem) {
         statusObs = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
+            logger.trace("LECTEUR", "État de l'élément", item.status == .readyToPlay ? "prêt" : item.status == .failed ? "en échec" : "inconnu")
             switch item.status {
             case .readyToPlay: DispatchQueue.main.async { self?.applyPendingSeek(on: item) }
             case .failed:      DispatchQueue.main.async { self?.itemFailed(item, error: item.error) }
@@ -629,6 +657,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     }
 
     private func applyPendingSeek(on item: AVPlayerItem) {
+        logger.mark("LECTEUR · élément prêt : départ en attente")
         guard player.currentItem === item else { return }
         if let behind = pendingBehind {
             pendingBehind = nil
@@ -790,8 +819,13 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     }
 
     private func tick(_ t: CMTime) {
+        // Repères (sans ligne au journal) : un « Fil principal bloqué » dit
+        // sur quel appel au lecteur vidéo la minuterie attendait — le gel de
+        // fb_mx68b5n8 commençait juste après « Lecture : en cours ».
+        logger.mark("LECTEUR · minuterie : élément")
         guard let item = player.currentItem else { return }
 
+        logger.mark("LECTEUR · minuterie : fenêtre (plages cherchables, durée)")
         updateWindow(item)
         // Élément remplacé sans nous (repli AirPlay) : la position en attente
         // ne s'y appliquera plus.
@@ -801,17 +835,21 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // temps du chargement, et de faire sauter la barre au début.
         if t.seconds.isFinite, pendingSeek == nil {
             position = t.seconds
+            logger.mark("LECTEUR · minuterie : progression")
             onProgress(position)
         }
+        logger.mark("LECTEUR · minuterie : écran verrouillé")
         refreshNowPlaying()
         // Durée d'une VOD connue après coup : la barre de la Live Activity en a
         // besoin. Celle d'un enregistrement en cours grandit sans cesse : on ne
         // la renvoie que par paliers d'une minute.
         if !isLive, endTime > 0, activityDuration == 0 || abs(endTime - activityDuration) > 60 {
+            logger.mark("LECTEUR · minuterie : Live Activity")
             updateActivity()
         }
 
         // Latence : écart entre l'heure réelle et l'horodatage du segment lu.
+        logger.mark("LECTEUR · minuterie : heure du segment (currentDate)")
         currentDate = item.currentDate()
         let total = isLive ? currentDate.map { Date().timeIntervalSince($0) } : nil
         onLatency(total)
@@ -826,10 +864,15 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // un nil remettait le retard du chat à 0 une ou deux secondes, et les
         // messages passaient devant l'image.
         if !(isLive && endTime == 0) {
+            logger.mark("LECTEUR · minuterie : retard du chat")
             onBehind(isLive && endTime > position
                      ? sync.offset(latency: total, behind: endTime - position) : nil)
         }
-        if isLive { diagnostics?.tick(item: item) }
+        if isLive {
+            logger.mark("LECTEUR · minuterie : diagnostics du direct")
+            diagnostics?.tick(item: item)
+        }
+        logger.mark("LECTEUR · minuterie : vitesse")
 
         // Enregistrement d'un direct en cours lu en accéléré : près de son bord,
         // retour à 1× (rien ne le garantit avant iOS 26.4). La vitesse d'avant
@@ -850,7 +893,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         liveCatchUp()
         checkEffectiveRate()
 
+        logger.mark("LECTEUR · minuterie : tenue du bord (latence)")
         catchUpIfNeeded(item)
+        logger.mark("LECTEUR · minuterie : finie")
     }
 
     /// Tient le bord du direct par des sauts seulement (LiveLatencyController).
@@ -898,6 +943,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         if on, !fromApp, !pausedInApp { rejoinLiveEdgeIfBehind() }
         // Vrai seulement pendant une pause faite dans l'app ; toute reprise l'efface.
         pausedInApp = !on && fromApp
+        logger.step("LECTEUR", on ? "Lecture demandée" : "Pause demandée", fromApp ? "dans l'app" : "hors de l'app")
         if on { player.play() } else { player.pause() }
         // Pause voulue (bouton, écran verrouillé) : rien ne la relance seul,
         // ni la fin d'une interruption, ni la relance d'un direct en échec.
@@ -910,6 +956,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
 
     func seek(to s: Double, exact: Bool = true) {
         guard endTime > startTime else { return }
+        logger.step("LECTEUR", "Déplacement demandé", String(format: "%.1f s (fenêtre %.0f–%.0f s)", s, startTime, endTime))
         // Direct : jamais plus près du bord que le plancher du retard (4 s
         // affichées, voir LiveLatencyController).
         let ceiling = isLive ? endTime - (player.currentItem.map { latency.minBehind(for: $0) } ?? 6) : endTime
@@ -1120,6 +1167,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// vitesse hors cran maintenue par le lecteur ne relance rien. La raison
     /// va au journal (PiP, AirPlay, refus… à départager sur appareil).
     private func rateChanged(_ note: Notification) {
+        logger.mark("LECTEUR · vitesse changée")
         let rate = Double(player.rate)
         let raw = note.userInfo?[AVPlayer.rateDidChangeReasonKey]
         let reason = (raw as? AVPlayer.RateDidChangeReason)?.rawValue ?? (raw as? String) ?? "?"
@@ -1442,7 +1490,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         artwork = nil
         guard let address, let url = URL(string: address) else { return }
         artworkTask = Task { [weak self] in
-            guard let (data, _) = try? await URLSession.shared.data(from: url),
+            guard let (data, _) = try? await URLSession.shared.tracedData(from: url),
                   let image = UIImage(data: data), !Task.isCancelled else { return }
             await MainActor.run {
                 // Autre image demandée pendant le téléchargement (raid, autre
@@ -1506,7 +1554,17 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
 }
 
 extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
+    /// L'image part vers la fenêtre : le lecteur s'efface déjà (MainTabView),
+    /// comme AVPlayerViewController. Il restait en grand, noir sous la
+    /// vignette « lu en PiP », jusqu'à l'arrivée de l'image, puis filait vers
+    /// le bas (fb_mx81145u).
+    func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) {
+        guard !tornDown else { return }
+        onPiPWillStart()
+    }
+
     func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) {
+        logger.trace("LECTEUR", "PiP démarré")
         // Lecteur fermé pendant que le PiP démarrait : il n'a plus rien à
         // montrer, et ne doit rien retenir.
         guard !tornDown else { c.stopPictureInPicture(); return }
@@ -1544,6 +1602,7 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
     }
 
     func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
+        logger.trace("LECTEUR", "PiP arrêté")
         pipEnded()
     }
 }
@@ -1841,6 +1900,7 @@ struct ImmersivePlayer: View {
          verticalOn: Bool = false,
          onAdBreak: @escaping (Int?) -> Void = { _ in },
          onFailed: @escaping (Bool) -> Void = { _ in },
+         onPiPWillStart: @escaping () -> Void = {},
          onPiPStart: @escaping () -> Void = {},
          onPiPRestore: @escaping () -> Void = {},
          isPresented: Bool = true) {
@@ -1879,7 +1939,7 @@ struct ImmersivePlayer: View {
         _model = StateObject(wrappedValue: ImmersivePlayerModel(
             url: url, isLive: isLive, savedTime: savedTime,
             onProgress: onProgress, onLatency: onLatency, onBehind: onBehind,
-            onPiPStart: onPiPStart, onPiPRestore: onPiPRestore))
+            onPiPWillStart: onPiPWillStart, onPiPStart: onPiPStart, onPiPRestore: onPiPRestore))
     }
 
     /// Un direct sans DVR n'est pas rembobinable : la barre reste décorative.
@@ -1979,16 +2039,7 @@ struct ImmersivePlayer: View {
             // « Double appui en direct : ±10 s » (liveDoubleTapSeek), ±10 s
             // aussi, dans la fenêtre du direct (seek s'arrête avant le bord).
             // Toujours une zone : elle porte aussi l'appui long (2×).
-            if !isLive || store.liveDoubleTapSeek {
-                HStack(spacing: 0) {
-                    tapZone(.back)
-                    tapZone(.forward)
-                }
-            } else if isLandscape || verticalLayout {
-                tapZone(.chat)
-            } else {
-                tapZone(.plain)
-            }
+            tapZones
 
             // Appui long en cours : « 2× » en haut de l'image, comme YouTube.
             if model.boostFrom != nil {
@@ -2965,13 +3016,22 @@ struct ImmersivePlayer: View {
         .transition(.opacity)
     }
 
-    /// Touchers du voile des commandes : mêmes zones que sur l'image (±10 s en
-    /// VOD, ou en direct avec liveDoubleTapSeek ; sinon chat en paysage
-    /// pendant un direct), voir `tap`.
-    @ViewBuilder private var controlsTapLayer: some View {
+    /// Touchers du voile des commandes : mêmes zones que sur l'image, voir
+    /// `tapZones` et `tap`.
+    private var controlsTapLayer: some View { tapZones }
+
+    /// Zones du double-tap, sur l'image comme sur le voile des commandes.
+    /// ±10 s en VOD, ou en direct avec liveDoubleTapSeek : tiers gauche
+    /// −10 s, tiers droit +10 s ; en paysage (ou image verticale), le tiers
+    /// du milieu garde la bascule du chat (suggestion du 03/12 : avec le
+    /// réglage, plus aucun double-tap ne la faisait). En portrait, deux
+    /// moitiés : le chat est sous l'image. Sinon, en direct : le chat en
+    /// paysage, rien en portrait.
+    @ViewBuilder private var tapZones: some View {
         if !isLive || store.liveDoubleTapSeek {
             HStack(spacing: 0) {
                 tapZone(.back)
+                if isLandscape || verticalLayout { tapZone(.chat) }
                 tapZone(.forward)
             }
         } else {

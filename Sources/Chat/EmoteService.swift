@@ -437,7 +437,7 @@ actor EmoteService {
         req.setValue(kGQLClientID, forHTTPHeaderField: "Client-ID")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = body
-        guard let (data, resp) = try? await chatAssetSession.data(for: req),
+        guard let (data, resp) = try? await chatAssetSession.tracedData(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let d = json["data"] as? [String: Any] else { return nil }
@@ -508,7 +508,7 @@ actor EmoteService {
         req.setValue(kGQLClientID, forHTTPHeaderField: "Client-ID")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = body
-        guard let (data, resp) = try? await chatAssetSession.data(for: req),
+        guard let (data, resp) = try? await chatAssetSession.tracedData(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let d = json["data"] as? [String: Any] else { return nil }
@@ -741,7 +741,7 @@ actor EmoteService {
     private func fetch(_ address: String, service: String) async -> ServiceReply {
         guard let url = URL(string: address) else { return .failed }
         do {
-            let (data, response) = try await chatAssetSession.data(from: url)
+            let (data, response) = try await chatAssetSession.tracedData(from: url)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if status == 404 { return .absent }
             guard (200..<300).contains(status), let json = try? JSONSerialization.jsonObject(with: data) else {

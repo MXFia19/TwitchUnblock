@@ -126,7 +126,7 @@ private func workerVariants(_ value: Any?) -> [String: VariantInfo] {
 /// (mesuré le 2026-11-12 : 6 séances sur 28 avec pub, 0 sur 28 sans).
 private func twitchGQL(_ query: String, deviceID: Bool = true) async throws -> Any {
     guard let req = gqlPublicRequest(query, deviceID: deviceID) else { throw URLError(.badURL) }
-    let (data, resp) = try await URLSession.shared.data(for: req)
+    let (data, resp) = try await URLSession.shared.tracedData(for: req)
     guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
     return try JSONSerialization.jsonObject(with: data)
 }
@@ -157,7 +157,11 @@ private func liveTokenQuery(_ login: String) -> String {
 
 /// Jeton du direct demandé comme Streamlink (lecteur « embed », sans
 /// Device-ID ; PR #12 d'ihavenoface) : Twitch y coud bien moins de pubs.
-/// Le Worker (source Twitch officielle du site) et l'app Android font de même.
+/// Essayé en « popout » du 08 au 11/12 : c'est le lecteur de twitch.tv à
+/// l'identique. Mesuré la nuit du 10 au 11/12 (1 009 séances de 10 min par
+/// type) : embed 2,56 % du temps en pub, popout et 6 autres types 2,63 à
+/// 2,66 %, et aucune pause d'embed qui manque aux autres. Le Worker (source
+/// Twitch officielle du site, relais de Sofia) et l'app Android font de même.
 private func getAccessToken(id: String, isLive: Bool) async -> (value: String, signature: String)? {
     logger.debug("TOKEN", "Récupération token \(isLive ? "live" : "VOD") pour \"\(id)\"")
     let q = isLive
@@ -318,7 +322,7 @@ private func accountGQL(_ body: [String: Any], webToken: String,
     req.setValue(device, forHTTPHeaderField: "X-Device-Id")
     if let integrity { req.setValue(integrity.token, forHTTPHeaderField: "Client-Integrity") }
     req.httpBody = payload
-    guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return (0, nil) }
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return (0, nil) }
     let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
     guard status == 200, let obj = try? JSONSerialization.jsonObject(with: data) else { return (status, nil) }
     return (status, (obj as? [[String: Any]])?.first ?? (obj as? [String: Any]))
@@ -364,7 +368,7 @@ private func storyboardHack(vodId: String) async -> QualityLinks {
                     guard var req = URL(string: url).map({ URLRequest(url: $0, timeoutInterval: 8) }) else { continue }
                     req.httpMethod = "HEAD"
                     requestHeaders.forEach { req.setValue($1, forHTTPHeaderField: $0) }
-                    let status = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode
+                    let status = (try? await URLSession.shared.tracedData(for: req).1 as? HTTPURLResponse)?.statusCode
                     if status == 200 { return (q == "chunked" ? "Source" : q, url) }
                 }
                 return nil
@@ -439,7 +443,7 @@ private func vodOriginalInfo(_ url: String) async -> VodOriginal? {
     guard let map, let initURL = URL(string: map, relativeTo: u) else { return VodOriginal(height: 0, family: "h264") }
     var initReq = URLRequest(url: initURL, timeoutInterval: 8)
     requestHeaders.forEach { initReq.setValue($1, forHTTPHeaderField: $0) }
-    guard let (data, initResp) = try? await URLSession.shared.data(for: initReq),
+    guard let (data, initResp) = try? await URLSession.shared.tracedData(for: initReq),
           (initResp as? HTTPURLResponse)?.statusCode == 200 else { return VodOriginal(height: 0, family: nil) }
     return mp4VideoEntry([UInt8](data))
 }
@@ -525,7 +529,7 @@ private func workerJSON(_ path: String) async -> [String: Any]? {
             // 20 s au plus sans réponse (au lieu de 60) : dernier recours du
             // direct et des VODs, il essaie lui-même ses sources, mais un
             // Worker muet faisait attendre une minute par adresse.
-            let (d, resp) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 20))
+            let (d, resp) = try await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: 20))
             data = d
             code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         } catch {
@@ -565,7 +569,7 @@ func playableMutedLinks(_ links: QualityLinks) async -> QualityLinks {
     // Délai court (8 s) : par défaut 60 s, et la VOD attendait autant avant
     // de partir quand le CDN ne répondait pas.
     guard let source = links["Source"] ?? links.values.first, let url = URL(string: source),
-          let (data, _) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 8)),
+          let (data, _) = try? await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: 8)),
           String(decoding: data, as: UTF8.self).contains("-unmuted.ts") else { return links }
     // Aucun Worker ne répond (quota du jour, panne) : réécrites sur l'appareil
     // (VodUnmuteLoader, sans chercher le son d'origine). Les playlists brutes
@@ -595,7 +599,7 @@ private func workingProxyBase(for url: String) async -> String? {
     let ordered = bases.filter { !health.isDown($0) } + bases.filter { health.isDown($0) }
     for base in ordered {
         guard let u = URL(string: proxiedPlaylistURL(url, base: base)),
-              let (data, resp) = try? await URLSession.shared.data(from: u) else { continue }
+              let (data, resp) = try? await URLSession.shared.tracedData(from: u) else { continue }
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 429 || (502...504).contains(code) {
             let quota = String(data: data, encoding: .utf8)?.contains("1027") == true
@@ -629,7 +633,7 @@ func getM3U8(vodId: String) async -> M3U8Data {
         ]
         // 8 s au plus (au lieu de 60), comme pour un direct.
         if let url = comps.url, let req = { var r = URLRequest(url: url, timeoutInterval: 8); requestHeaders.forEach { r.setValue($1, forHTTPHeaderField: $0) }; return r }() as URLRequest?,
-           let (data, resp) = try? await URLSession.shared.data(for: req),
+           let (data, resp) = try? await URLSession.shared.tracedData(for: req),
            (resp as? HTTPURLResponse)?.statusCode == 200,
            let body = String(data: data, encoding: .utf8) {
             let master = parseMaster(body, baseURL: url)
@@ -1074,7 +1078,7 @@ private func luminousLiveLinks(hosts: [String], login: String, lowLatency: Bool)
         var req = URLRequest(url: url, timeoutInterval: 8)
         requestHeaders.forEach { req.setValue($1, forHTTPHeaderField: $0) }
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
+            let (data, resp) = try await URLSession.shared.tracedData(for: req)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             if code == 200, let body = String(data: data, encoding: .utf8) {
                 let master = parseMaster(body, baseURL: url)
@@ -1104,7 +1108,7 @@ private func bulgariaLiveLinks(login: String) async -> MasterPlaylist {
     do {
         // 8 s au plus, comme les autres sources : un relais muet ne fait pas
         // attendre Twitch officiel.
-        let (data, resp) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 8))
+        let (data, resp) = try await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: 8))
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 200, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let links = json["links"] as? QualityLinks, !links.isEmpty {
@@ -1215,7 +1219,7 @@ private func usherLiveLinks(login: String, token: (value: String, signature: Str
     if wantsLowLatency { logger.info("LIVE", "Mode faible latence demandé à Twitch") }
     // 8 s au plus par défaut (au lieu des 60 s d'URLSession) : réseau
     // filtré, la source suivante doit prendre le relais sans faire attendre.
-    guard let (data, resp) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: timeout))
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: timeout))
     else { return ([:], [:]) }
     let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
     guard status == 200, let body = String(data: data, encoding: .utf8) else {
@@ -1253,6 +1257,36 @@ private func usherLiveURL(login: String, token: (value: String, signature: Strin
     return comps.url
 }
 
+// MARK: – Pauses pub : flux autoplay de Twitch
+/// Flux d'aperçu de Twitch (lecteur « autoplay », platform « android » : la
+/// vidéo qui se lance seule dans les listes de Twitch), lu le temps d'une
+/// pause pub de la source en cours (MainTabView.startAdBackup). 360p au plus,
+/// mais Twitch n'y coud presque jamais de pub : mesuré depuis la Belgique les
+/// 08 et 09/12, il était sans pub pendant 301 des 304 pubs d'un jeton
+/// « embed » ouvert en même temps la nuit, et 125 sur 125 l'après-midi.
+/// Jeton sans Device-ID, demandé depuis l'appareil comme Twitch officiel.
+/// nil : jeton refusé, Twitch injoignable, ou aucune qualité vidéo.
+func autoplayLive(login: String, lowLatency: Bool) async -> MasterPlaylist? {
+    guard login.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }), !login.isEmpty else { return nil }
+    let q = "query { streamPlaybackAccessToken(channelName: \"\(gqlStr(login))\", params: {platform: \"android\", playerBackend: \"mediaplayer\", playerType: \"autoplay\"}) { value signature } }"
+    guard let json = try? await twitchGQL(q, deviceID: false) as? [String: Any],
+          let data = json["data"] as? [String: Any],
+          let token = data["streamPlaybackAccessToken"] as? [String: Any],
+          let value = token["value"] as? String,
+          let sig = token["signature"] as? String,
+          let url = usherLiveURL(login: login, token: (value, sig), lowLatency: lowLatency),
+          let (body, resp) = try? await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: 5)),
+          (resp as? HTTPURLResponse)?.statusCode == 200,
+          let text = String(data: body, encoding: .utf8) else {
+        logger.warn("PUB", "Flux autoplay injoignable", login)
+        return nil
+    }
+    let master = parseMaster(text, baseURL: url)
+    guard master.variants.values.contains(where: { $0.height > 0 }) else { return nil }
+    logger.info("PUB", "Flux autoplay de Twitch", "\(master.links.count) qualités")
+    return master
+}
+
 // MARK: – Lives verticaux (Dual Format)
 /// Image verticale d'un direct en « Dual Format » (le streamer envoie aussi
 /// une image 9:16, que l'app de Twitch montre téléphone tenu droit). Seule la
@@ -1280,7 +1314,7 @@ func portraitLive(login: String, lowLatency: Bool) async -> MasterPlaylist? {
         .init(name: "token",                      value: token.value),
     ]
     guard let url = comps.url,
-          let (data, resp) = try? await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 6)),
+          let (data, resp) = try? await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: 6)),
           (resp as? HTTPURLResponse)?.statusCode == 200,
           let body = String(data: data, encoding: .utf8) else { return nil }
     let master = parsePortraitMaster(body, baseURL: url)
@@ -1514,7 +1548,7 @@ func setChatColor(token: String, userId: String, color: String) async -> String?
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
 
-    guard let (_, resp) = try? await URLSession.shared.data(for: req) else {
+    guard let (_, resp) = try? await URLSession.shared.tracedData(for: req) else {
         return "color_network"
     }
     let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
@@ -1532,13 +1566,154 @@ func setChatColor(token: String, userId: String, color: String) async -> String?
     }
 }
 
-// MARK: – Chatteurs
-//  Il n'existe plus d'API publique pour lister les personnes présentes :
+// MARK: – Chatteurs et modération
+//  Twitch ne donne la liste des personnes présentes qu'à la chaîne et à ses
+//  modérateurs :
 //    • tmi.twitch.tv/group/user/<canal>/chatters a été fermé en 2023 ;
 //    • la requête GQL `channel { chatters }` répond « failed integrity check »,
-//      elle exige un jeton signé obtenu par un défi JavaScript ;
-//    • Helix /chat/chatters impose d'être modérateur du canal.
-//  La liste est donc constituée depuis l'IRC (voir ChatService.presentUsers).
+//      elle exige un jeton signé obtenu par un défi JavaScript (exclu) ;
+//    • Helix /chat/chatters demande d'être modérateur du canal (droit
+//      moderator:read:chatters, demandé seulement depuis le chat).
+//  Pour les autres, la liste part des personnes qui ont écrit (voir
+//  ChatService.chatters). L'IRC (`membership`) n'annonce plus que nous-mêmes.
+
+/// Droits des outils de modération du chat : jamais demandés à la connexion
+/// ordinaire, seulement par « Activer les outils de modération ».
+let kModScopes = "moderator:read:chatters moderator:manage:banned_users moderator:manage:chat_messages"
+
+/// Réponse d'un appel Helix de modération : statut HTTP (0 : Twitch
+/// injoignable) et message d'erreur de Twitch.
+struct HelixResult {
+    let status: Int
+    let message: String
+    var ok: Bool { (200..<300).contains(status) }
+
+    /// Clé du texte à montrer pour un refus (« {m} » : le message de Twitch).
+    var errorKey: String {
+        switch status {
+        case 401: return "mod_err_scope"
+        case 403: return "mod_err_forbidden"
+        case 429: return "mod_err_rate"
+        default:  return "mod_err_generic"
+        }
+    }
+
+    /// Détail mis à la place de « {m} ».
+    var detail: String { !message.isEmpty ? message : status > 0 ? "HTTP \(status)" : "—" }
+}
+
+private func helixModeration(_ method: String, _ path: String, token: String,
+                             body: [String: Any]? = nil) async -> (HelixResult, [String: Any]?) {
+    guard let url = URL(string: "https://api.twitch.tv/helix/" + path) else {
+        return (HelixResult(status: 0, message: ""), nil)
+    }
+    var req = URLRequest(url: url)
+    req.httpMethod = method
+    req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
+    if let body {
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+    }
+    let endpoint = path.components(separatedBy: "?").first ?? path
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else {
+        logger.warn("CHAT", "Modération : Twitch injoignable", endpoint)
+        return (HelixResult(status: 0, message: ""), nil)
+    }
+    let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+    let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    let message = json?["message"] as? String ?? ""
+    if !(200..<300).contains(code) {
+        logger.warn("CHAT", "Modération refusée par Twitch", "\(endpoint) HTTP \(code) \(message)")
+    }
+    return (HelixResult(status: code, message: message), json)
+}
+
+/// Personne de la liste des présents de Twitch (Helix).
+struct HelixChatter: Hashable {
+    let id: String
+    let login: String
+    let name: String
+}
+
+/// Personnes présentes dans le chat (Helix : la chaîne et ses modérateurs
+/// seulement), par pages de 1000, au plus `limit`. `error` : refus de
+/// Twitch avant la première page.
+func getChatters(broadcasterId: String, moderatorId: String, token: String,
+                 limit: Int = 5000) async -> (users: [HelixChatter], total: Int, error: HelixResult?) {
+    var users: [HelixChatter] = []
+    var total = 0
+    var after = ""
+    repeat {
+        var path = "chat/chatters?broadcaster_id=\(broadcasterId)&moderator_id=\(moderatorId)&first=1000"
+        if !after.isEmpty {
+            path += "&after=" + (after.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? after)
+        }
+        let (r, json) = await helixModeration("GET", path, token: token)
+        guard r.ok else { return (users, max(total, users.count), users.isEmpty ? r : nil) }
+        total = json?["total"] as? Int ?? total
+        for u in json?["data"] as? [[String: Any]] ?? [] {
+            guard let login = u["user_login"] as? String, !login.isEmpty else { continue }
+            let name = u["user_name"] as? String ?? ""
+            users.append(HelixChatter(id: u["user_id"] as? String ?? "", login: login,
+                                      name: name.isEmpty ? login : name))
+        }
+        after = (json?["pagination"] as? [String: Any])?["cursor"] as? String ?? ""
+    } while !after.isEmpty && users.count < limit
+    return (users, max(total, users.count), nil)
+}
+
+/// Exclut un moment (`seconds`, 1 s à 14 jours) ou bannit (nil) quelqu'un
+/// du chat de la chaîne.
+func banChatUser(broadcasterId: String, moderatorId: String, userId: String,
+                 seconds: Int?, token: String) async -> HelixResult {
+    var data: [String: Any] = ["user_id": userId]
+    if let seconds { data["duration"] = seconds }
+    let (r, _) = await helixModeration("POST", "moderation/bans?broadcaster_id=\(broadcasterId)&moderator_id=\(moderatorId)",
+                                       token: token, body: ["data": data])
+    if r.ok {
+        logger.success("CHAT", seconds == nil ? "Personne bannie du chat" : "Personne exclue du chat",
+                       seconds.map { "\($0) s" })
+    }
+    return r
+}
+
+/// Lève un bannissement ou une exclusion.
+func unbanChatUser(broadcasterId: String, moderatorId: String, userId: String,
+                   token: String) async -> HelixResult {
+    let (r, _) = await helixModeration("DELETE", "moderation/bans?broadcaster_id=\(broadcasterId)&moderator_id=\(moderatorId)&user_id=\(userId)",
+                                       token: token)
+    if r.ok { logger.success("CHAT", "Bannissement levé", nil) }
+    return r
+}
+
+/// Retire un message du chat (moins de 6 h, pas d'un modérateur).
+func deleteChatMessage(broadcasterId: String, moderatorId: String, messageId: String,
+                       token: String) async -> HelixResult {
+    let (r, _) = await helixModeration("DELETE", "moderation/chat?broadcaster_id=\(broadcasterId)&moderator_id=\(moderatorId)&message_id=\(messageId)",
+                                       token: token)
+    if r.ok { logger.success("CHAT", "Message retiré du chat", nil) }
+    return r
+}
+
+/// VIPs d'une chaîne (GQL public, au plus 100). Les modérateurs, eux, ne
+/// sont pas publics : reconnus à leur badge.
+func getChannelVips(login: String) async -> Set<String> {
+    let q = "query($l: String!) { user(login: $l) { vips(first: 100) { edges { node { login } } } } }"
+    guard let d = await gqlRequest(q, ["l": login]),
+          let user = d["user"] as? [String: Any],
+          let vips = user["vips"] as? [String: Any],
+          let edges = vips["edges"] as? [[String: Any]] else { return [] }
+    return Set(edges.compactMap { ($0["node"] as? [String: Any])?["login"] as? String })
+}
+
+/// Identifiant Twitch d'un pseudo (GQL public), ou nil.
+func getTwitchUserId(login: String) async -> String? {
+    let q = "query($l: String!) { user(login: $l) { id } }"
+    guard let d = await gqlRequest(q, ["l": login]),
+          let user = d["user"] as? [String: Any] else { return nil }
+    return user["id"] as? String
+}
 
 // MARK: – Helix
 func getTwitchUser(token: String) async -> TwitchUser? {
@@ -1554,7 +1729,7 @@ func fetchTwitchUser(token: String) async throws -> TwitchUser? {
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
-    guard let (data, resp) = try? await URLSession.shared.data(for: req) else {
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else {
         logger.warn("HELIX", "Lecture du compte : pas de réponse (réseau)", nil)
         return nil
     }
@@ -1613,7 +1788,7 @@ actor AvatarCache {
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
 
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let arr  = json["data"] as? [[String: Any]],
@@ -1768,7 +1943,7 @@ func getFollowedStreamsPaged(token: String, userId: String) async throws -> (str
         req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
         let data: Data, status: Int
         do {
-            let (d, resp) = try await URLSession.shared.data(for: req)
+            let (d, resp) = try await URLSession.shared.tracedData(for: req)
             data = d
             status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         } catch {
@@ -1807,7 +1982,7 @@ func getTopStreams(token: String, lang: String? = nil, count: Int = 50) async th
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
-    let (data, resp) = try await URLSession.shared.data(for: req)
+    let (data, resp) = try await URLSession.shared.tracedData(for: req)
     // Erreur Helix (jeton refusé, 429, panne) : levée, et pas un top vide
     // sans message (sa réponse n'a pas de `data`) ; l'accueil passe alors
     // par le top public.
@@ -1829,7 +2004,7 @@ func getTopCategories(token: String, cursor: String? = nil) async throws -> (cat
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
-    let (data, resp) = try await URLSession.shared.data(for: req)
+    let (data, resp) = try await URLSession.shared.tracedData(for: req)
     guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
     let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
     let arr  = json?["data"] as? [[String: Any]] ?? []
@@ -1851,7 +2026,7 @@ func searchCategories(token: String, query: String) async throws -> [TwitchCateg
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
-    let (data, resp) = try await URLSession.shared.data(for: req)
+    let (data, resp) = try await URLSession.shared.tracedData(for: req)
     guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
     let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
     let arr  = json?["data"] as? [[String: Any]] ?? []
@@ -1871,7 +2046,7 @@ func getStreamsByCategory(token: String, gameId: String, cursor: String? = nil,
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
-    let (data, resp) = try await URLSession.shared.data(for: req)
+    let (data, resp) = try await URLSession.shared.tracedData(for: req)
     guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
     let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
     let arr  = json?["data"] as? [[String: Any]] ?? []
@@ -2327,7 +2502,7 @@ func webSessionIdentity(token: String) async -> WebSessionCheck {
     req.httpBody = try? JSONSerialization.data(
         withJSONObject: ["query": "query { currentUser { id login } }"])
 
-    guard let (data, resp) = try? await URLSession.shared.data(for: req) else {
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else {
         logger.debug("AUTH/WEB", "Vérification impossible", "réseau — session conservée")
         return .unknown
     }
@@ -2399,7 +2574,7 @@ private func gqlResponse(_ query: String, _ variables: [String: Any]) async -> [
     req.setValue(kGQLClientID, forHTTPHeaderField: "Client-ID")
     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
     req.httpBody = body
-    guard let (data, _) = try? await URLSession.shared.data(for: req),
+    guard let (data, _) = try? await URLSession.shared.tracedData(for: req),
           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
         logger.warn("GQL", "Requête sans réponse (réseau)", String(query.prefix(60)))
         return nil
@@ -2440,7 +2615,7 @@ private func gqlNextRequest(_ query: String, _ variables: [String: Any]) async -
     req.setValue(kGQLNextClientID, forHTTPHeaderField: "Client-ID")
     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
     req.httpBody = body
-    guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return nil }
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return nil }
     let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
     if [400, 401, 403].contains(status) {
         logger.warn("GQL", "Page suivante refusée (HTTP \(status))")
@@ -2576,7 +2751,7 @@ func getFollowedLogins(token: String, userId: String) async -> [String]? {
         var req = URLRequest(url: url)
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else {
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else {
             logger.warn("HELIX", "Chaînes suivies : pas de réponse (réseau)", "page \(logins.count / 100 + 1)")
             return nil
         }
@@ -2609,7 +2784,7 @@ func getFollowedCategoriesGQL(webToken: String) async -> [TwitchCategory]? {
     req.setValue("OAuth \(webToken)", forHTTPHeaderField: "Authorization")
     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
     req.httpBody = body
-    guard let (data, _) = try? await URLSession.shared.data(for: req),
+    guard let (data, _) = try? await URLSession.shared.tracedData(for: req),
           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
         logger.warn("GQL", "Catégories suivies : pas de réponse (réseau)", nil)
         return nil
@@ -2768,11 +2943,13 @@ func getStreamsByCategoryGQL(gameId: String, lang: String? = nil) async -> [Twit
 }
 
 /// Une page de 100 lives d'une catégorie (même langue d'une page à l'autre).
-func getStreamsByCategoryPageGQL(gameId: String, lang: String?,
-                                 after: String?) async -> (streams: [TwitchStream], next: String?, refused: Bool)? {
+/// `tags` : seulement les lives qui portent tous ces tags (filtre de
+/// twitch.tv, sans tenir compte de la casse) ; vide = tous.
+func getStreamsByCategoryPageGQL(gameId: String, lang: String?, after: String?,
+                                 tags: [String] = []) async -> (streams: [TwitchStream], next: String?, refused: Bool)? {
     let q = """
-    query($id: ID!, $langs: [Language!], $after: Cursor) { game(id: $id) {
-      streams(first: 100, after: $after, options: { broadcasterLanguages: $langs }) {
+    query($id: ID!, $langs: [Language!], $tags: [String!], $after: Cursor) { game(id: $id) {
+      streams(first: 100, after: $after, options: { broadcasterLanguages: $langs, freeformTags: $tags }) {
         edges { cursor node {
           title viewersCount createdAt previewImageURL(width: 440, height: 248) game { id displayName } freeformTags { name }
           broadcaster { id login displayName } } }
@@ -2781,6 +2958,7 @@ func getStreamsByCategoryPageGQL(gameId: String, lang: String?,
     """
     var vars: [String: Any] = ["id": gameId]
     if let langs = gqlLanguages(lang) { vars["langs"] = langs }
+    if !tags.isEmpty { vars["tags"] = tags }
     guard let page = await gqlListPage(q, vars, after: after) else { return nil }
     if page.refused { return ([], nil, true) }
     guard let streams = (page.data?["game"] as? [String: Any])?["streams"] as? [String: Any],
@@ -2795,11 +2973,13 @@ func getTopStreamsGQL(lang: String?) async -> [TwitchStream] {
 
 /// Une page du top des lives sans jeton : 30, le plafond de Twitch pour
 /// `streams` à la racine, quel que soit le Client-ID. Sert à l'accueil sans
-/// compte (« Charger plus ») et à compléter le top.
-func getTopStreamsPageGQL(lang: String?,
-                          after: String?) async -> (streams: [TwitchStream], next: String?, refused: Bool)? {
+/// compte (« Charger plus ») et à compléter le top. `tags` : seulement les
+/// lives qui portent tous ces tags (filtre de twitch.tv, sans tenir compte
+/// de la casse ; aussi avec un compte, Helix ne filtrant pas par tag).
+func getTopStreamsPageGQL(lang: String?, after: String?,
+                          tags: [String] = []) async -> (streams: [TwitchStream], next: String?, refused: Bool)? {
     let q = """
-    query($langs: [Language!], $after: Cursor) { streams(first: 30, after: $after, options: { broadcasterLanguages: $langs }) {
+    query($langs: [Language!], $tags: [String!], $after: Cursor) { streams(first: 30, after: $after, options: { broadcasterLanguages: $langs, freeformTags: $tags }) {
       edges { cursor node { title viewersCount createdAt previewImageURL(width: 440, height: 248) game { id displayName } freeformTags { name }
         broadcaster { id login displayName } } }
       pageInfo { hasNextPage }
@@ -2807,6 +2987,7 @@ func getTopStreamsPageGQL(lang: String?,
     """
     var vars: [String: Any] = [:]
     if let langs = gqlLanguages(lang) { vars["langs"] = langs }
+    if !tags.isEmpty { vars["tags"] = tags }
     guard let page = await gqlListPage(q, vars, after: after) else { return nil }
     if page.refused { return ([], nil, true) }
     guard let streams = page.data?["streams"] as? [String: Any],
@@ -2916,7 +3097,7 @@ func getClipsHelix(token: String, broadcasterId: String, period: String,
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
-    guard let (data, resp) = try? await URLSession.shared.data(for: req) else {
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else {
         logger.warn("HELIX", "Clips : pas de réponse (réseau)", nil)
         return ([], nil)
     }
@@ -3027,7 +3208,7 @@ private func helixSchedule(channelId: String, token: String) async -> ChannelSch
     var req = URLRequest(url: url)
     req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     req.setValue(kHelixClientID, forHTTPHeaderField: "Client-Id")
-    guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return nil }
+    guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return nil }
     let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
     if status == 404 { return .empty }
     guard status == 200, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -3156,7 +3337,7 @@ private func icalSchedule(channelId: String) async -> ChannelSchedule? {
     guard !channelId.isEmpty, channelId.allSatisfy(\.isNumber),
           let url = URL(string: "https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id=\(channelId)")
     else { return nil }
-    guard let (data, resp) = try? await URLSession.shared.data(from: url) else { return nil }
+    guard let (data, resp) = try? await URLSession.shared.tracedData(from: url) else { return nil }
     let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
     if status == 404 { return .empty }
     guard status == 200 else {

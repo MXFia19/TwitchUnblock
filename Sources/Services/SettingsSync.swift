@@ -48,11 +48,12 @@ enum SettingsSync {
     /// « hiddenEmotes » : emotes masquées, codes exacts (200 au plus) ;
     /// « favoriteEmotes » : emotes favorites, codes exacts (100 au plus) ;
     /// « hideGiftSubs » : subs offerts masqués dans le chat (coupé par défaut) ;
-    /// « hiddenTags » : tags masqués des listes de découverte (100 au plus).
+    /// « hiddenTags » : tags masqués des listes de découverte (100 au plus) ;
+    /// « chatAltBg » : fond alterné des lignes du chat (null = coupé).
     static let commonKeys = ["topLang", "showRecent", "timestamps", "timeFormat", "keepDeleted",
                              "loadHistory", "hideBots", "hideCommands", "mutedWords", "blockedUsers",
                              "highlightWords", "vodSpeed", "hiddenEmotes", "favoriteEmotes", "hideGiftSubs",
-                             "hiddenTags"]
+                             "hiddenTags", "chatAltBg"]
 
     /// Propres à l'app : la personnalisation (onglets, accueil, boutons du
     /// lecteur, bandeaux du chat) et ce qui suit le compte plutôt que
@@ -69,6 +70,7 @@ enum SettingsSync {
     ///    tailles du chat (ios_chatFontSize, ios_chatSpacing,
     ///    ios_chatBadgeScale, ios_chatEmoteScale, ios_chatWidthRatio) :
     ///    apparence, selon l'écran ;
+    ///  - ios_textSize : taille du texte de l'app, selon l'écran ;
     ///  - ios_immersivePlayer : le lecteur natif sert de repli sur un appareil ;
     ///  - ios_pipOnLeave : PiP en quittant le lecteur, selon l'écran (téléphone,
     ///    iPad) ;
@@ -85,12 +87,12 @@ enum SettingsSync {
                           "ios_showHypeTrain", "ios_enableRaids", "ios_subAdFree",
                           "ios_chatAutocomplete", "ios_chatKeyboardSuggestions",
                           "ios_chatShowInput", "ios_showSpecialEvents", "ios_showChatBell",
-                          "ios_showChatModes", "ios_showChatPoints"]
+                          "ios_showChatModes", "ios_showChatPoints", "ios_adBackup"]
 
     /// Réglages de l'app ajoutés après coup, affichés (vrai) par défaut :
     /// hors de l'empreinte tant qu'ils le restent (voir digestible).
     static let iosLateDefaultOn = ["ios_chatShowInput", "ios_showSpecialEvents", "ios_showChatBell",
-                                   "ios_showChatModes", "ios_showChatPoints"]
+                                   "ios_showChatModes", "ios_showChatPoints", "ios_adBackup"]
 
     /// Délai entre le dernier changement et l'envoi.
     static let delay: TimeInterval = 4
@@ -166,17 +168,20 @@ enum SettingsSync {
         if name == "common" {
             for key in ["hiddenEmotes", "favoriteEmotes", "hiddenTags"] where (dict[key] as? [Any])?.isEmpty == true { dict[key] = nil }
             if dict["hideGiftSubs"] as? Bool == false { dict["hideGiftSubs"] = nil }
+            if dict["chatAltBg"] is NSNull { dict["chatAltBg"] = nil }
         }
         if name == "ios" {
             for key in iosLateDefaultOn where dict[key] as? Bool == true { dict[key] = nil }
         }
         // Pareil dans la personnalisation (« ios_customization ») : catégories
-        // suivies en jaquettes normales, par spectateurs.
+        // suivies en jaquettes normales, par spectateurs ; chaînes suivies
+        // par spectateurs.
         if name == "ios", var c = dict["ios_customization"] as? [String: Any] {
             if c["compactFollowedCategories"] as? Bool == false { c["compactFollowedCategories"] = nil }
             if c["followedCategoriesSort"] as? String == FollowedCategorySort.viewers.rawValue {
                 c["followedCategoriesSort"] = nil
             }
+            if c["followedSort"] as? String == FollowedChannelSort.viewers.rawValue { c["followedSort"] = nil }
             dict["ios_customization"] = c
         }
         return dict
@@ -256,7 +261,7 @@ enum SettingsSync {
         guard let url = URL(string: "\(target.base)/api/sync/prefs?userId=\(target.userId)") else { return nil }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
-        guard let (data, resp) = try? await URLSession.shared.data(for: request) else {
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: request) else {
             logger.warn("SYNC", "☁️ Relecture des réglages impossible", "réseau — rien n'est envoyé")
             return nil
         }
@@ -281,7 +286,7 @@ enum SettingsSync {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
         request.httpBody = body
-        let result = try? await URLSession.shared.data(for: request)
+        let result = try? await URLSession.shared.tracedData(for: request)
         let status = (result?.1 as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status), let data = result?.0,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -454,13 +459,13 @@ extension AppStore {
                 && showDropsNotice && showSpecialEvents && showFollowButton && showWatchStreak
                 && showLiveEvents && showPolls && showPredictions && showHypeTrain && enableRaids
                 && subAdFree && chatAutocomplete && chatKeyboardSuggestions && chatShowInput
-                && showChatBell && showChatModes && showChatPoints
+                && showChatBell && showChatModes && showChatPoints && adBackup
         default:
             return topLang == nil && showRecentChannels && chatTimestamps && timeFormat == "auto"
                 && !chatShowDeleted && chatLoadRecent && !chatHideBots && !chatHideCommands
                 && chatMutedWords.isEmpty && chatBlockedUsers.isEmpty && chatHighlightWords.isEmpty
                 && vodSpeed == 1 && hiddenEmotes.isEmpty && favoriteEmotes.isEmpty && !chatHideGiftSubs
-                && hiddenTags.isEmpty
+                && hiddenTags.isEmpty && chatAltBg == nil
         }
     }
 

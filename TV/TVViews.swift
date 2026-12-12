@@ -1218,6 +1218,8 @@ struct TVAccountTab: View {
     /// Audio spatial : « off » par défaut sur Apple TV (TVApp), lu par
     /// SpatialAudio à la création de chaque élément.
     @AppStorage(SpatialAudio.key) private var spatialAudio = "off"
+    /// Feuille « Envoyer le journal » (TVSendLogView).
+    @State private var sendingLog = false
 
     var body: some View {
         ScrollView {
@@ -1358,6 +1360,12 @@ struct TVAccountTab: View {
         let recent = Array(appLogger.logs.filter { $0.level == .error || $0.level == .warn }.prefix(30))
         VStack(alignment: .leading, spacing: 24) {
             Text(session.t("tv_logs_title")).font(.title3.bold())
+            // Journal détaillé (coupé par défaut) et envoi au développeur :
+            // l'Apple TV n'a pas de formulaire de signalement.
+            Toggle(session.t("logs_detailed"), isOn: Binding(get: { appLogger.detailed },
+                                                             set: { appLogger.setDetailed($0) }))
+            Text(session.t("logs_detailed_hint")).font(.caption).foregroundColor(.secondary)
+            Button(session.t("tv_send_log")) { sendingLog = true }
             if recent.isEmpty {
                 Text(session.t("tv_logs_empty")).foregroundColor(.secondary)
             } else {
@@ -1380,6 +1388,9 @@ struct TVAccountTab: View {
             }
         }
         .focusSection()
+        .sheet(isPresented: $sendingLog) {
+            TVSendLogView().environmentObject(session)
+        }
     }
 
     /// Chaînes et catégories masquées : un bouton par élément pour le

@@ -94,9 +94,28 @@ struct ChatStyle: Equatable {
     var emoteScale: CGFloat = 1
     /// Fond transparent et texte ombré, pour rester lisible sur l'image.
     var translucent = false
+    /// Fond alterné des lignes : teinte d'une ligne sur deux, nil = coupé
+    /// (réglage « chatAltBg », partagé avec le site et Android).
+    var altTint: Color? = nil
 
     /// Repli quand aucun réglage n'est à portée (aperçus, feuilles isolées).
     static let standard = ChatStyle()
+
+    /// Couleurs du fond alterné, mêmes noms que le site et Android.
+    static let altKeys = ["auto", "purple", "blue", "green", "orange", "red"]
+    /// Teinte d'un nom de `altKeys` (nil sinon) ; « auto » : gris discret
+    /// qui suit le thème.
+    static func altTint(_ key: String?) -> Color? {
+        switch key {
+        case "auto":   return Color.tText.opacity(0.06)
+        case "purple": return Color(red: 145 / 255, green: 70 / 255, blue: 1).opacity(0.14)
+        case "blue":   return Color(red: 47 / 255, green: 124 / 255, blue: 246 / 255).opacity(0.14)
+        case "green":  return Color(red: 16 / 255, green: 185 / 255, blue: 129 / 255).opacity(0.14)
+        case "orange": return Color(red: 245 / 255, green: 158 / 255, blue: 11 / 255).opacity(0.14)
+        case "red":    return Color(red: 239 / 255, green: 68 / 255, blue: 68 / 255).opacity(0.13)
+        default:       return nil
+        }
+    }
 
     var badgeHeight: CGFloat { (fontSize + 3) * badgeScale }
     var emoteHeight: CGFloat { (fontSize + 11) * emoteScale }
@@ -261,6 +280,9 @@ struct ChatMessage: Identifiable {
     var raider: String? = nil
     /// Annonce : couleur choisie par le modérateur.
     var accent: Color? = nil
+    /// Fond alterné : ligne teintée (une sur deux parmi celles affichées),
+    /// fixé à l'arrivée pour ne pas tout inverser à chaque nouveau message.
+    var alt: Bool = false
 }
 
 // MARK: – Emotes tierces arrivées après les messages

@@ -67,9 +67,13 @@ enum TType {
     private static let order: [DynamicTypeSize] = DynamicTypeSize.allCases
 
     /// `base` points au réglage par défaut, à la taille du texte en cours.
-    static func scaled(_ base: CGFloat) -> CGFloat {
-        guard size != .large, base > 0,
-              let i = order.firstIndex(of: size), let d = order.firstIndex(of: .large),
+    static func scaled(_ base: CGFloat) -> CGFloat { scaled(base, at: size) }
+
+    /// `base` points au réglage par défaut, à la taille `s` (aperçus du
+    /// choix de la taille du texte, Réglages → Général).
+    static func scaled(_ base: CGFloat, at s: DynamicTypeSize) -> CGFloat {
+        guard s != .large, base > 0,
+              let i = order.firstIndex(of: s), let d = order.firstIndex(of: .large),
               let curve = curves.first(where: { base <= $0.upTo })?.points,
               curve.indices.contains(i), curve.indices.contains(d) else { return base }
         return base * curve[i] / curve[d]
@@ -171,15 +175,71 @@ extension View {
     }
 }
 
-/// Racine d'une feuille : la taille du texte d'iOS (plafonnée) devient celle
-/// des polices de l'app, et le contenu est refait quand elle change.
+/// Taille du texte choisie dans l'app (Réglages → Général → Taille du
+/// texte, fb_mxcdvvfe), à la place de celle d'iOS, pour toute l'app :
+/// "" = celle d'iOS (plafonnée, voir TType), sinon le nom d'un cran.
+/// Gardée dans UserDefaults (lue par @AppStorage aux racines) et dans la
+/// sauvegarde ; pas synchronisée (elle dépend de l'écran).
+enum TextSize {
+    static let key = "cfg_text_size"
+    /// Crans proposés, du plus petit au plafond de l'app.
+    static let steps: [DynamicTypeSize] = DynamicTypeSize.allCases.filter { $0 <= TType.maxSize }
+
+    /// Le cran choisi ; nil : celui d'iOS (ou un nom inconnu).
+    static func size(_ raw: String) -> DynamicTypeSize? { steps.first { name($0) == raw } }
+
+    /// Crans permis sous une racine : tous ceux d'iOS jusqu'au plafond, ou
+    /// le seul choisi. Toujours un intervalle fermé : le même modificateur
+    /// dans les deux cas, sans quoi changer de réglage refaisait toute la
+    /// vue (et arrêtait la lecture).
+    static func range(_ raw: String) -> ClosedRange<DynamicTypeSize> {
+        guard let s = size(raw) else { return DynamicTypeSize.xSmall...TType.maxSize }
+        return s...s
+    }
+
+    /// Taille du texte choisie dans iOS (plafonnée), quelle que soit celle
+    /// de l'app.
+    @MainActor static var system: DynamicTypeSize {
+        TType.capped(DynamicTypeSize(UIApplication.shared.preferredContentSizeCategory) ?? .large)
+    }
+
+    /// Pourcentage du texte à ce cran par rapport au réglage par défaut.
+    static func percent(_ s: DynamicTypeSize) -> Int {
+        Int((TType.scaled(14, at: s) / 14 * 100).rounded())
+    }
+
+    /// Nom gardé dans les réglages et la sauvegarde.
+    static func name(_ s: DynamicTypeSize) -> String {
+        switch s {
+        case .xSmall:         return "xSmall"
+        case .small:          return "small"
+        case .medium:         return "medium"
+        case .large:          return "large"
+        case .xLarge:         return "xLarge"
+        case .xxLarge:        return "xxLarge"
+        case .xxxLarge:       return "xxxLarge"
+        case .accessibility1: return "accessibility1"
+        case .accessibility2: return "accessibility2"
+        case .accessibility3: return "accessibility3"
+        case .accessibility4: return "accessibility4"
+        case .accessibility5: return "accessibility5"
+        @unknown default:     return "large"
+        }
+    }
+}
+
+/// Racine d'une feuille : la taille du texte (celle de l'app, sinon celle
+/// d'iOS plafonnée) devient celle des polices de l'app, et le contenu est
+/// refait quand elle change.
 private struct TTypeRoot: ViewModifier {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @AppStorage(TextSize.key) private var textSize = ""
 
     func body(content: Content) -> some View {
+        let range = TextSize.range(textSize)
         content
-            .id(TType.adopt(dynamicTypeSize))
-            .dynamicTypeSize(...TType.maxSize)
+            .id(TType.adopt(min(max(dynamicTypeSize, range.lowerBound), range.upperBound)))
+            .dynamicTypeSize(range)
     }
 }
 

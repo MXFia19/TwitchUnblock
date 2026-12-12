@@ -43,6 +43,17 @@ struct MessageSheet: View {
     /// Emote ou badge touché dans le fil : sa fiche, par-dessus cette feuille.
     @State private var infoItem: ChatInfoItem? = nil
     @FocusState private var focused: Bool
+    /// Modération : appel en cours, bannissement à confirmer, message retiré,
+    /// et le résultat affiché en haut (erreur en rouge).
+    @State private var modBusy = false
+    @State private var confirmBan = false
+    @State private var messageRemoved = false
+    @State private var modNotice: String? = nil
+    @State private var modNoticeIsError = false
+
+    /// Fiche ouverte depuis la liste « Dans le chat » sans message gardé de
+    /// la personne : ni répondre, ni copier, ni retirer.
+    private var isPerson: Bool { message.id.hasPrefix("person-") }
 
     private var rootId: String { message.threadRootId ?? message.id }
     private var canReply: Bool { !replyText.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -57,7 +68,7 @@ struct MessageSheet: View {
     /// fil, les cinq derniers seulement : le fil reste dessous.
     private func recentMessages(withThread: Bool) -> [ChatMessage] {
         let mine = chat.messagesFrom(userName: message.userName)
-        let list = mine.isEmpty ? [message] : mine
+        let list = mine.isEmpty ? (isPerson ? [] : [message]) : mine
         return withThread ? Array(list.suffix(5)) : list
     }
 
@@ -77,7 +88,23 @@ struct MessageSheet: View {
                     .background(Color.tPrimary).clipShape(Capsule())
                     .padding(.top, TSpace.md)
                     .transition(.opacity)
+            } else if let modNotice {
+                Text(modNotice)
+                    .font(.tLabel).foregroundColor(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, TSpace.lg).padding(.vertical, TSpace.sm)
+                    .background(modNoticeIsError ? Color.tDanger : Color.tPrimary)
+                    .clipShape(Capsule())
+                    .padding(.top, TSpace.md).padding(.horizontal, TSpace.lg)
+                    .transition(.opacity)
             }
+        }
+        // Bannir : confirmé d'abord (exclure, retirer et débannir ne le sont
+        // pas, comme sur Twitch).
+        .confirmationDialog(store.t("mod_ban_confirm_title").replacingOccurrences(of: "{u}", with: message.displayName),
+                            isPresented: $confirmBan, titleVisibility: .visible) {
+            Button(store.t("mod_ban"), role: .destructive) { moderate(.ban) }
+            Button(store.t("cancel"), role: .cancel) {}
         }
         // Fiche présentée depuis cette feuille : celle du chat, en dessous, ne
         // peut pas s'afficher tant que le fil est ouvert (elle surgissait à sa
@@ -154,21 +181,23 @@ struct MessageSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                if canSend, !message.id.hasPrefix("local-") {
+                if canSend, !isPerson, !message.id.hasPrefix("local-") {
                     actionButton(icon: "arrowshape.turn.up.left.fill") {
                         replying = true
                         focused  = true
                     }
                 }
-                actionButton(icon: "doc.on.doc") {
-                    UIPasteboard.general.string = plainText
-                    withAnimation { copied = true }
-                    Task {
-                        try? await Task.sleep(nanoseconds: 900_000_000)
-                        withAnimation { copied = false }
+                if !isPerson {
+                    actionButton(icon: "doc.on.doc") {
+                        UIPasteboard.general.string = plainText
+                        withAnimation { copied = true }
+                        Task {
+                            try? await Task.sleep(nanoseconds: 900_000_000)
+                            withAnimation { copied = false }
+                        }
                     }
+                    .accessibilityLabel(store.t("copy_message"))
                 }
-                .accessibilityLabel(store.t("copy_message"))
             }
 
             // Mentionner, masquer (dans ce chat, sur cet appareil), sa chaîne.
@@ -197,9 +226,135 @@ struct MessageSheet: View {
                 // Même hauteur pour tous, libellé sur deux lignes compris.
                 .fixedSize(horizontal: false, vertical: true)
             }
+
+            if showsModeration { moderation }
         }
         .padding(.horizontal, TSpace.lg)
         .padding(.vertical, TSpace.md)
+    }
+
+    // MARK: – Modération (modérateurs du chat)
+    /// Pour un modérateur de ce chat, sur quelqu'un d'autre que lui-même et
+    /// que la chaîne.
+    private var showsModeration: Bool {
+        let login = message.userName.lowercased()
+        return chat.isModerator && !login.isEmpty && login != chat.channelName
+            && login != (store.twitchLogin ?? "").lowercased()
+    }
+
+    private var canDeleteMessage: Bool {
+        !isPerson && !messageRemoved && !message.isDeleted && message.systemMsg == nil
+            && !message.id.hasPrefix("local-")
+    }
+
+    /// Droits pas encore accordés : le bouton qui les demande. Sinon retirer
+    /// le message, bannir, débannir, puis les exclusions.
+    @ViewBuilder private var moderation: some View {
+        VStack(alignment: .leading, spacing: TSpace.sm) {
+            Text(store.t("mod_title").uppercased())
+                .font(.tBadge).foregroundColor(.tMuted)
+            if !store.modToolsGranted {
+                cardButton(icon: "shield.fill", title: store.t("cu_mod_enable")) {
+                    guard !modBusy else { return }
+                    modBusy = true
+                    Task { @MainActor in
+                        _ = await store.enableModTools()
+                        modBusy = false
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                HStack(spacing: TSpace.sm) {
+                    if canDeleteMessage {
+                        cardButton(icon: "trash", title: store.t("mod_delete"), tint: .tDanger) { moderate(.delete) }
+                    }
+                    cardButton(icon: "nosign", title: store.t("mod_ban"), tint: .tDanger) { confirmBan = true }
+                    cardButton(icon: "arrow.uturn.backward", title: store.t("mod_unban")) { moderate(.unban) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: TSpace.sm) {
+                    ForEach([60, 600, 3600, 86400], id: \.self) { s in
+                        cardButton(icon: "clock", title: durationText(s)) { moderate(.timeout(s)) }
+                            .accessibilityLabel(store.t("mod_timeout_for").replacingOccurrences(of: "{d}", with: durationText(s)))
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .disabled(modBusy)
+        .opacity(modBusy ? 0.6 : 1)
+    }
+
+    private enum ModAction { case delete, timeout(Int), ban, unban }
+
+    /// « 10 min », « 1 h », « 1 j » dans la langue de l'app.
+    private func durationText(_ seconds: Int) -> String {
+        let f = DateComponentsFormatter()
+        f.unitsStyle = .abbreviated
+        f.allowedUnits = seconds >= 86400 ? [.day] : seconds >= 3600 ? [.hour] : [.minute]
+        var cal = Calendar.current
+        cal.locale = Locale(identifier: store.lang.rawValue)
+        f.calendar = cal
+        return f.string(from: TimeInterval(seconds)) ?? "\(seconds) s"
+    }
+
+    /// Par Helix, au nom du compte modérateur ; le chat montre ensuite
+    /// l'effet comme pour toute modération (CLEARMSG, CLEARCHAT).
+    private func moderate(_ action: ModAction) {
+        guard !modBusy else { return }
+        guard let token = store.twitchToken, let me = store.twitchUserId, !me.isEmpty else {
+            showModNotice(store.t("mod_err_scope"), error: true)
+            return
+        }
+        modBusy = true
+        Task { @MainActor in
+            var broadcaster = chat.channelId ?? ""
+            if broadcaster.isEmpty { broadcaster = await getTwitchUserId(login: chat.channelName) ?? "" }
+            var target = message.userId
+            if target.isEmpty || target == "system" { target = await getTwitchUserId(login: message.userName) ?? "" }
+            let name = message.displayName
+            var result = HelixResult(status: 0, message: "")
+            var done = ""
+            if !broadcaster.isEmpty {
+                switch action {
+                case .delete:
+                    result = await deleteChatMessage(broadcasterId: broadcaster, moderatorId: me,
+                                                     messageId: message.id, token: token)
+                    done = store.t("mod_done_delete")
+                case .timeout(let s) where !target.isEmpty:
+                    result = await banChatUser(broadcasterId: broadcaster, moderatorId: me, userId: target,
+                                               seconds: s, token: token)
+                    done = store.t("mod_done_timeout").replacingOccurrences(of: "{u}", with: name)
+                        .replacingOccurrences(of: "{d}", with: durationText(s))
+                case .ban where !target.isEmpty:
+                    result = await banChatUser(broadcasterId: broadcaster, moderatorId: me, userId: target,
+                                               seconds: nil, token: token)
+                    done = store.t("mod_done_ban").replacingOccurrences(of: "{u}", with: name)
+                case .unban where !target.isEmpty:
+                    result = await unbanChatUser(broadcasterId: broadcaster, moderatorId: me, userId: target,
+                                                 token: token)
+                    done = store.t("mod_done_unban").replacingOccurrences(of: "{u}", with: name)
+                default:
+                    break
+                }
+            }
+            modBusy = false
+            if result.ok {
+                if case .delete = action { messageRemoved = true }
+                showModNotice(done, error: false)
+            } else {
+                showModNotice(store.t(result.errorKey).replacingOccurrences(of: "{m}", with: result.detail), error: true)
+            }
+        }
+    }
+
+    private func showModNotice(_ text: String, error: Bool) {
+        modNoticeIsError = error
+        withAnimation { modNotice = text }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: error ? 4_000_000_000 : 2_000_000_000)
+            if modNotice == text { withAnimation { modNotice = nil } }
+        }
     }
 
     /// Ligne de la fiche (création du compte, suivi de la chaîne).
@@ -257,6 +412,12 @@ struct MessageSheet: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         sectionTitle(store.t("user_recent"))
+                        if recent.isEmpty {
+                            // Fiche ouverte depuis « Dans le chat » : rien d'écrit
+                            // encore gardé.
+                            Text("—").font(.tMeta).foregroundColor(.tMuted)
+                                .padding(.horizontal, TSpace.lg).padding(.vertical, TSpace.xs)
+                        }
                         ForEach(recent) { m in
                             messageRow(m, width: geo.size.width)
                                 // Avec un fil, le message touché est repéré dans

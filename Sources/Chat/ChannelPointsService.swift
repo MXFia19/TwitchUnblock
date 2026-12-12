@@ -58,7 +58,9 @@ final class ChannelPointsService: ObservableObject {
     private var failedClaims: Set<String> = []
     /// Échecs passagers par coffre (voir claimBonus).
     private var claimAttempts: [String: Int] = [:]
-    private var isClaiming = false
+    /// Réclamation en cours (bouton ou automatique) : le bouton du coffre
+    /// montre une roue et ne répond plus jusqu'au résultat.
+    @Published private(set) var isClaiming = false
 
     // MARK: – Client-Integrity (token minté via WebView éphémère, réutilisé ~1h en natif)
     private var integrityTok:    String? = nil
@@ -420,7 +422,7 @@ final class ChannelPointsService: ObservableObject {
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.setValue(Self.webUA, forHTTPHeaderField: "User-Agent")
         req.httpBody = "data=\(safe)".data(using: .utf8)
-        let (_, resp) = try await URLSession.shared.data(for: req)
+        let (_, resp) = try await URLSession.shared.tracedData(for: req)
         return (resp as? HTTPURLResponse)?.statusCode ?? 0
     }
 
@@ -438,7 +440,7 @@ final class ChannelPointsService: ObservableObject {
             req.httpBody = body
             let data: Data, code: Int
             do {
-                let (d, resp) = try await URLSession.shared.data(for: req)
+                let (d, resp) = try await URLSession.shared.tracedData(for: req)
                 data = d
                 code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             } catch {
@@ -505,7 +507,7 @@ final class ChannelPointsService: ObservableObject {
             guard let u = URL(string: urlStr) else { return nil }
             var req = URLRequest(url: u)
             req.setValue(Self.webUA, forHTTPHeaderField: "User-Agent")
-            guard let (d, _) = try? await URLSession.shared.data(for: req) else { return nil }
+            guard let (d, _) = try? await URLSession.shared.tracedData(for: req) else { return nil }
             return String(data: d, encoding: .utf8)
         }
         func match(_ s: String, _ pattern: String) -> String? {
@@ -756,7 +758,7 @@ final class ChannelPointsService: ObservableObject {
         req.httpBody = try JSONSerialization.data(withJSONObject: ["query": query])
 
         let start = Date()
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await URLSession.shared.tracedData(for: req)
         let ms     = String(format: "%.0f ms", Date().timeIntervalSince(start) * 1000)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
 
@@ -822,7 +824,7 @@ final class ChannelPointsService: ObservableObject {
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
 
         logger.debug("POINTS/GQL", "→ \(tag) (natif + integrity)", nil)
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let obj = try? JSONSerialization.jsonObject(with: data) else {
             logger.warn("POINTS/GQL", "\(tag) : requête échouée", nil)

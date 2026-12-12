@@ -25,6 +25,60 @@
       },
       "versions": [
         {
+          "version": "0.1.73",
+          "buildVersion": "73",
+          "date": "2026-12-11T12:22:33Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-73/TwitchUnblockTV.ipa",
+          "size": 3095089,
+          "commit": "30010e5875eb4323d83ec0e5bb1fb3f2109c76d2"
+        },
+        {
+          "version": "0.1.72",
+          "buildVersion": "72",
+          "date": "2026-12-11T11:42:11Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-72/TwitchUnblockTV.ipa",
+          "size": 3092614,
+          "commit": "49323bb5887dc90d527a5e70a2748c341fa267d5"
+        },
+        {
+          "version": "0.1.71",
+          "buildVersion": "71",
+          "date": "2026-12-08T10:25:38Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-71/TwitchUnblockTV.ipa",
+          "size": 3087063,
+          "commit": "a323aa798517b53ddcf5f86a901da44f2e312589"
+        },
+        {
+          "version": "0.1.70",
+          "buildVersion": "70",
+          "date": "2026-12-02T18:31:39Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-70/TwitchUnblockTV.ipa",
+          "size": 3074155,
+          "commit": "55a7b6d3c1b7390547b5b5a68ba08cf82884c3d2"
+        },
+        {
+          "version": "0.1.69",
+          "buildVersion": "69",
+          "date": "2026-12-02T16:23:25Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-69/TwitchUnblockTV.ipa",
+          "size": 3073624,
+          "commit": "757336eecb69ddd0a4faa269396f0394914a32e9"
+        },
+        {
+          "version": "0.1.68",
+          "buildVersion": "68",
+          "date": "2026-12-02T16:06:12Z",
+          "localizedDescription": "- Settings → Recent errors has the \"Detailed log\" switch and \"Send the log to the developer\".",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-68/TwitchUnblockTV.ipa",
+          "size": 3073040,
+          "commit": "2fe5561e0b67bd9767a3e211e9def8b91da016f9"
+        },
+        {
           "version": "0.1.65",
           "buildVersion": "65",
           "date": "2026-12-01T21:10:47Z",
@@ -149,66 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-51/TwitchUnblockTV.ipa",
           "size": 2943870,
           "commit": "2526a3381794a5164a045c3dcf30be884c396a41"
-        },
-        {
-          "version": "0.1.50",
-          "buildVersion": "50",
-          "date": "2026-11-15T14:51:59Z",
-          "localizedDescription": "- VODs with no sound on Twitch are now announced at the top of the video.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-50/TwitchUnblockTV.ipa",
-          "size": 2911730,
-          "commit": "4f1e8c11054d3f06874db5b1e47f6408d367dd69"
-        },
-        {
-          "version": "0.1.48",
-          "buildVersion": "48",
-          "date": "2026-11-12T17:32:54Z",
-          "localizedDescription": "- Improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-48/TwitchUnblockTV.ipa",
-          "size": 2896511,
-          "commit": "e6a3401daa28c8276c9d8afcf78019e4974480ee"
-        },
-        {
-          "version": "0.1.47",
-          "buildVersion": "47",
-          "date": "2026-11-10T20:42:48Z",
-          "localizedDescription": "- Ad breaks counted for the website's /stats now include the live source and whether it was a Twitch pre-roll or the channel's own break",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-47/TwitchUnblockTV.ipa",
-          "size": 2894632,
-          "commit": "788f75b5812b372489de7dcf06c8d2b9e7ab6b96"
-        },
-        {
-          "version": "0.1.46",
-          "buildVersion": "46",
-          "date": "2026-11-09T12:27:45Z",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-46/TwitchUnblockTV.ipa",
-          "size": 2892467,
-          "commit": "6f3667c73e13511a15031bc05876e09d13557a53"
-        },
-        {
-          "version": "0.1.45",
-          "buildVersion": "45",
-          "date": "2026-11-09T12:20:07Z",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-45/TwitchUnblockTV.ipa",
-          "size": 2892287,
-          "commit": "7613bf3d829d0ce23ea17418aaeaccff3df33c85"
-        },
-        {
-          "version": "0.1.44",
-          "buildVersion": "44",
-          "date": "2026-11-07T10:38:11Z",
-          "localizedDescription": "- Multi-live — up to 4 lives side by side; press and hold a live's card to add it, then open Multi-live from the bar at the top of the list. The sound follows the selected tile, Select makes it full screen",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-44/TwitchUnblockTV.ipa",
-          "size": 2890812,
-          "commit": "f5bddf30560694a8444d75b044dbf3cb9c70fe0c"
         }
       ],
-      "version": "0.1.65",
-      "versionDate": "2026-12-01T21:10:47Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-65/TwitchUnblockTV.ipa",
-      "size": 3027326
+      "version": "0.1.73",
+      "versionDate": "2026-12-11T12:22:33Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-73/TwitchUnblockTV.ipa",
+      "size": 3095089
     }
   ]
 }

@@ -30,6 +30,13 @@ enum PlayerActivity {
     static let key = "cfg_live_activity"
     static var enabled: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
 
+    /// Pas de Live Activities sur Mac (version Mac Catalyst, ni app iPhone sur
+    /// Mac) : le réglage n'y est pas proposé.
+    static var supported: Bool {
+        let info = ProcessInfo.processInfo
+        return !(info.isMacCatalystApp || info.isiOSAppOnMac)
+    }
+
     /// Dernier état envoyé par le lecteur ; nil sans lecteur. De quoi
     /// démarrer l'activité au retour dans l'app quand iOS l'a refusée en
     /// arrière-plan (lecture reprise après avoir laissé la place).

@@ -66,6 +66,7 @@ final class AdBreakMonitor: NSObject, AVPlayerItemMetadataCollectorPushDelegate 
         playlistObserver = NotificationCenter.default.addObserver(
             forName: LivePlaylistLoader.playlistNotification, object: nil, queue: .main
         ) { [weak self] note in
+            logger.mark("PUB · playlist reçue du chargeur")
             // Sa propre liste, ou une variante de sa liste maîtresse (Auto) ;
             // la maîtresse elle-même n'a pas de segments.
             guard let self, note.object as? URL == url || note.userInfo?["owner"] as? URL == url,
@@ -119,6 +120,7 @@ final class AdBreakMonitor: NSObject, AVPlayerItemMetadataCollectorPushDelegate 
                            didCollect metadataGroups: [AVDateRangeMetadataGroup],
                            indexesOfNewGroups: IndexSet,
                            indexesOfModifiedGroups: IndexSet) {
+        logger.mark("PUB · métadonnées de l'élément (DATERANGE)")
         for group in metadataGroups where TwitchAdPlaylist.isAd(className: group.classifyingLabel, id: group.uniqueID) {
             // Sans fin annoncée : attente bornée, corrigée par les mises à jour.
             let end = min(group.endDate ?? group.startDate.addingTimeInterval(Self.maxLength),
@@ -172,7 +174,7 @@ extension AdBreakMonitor {
     /// lancement, qui l'attend.
     static func adWait(at url: URL, window: TimeInterval, timeout: TimeInterval = 6) async -> TimeInterval? {
         let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         let text = String(decoding: data, as: UTF8.self)
         guard text.hasPrefix("#EXTM3U") else { return nil }
@@ -306,9 +308,11 @@ final class AdBreakWatcher: ObservableObject {
     }
 
     private func tick() {
+        logger.mark("PUB · minuterie du guetteur : élément")
         guard let player, let item = player.currentItem else { finish(); return }
         // Nouvel élément (qualité, source, AirPlay) : le son d'abord.
         if let mutedItem, mutedItem !== item { restore() }
+        logger.mark("PUB · minuterie du guetteur : pause pub à l'image")
         guard let current = AdBreakMonitor.monitor(of: item)?.playbackBreak(on: player) else { finish(); return }
         let now = current.clock
         let brk = current.brk

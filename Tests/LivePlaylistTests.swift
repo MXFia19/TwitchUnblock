@@ -134,6 +134,28 @@ enum LivePlaylistTests {
             expect(LivePlaylistRewriter.wrap(wrapped, lowLatency: lowLatency) == wrapped, "Wrapping is idempotent")
         }
         expect(LivePlaylistRewriter.wrap("file:///tmp/video.mp4", lowLatency: true) == "file:///tmp/video.mp4", "Local files are untouched")
+        // Relay links (same /api/proxy path for every quality, no .m3u8): each
+        // wrapped address gets a path of its own ending in .m3u8, removed again
+        // before any request (iOS froze switching quality on the Sofia relay).
+        let relay720 = "https://relay.example/api/proxy?url=https%3A%2F%2Feuc12.playlist.ttvnw.net%2Fv1%2Fplaylist%2FA.m3u8&isVod=false"
+        let relay480 = "https://relay.example/api/proxy?url=https%3A%2F%2Feuc12.playlist.ttvnw.net%2Fv1%2Fplaylist%2FB.m3u8&isVod=false"
+        let wrapped720 = LivePlaylistRewriter.wrap(relay720, lowLatency: true)
+        let wrapped480 = LivePlaylistRewriter.wrap(relay480, lowLatency: true)
+        expect(wrapped720.hasPrefix("tulive://relay.example/api/proxy/__tu"), "Relay path gets its marker")
+        expect(wrapped720.contains(".m3u8?url=https%3A%2F%2Feuc12"), "Marker ends in .m3u8, query kept as is")
+        expect(URL(string: wrapped720)!.path != URL(string: wrapped480)!.path, "Each quality has a path of its own")
+        expect(LivePlaylistRewriter.unwrap(URL(string: wrapped720)!).absoluteString == relay720, "Relay gets its original address")
+        expect(LivePlaylistRewriter.wrap(wrapped720, lowLatency: true) == wrapped720, "Wrapping a relay link is idempotent")
+        expect(LivePlaylistRewriter.wrap(relay720, lowLatency: false).hasPrefix("tulivebuffered://relay.example/api/proxy/__tu"), "Buffered scheme keeps the marker")
+        let relayMaster = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000\n" + relay720
+        let relayChildren = LivePlaylistRewriter.wrappedChildren(in: LivePlaylistRewriter.rewrite(relayMaster, base: URL(string: relay480)!, lowLatency: true))
+        expect(relayChildren.map(\.absoluteString) == [relay720], "Auto variants are found back without the marker")
+        // Same marker for the VOD loader (tuunmute://…/api/proxy?url=…&isVod=true).
+        let workerVod = "https://worker.example/api/proxy?url=https%3A%2F%2Fcdn.example%2F720p30%2Findex-dvr.m3u8&isVod=true"
+        let markedVod = LivePlaylistRewriter.markPath(workerVod)
+        expect(markedVod.hasPrefix("https://worker.example/api/proxy/__tu") && markedVod.contains(".m3u8?url="), "VOD proxy path gets the marker")
+        expect(LivePlaylistRewriter.unmarkPath(markedVod) == workerVod, "VOD proxy address comes back unchanged")
+        expect(LivePlaylistRewriter.markPath("https://cdn.example/720p30/index-dvr.m3u8") == "https://cdn.example/720p30/index-dvr.m3u8", "CDN playlists keep their address")
         expect(TwitchAdPlaylist.attribute(ad + ",X-TV-TWITCH-AD-POD-FILLED-DURATION=90", "DURATION") == "4", "Duration does not match a vendor attribute suffix")
         expect(TwitchAdPlaylist(mixed.replacingOccurrences(of: "DURATION=4", with: "DURATION=999999")).breaks[0].end.timeIntervalSince(clock) == 202, "Bound malformed long ranges")
         for value in ["nan", "inf", "-3", "bad"] {

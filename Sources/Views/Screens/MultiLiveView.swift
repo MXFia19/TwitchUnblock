@@ -34,7 +34,13 @@ struct MultiLiveView: View {
         VStack(spacing: 0) {
             header
             GeometryReader { geo in
-                let landscape = geo.size.width > geo.size.height
+                // Zone entière (taille + marges), comme le lecteur : clavier du
+                // chat ouvert, un petit iPhone en portrait passait pour du
+                // paysage, le chat changeait de branche (donc recréé) et le
+                // clavier se refermait aussitôt.
+                let insets = geo.safeAreaInsets
+                let landscape = geo.size.width + insets.leading + insets.trailing
+                    > geo.size.height + insets.top + insets.bottom
                 Group {
                     if let model = chatModel, widthClass == .regular || landscape {
                         // À côté de la mosaïque (iPad, iPhone en paysage).

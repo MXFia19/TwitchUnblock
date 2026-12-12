@@ -54,6 +54,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showSleepSheet  = false
     @State private var showHidden      = false   // chaînes et catégories masquées
+    @State private var confirmClearChatUsers = false   // « Effacer » les personnes masquées du chat
     @State private var showCustomize   = false   // onglets, accueil, lecteur, chat
     // Sauvegarde (export / import)
     @State private var exportDoc: BackupDocument? = nil
@@ -65,8 +66,11 @@ struct SettingsView: View {
     /// Résumé de l'import (ce qui a été repris), affiché dans une alerte.
     @State private var importSummary   = ""
     @State private var showImportSummary = false
-    /// Page ouverte, nil = menu racine.
-    @State private var page: Page? = nil
+    /// Page ouverte, nil = menu racine. Rouverte après un changement de la
+    /// taille du texte, qui refait toute la feuille (voir SettingsReopen).
+    @State private var page: Page? = SettingsReopen.page
+    /// Taille du texte de l'app ("" : celle d'iOS), voir TextSize.
+    @AppStorage(TextSize.key) private var textSize = ""
 
     private var vodCount:     Int { store.history.filter { $0.type == .vod }.count }
     private var channelCount: Int { store.history.filter { $0.type == .channel }.count }
@@ -110,6 +114,7 @@ struct SettingsView: View {
         }
         .background(Color.tDark)
         .onAppear {
+            SettingsReopen.page = nil
             refreshCacheInfo()
             Task { await usage.loadStats() }
         }
@@ -223,13 +228,15 @@ struct SettingsView: View {
     // MARK: – Pages de réglages
     /// Les destinations du menu, et leurs sous-pages (Général → Langue).
     enum Page: Hashable {
-        case account, general, player, chat, drops, points, labs, other, changelog
+        case account, general, player, chat, drops, points, recap, labs, other, changelog
         /// Général → Langue : la liste des langues, comme dans les réglages d'iOS.
         case language
+        /// Général → Taille du texte : celle d'iOS, ou un cran pour toute l'app.
+        case textSize
 
         /// Page d'où l'on vient : le retour (bouton, glissé) y ramène ; nil :
         /// le menu.
-        var parent: Page? { self == .language ? .general : nil }
+        var parent: Page? { self == .language || self == .textSize ? .general : nil }
 
         var titleKey: String {
             switch self {
@@ -239,10 +246,12 @@ struct SettingsView: View {
             case .chat:      return "sec_chat"
             case .drops:     return "drops"
             case .points:    return "points_tracker"
+            case .recap:     return "recap_title"
             case .labs:      return "debug_section"
             case .other:     return "sec_other"
             case .changelog: return "changelog"
             case .language:  return "app_language"
+            case .textSize:  return "text_size"
             }
         }
         var subtitleKey: String {
@@ -253,10 +262,12 @@ struct SettingsView: View {
             case .chat:      return "sec_chat_sub"
             case .drops:     return "drops_sub"
             case .points:    return "points_tracker_sub"
+            case .recap:     return "recap_sub"
             case .labs:      return "sec_labs_sub"
             case .other:     return "sec_other_sub"
             case .changelog: return "changelog_sub"
             case .language:  return "language"
+            case .textSize:  return "text_size"
             }
         }
         var icon: String {
@@ -267,10 +278,12 @@ struct SettingsView: View {
             case .chat:      return "bubble.left.and.bubble.right.fill"
             case .drops:     return "shippingbox.fill"
             case .points:    return "circle.circle.fill"
+            case .recap:     return "calendar"
             case .labs:      return "flask.fill"
             case .other:     return "info.circle.fill"
             case .changelog: return "sparkles"
             case .language:  return "globe"
+            case .textSize:  return "textformat.size"
             }
         }
         /// Une teinte par domaine : on repère la ligne à la couleur avant
@@ -283,10 +296,12 @@ struct SettingsView: View {
             case .chat:      return .tSuccess
             case .drops:     return .tLive
             case .points:    return .tPurple
+            case .recap:     return .tPurple
             case .labs:      return .tWarning
             case .other:     return .tMuted
             case .changelog: return .tVLC
             case .language:  return .tPrimary
+            case .textSize:  return .tPrimary
             }
         }
     }
@@ -362,6 +377,8 @@ struct SettingsView: View {
                         menuRow(.drops)
                         rowSeparator
                         menuRow(.points)
+                        rowSeparator
+                        menuRow(.recap)
                         rowSeparator
                     }
                     menuRow(.labs)
@@ -602,6 +619,9 @@ struct SettingsView: View {
             return AnyView(DropsPanel(onLogin: { startWebLogin() }))
         case .points:
             return AnyView(PointsTrackerPanel(onLogin: { startWebLogin() }))
+        case .recap:
+            // Rétrospective annuelle de Twitch (session web), comme le site.
+            return AnyView(AnnualRecapPanel(onLogin: { startWebLogin() }))
         case .labs:
             return AnyView(debugCard)
         case .other:
@@ -616,6 +636,8 @@ struct SettingsView: View {
             return AnyView(ChangelogList())
         case .language:
             return AnyView(languageListCard)
+        case .textSize:
+            return AnyView(textSizeListCard)
         }
     }
 
@@ -810,6 +832,99 @@ struct SettingsView: View {
 
     /// Réglages → Général → Langue : toutes les langues de `Lang`, dans son
     /// ordre (une langue ajoutée à l'énumération y apparaît d'elle-même).
+    /// Taille du texte (carte Apparence) : une ligne qui ouvre la liste des
+    /// crans (Page.textSize), comme Langue.
+    @ViewBuilder private var textSizeRow: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.22)) { page = .textSize }
+        } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(store.t("text_size"))
+                        .font(.tCardTitle).foregroundColor(.tText)
+                    Text(store.t("text_size_sub"))
+                        .font(.tMeta).foregroundColor(.tMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                Text(TextSize.size(textSize).map { "\(TextSize.percent($0)) %" } ?? store.t("text_size_system"))
+                    .font(.tCardTitle).foregroundColor(.tMuted)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.tSystem(size: 12, weight: .semibold))
+                    .foregroundColor(.tMuted)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Crans de la taille du texte, chacun avec un aperçu à sa taille : celle
+    /// d'iOS d'abord, puis du plus petit au plus grand (le plafond de l'app).
+    @ViewBuilder private var textSizeListCard: some View {
+        settingCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(store.t("text_size_page_sub"))
+                    .font(.tMeta).foregroundColor(.tMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 4)
+                textSizeButton(nil)
+                ForEach(TextSize.steps, id: \.self) { textSizeButton($0) }
+            }
+        }
+    }
+
+    /// Un cran (nil : celui d'iOS). Le choisir refait la feuille, qui
+    /// rouvre cette page (SettingsReopen) au lieu du menu.
+    private func textSizeButton(_ step: DynamicTypeSize?) -> some View {
+        let raw = step.map(TextSize.name) ?? ""
+        let isSelected = TextSize.size(textSize).map(TextSize.name) ?? "" == raw
+        return Button {
+            guard !isSelected else { return }
+            logger.settingChanged("Taille du texte", value: step.map { "\(TextSize.percent($0)) %" } ?? "taille du système")
+            SettingsReopen.page = page
+            textSize = raw
+        } label: {
+            HStack(spacing: 12) {
+                // Aperçu à la taille du cran, quelle que soit celle en cours.
+                Text("Aa")
+                    .font(.system(size: TType.scaled(17, at: step ?? TextSize.system), weight: .semibold))
+                    .foregroundColor(isSelected ? .tPrimary : .tText)
+                    .frame(minWidth: 44, alignment: .leading)
+                VStack(alignment: .leading, spacing: 1) {
+                    if let step {
+                        Text(verbatim: "\(TextSize.percent(step)) %")
+                            .font(.tCardTitle)
+                            .foregroundColor(isSelected ? .tPrimary : .tText)
+                        if step == .large {
+                            Text(store.t("text_size_default"))
+                                .font(.tMeta).foregroundColor(.tMuted)
+                        }
+                    } else {
+                        Text(store.t("text_size_system"))
+                            .font(.tCardTitle)
+                            .foregroundColor(isSelected ? .tPrimary : .tText)
+                        Text(verbatim: "\(store.t("text_size_system_sub")) · \(TextSize.percent(TextSize.system)) %")
+                            .font(.tMeta).foregroundColor(.tMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(.tPrimary)
+                        .font(.tSystem(size: 18))
+                }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(isSelected ? Color.tPrimary.opacity(0.12) : Color.tSurface)
+            .cornerRadius(12)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(isSelected ? Color.tPrimary : Color.tBorder, lineWidth: isSelected ? 1.5 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     @ViewBuilder private var languageListCard: some View {
         settingCard {
             VStack(spacing: 8) {
@@ -858,34 +973,46 @@ struct SettingsView: View {
                 Text(store.t("hidden_sub"))
                     .font(.tMeta).foregroundColor(.tMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                if store.hidden.isEmpty {
+                // Des tags seuls ne font pas « rien de masqué » (comme dans
+                // HiddenContentSheet). Le bouton reste là dans tous les cas :
+                // la liste est aussi l'endroit où l'on écrit des tags à la main.
+                let nothing = store.hidden.isEmpty && store.hiddenTags.isEmpty
+                if nothing {
                     Text(store.t("hidden_empty"))
                         .font(.tMeta).foregroundColor(.tMuted)
                         .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    let channels = store.t("hidden_channels_n")
-                        .replacingOccurrences(of: "{n}", with: "\(store.hidden.channels.count)")
-                    let categories = store.t("hidden_categories_n")
-                        .replacingOccurrences(of: "{n}", with: "\(store.hidden.categories.count)")
-                    Button { showHidden = true } label: {
-                        HStack(spacing: 8) {
-                            Text("\(channels) · \(categories)")
-                                .font(.tCardTitle).foregroundColor(.tText)
-                                .lineLimit(1)
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right")
-                                .font(.tSystem(size: 12, weight: .semibold))
-                                .foregroundColor(.tMuted)
-                        }
-                        .padding(12)
-                        .background(Color.tSurface)
-                        .cornerRadius(10)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
                 }
+                Button { showHidden = true } label: {
+                    HStack(spacing: 8) {
+                        Text(nothing ? store.t("hidden_tags") : hiddenSummary)
+                            .font(.tCardTitle).foregroundColor(.tText)
+                            .lineLimit(2)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.tSystem(size: 12, weight: .semibold))
+                            .foregroundColor(.tMuted)
+                    }
+                    .padding(12)
+                    .background(Color.tSurface)
+                    .cornerRadius(10)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
+    }
+
+    /// « Chaînes (n) · Catégories (n) », suivi de « · Tags (n) » quand des
+    /// tags sont masqués.
+    private var hiddenSummary: String {
+        var parts = [
+            store.t("hidden_channels_n").replacingOccurrences(of: "{n}", with: "\(store.hidden.channels.count)"),
+            store.t("hidden_categories_n").replacingOccurrences(of: "{n}", with: "\(store.hidden.categories.count)"),
+        ]
+        if !store.hiddenTags.isEmpty {
+            parts.append(store.t("hidden_tags_n").replacingOccurrences(of: "{n}", with: "\(store.hiddenTags.count)"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// Couleur d'accent, fond, verre liquide (iOS 26) : voir Theme.swift.
@@ -932,6 +1059,8 @@ struct SettingsView: View {
                         }
                     }
                 }
+                Divider().background(Color.tBorder)
+                textSizeRow
                 Divider().background(Color.tBorder)
                 appIconRow
                 Divider().background(Color.tBorder)
@@ -1263,8 +1392,17 @@ struct SettingsView: View {
                                 .font(.tSystem(size: 12)).foregroundColor(.tMuted).lineLimit(1)
                         }
                         Spacer()
-                        Button(store.t("clear")) { store.chatBlockedUsers = [] }
+                        // Confirmé d'abord, comme les autres effacements : la
+                        // liste ne se refait qu'une personne à la fois.
+                        Button(store.t("clear")) { confirmClearChatUsers = true }
                             .font(.tSystem(size: 13, weight: .bold)).foregroundColor(.tPrimary)
+                            .alert(store.t("hidden_users").replacingOccurrences(of: "{n}", with: "\(store.chatBlockedUsers.count)"),
+                                   isPresented: $confirmClearChatUsers) {
+                                Button(store.t("cancel"), role: .cancel) {}
+                                Button(store.t("erase"), role: .destructive) { store.chatBlockedUsers = [] }
+                            } message: {
+                                Text(store.t("confirm"))
+                            }
                     }
                 }
                 Divider().background(Color.tBorder)
@@ -1331,6 +1469,26 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                 }
+                // Fond alterné : une ligne sur deux teintée (réglage partagé
+                // avec le site et Android).
+                HStack(alignment: .center, spacing: TSpace.sm) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(store.t("cfg_chat_alt")).font(.tCardTitle).foregroundColor(.tText)
+                        Text(store.t("cfg_chat_alt_sub"))
+                            .font(.tMeta).foregroundColor(.tMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer()
+                    Picker("", selection: $store.chatAltBg) {
+                        Text(store.t("chat_alt_off")).tag(String?.none)
+                        ForEach(ChatStyle.altKeys, id: \.self) { key in
+                            Text(store.t("chat_alt_" + key)).tag(String?.some(key))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .tint(.tPrimary)
+                }
                 Divider().background(Color.tBorder)
 
                 // Mêmes bornes que l'import d'une sauvegarde (AppStore).
@@ -1383,6 +1541,7 @@ struct SettingsView: View {
                     store.chatWidthRatio = 0.32
                     store.chatOverlayLayout = ChatOverlayLayout()
                     store.chatTimestamps = true
+                    store.chatAltBg = nil
                 } label: {
                     Text(store.t("reset_defaults"))
                         .font(.tLabel).foregroundColor(.tPrimary)
@@ -1438,10 +1597,13 @@ struct SettingsView: View {
                           $store.multiLiveChat, log: "Chat dans le multi-live")
                 Divider().background(Color.tBorder)
                 spatialAudioRow
-                if #available(iOS 16.2, *) {
-                    Divider().background(Color.tBorder)
-                    toggleRow(store.t("live_activity"), store.t("live_activity_sub"),
-                              $store.liveActivity, log: "Activité en direct")
+                // Pas sur Mac (PlayerActivity.supported) : il n'y fait rien.
+                if PlayerActivity.supported {
+                    if #available(iOS 16.2, *) {
+                        Divider().background(Color.tBorder)
+                        toggleRow(store.t("live_activity"), store.t("live_activity_sub"),
+                                  $store.liveActivity, log: "Activité en direct")
+                    }
                 }
                 Divider().background(Color.tBorder)
                 toggleRow(store.t("dbg_latency"), store.t("dbg_latency_sub"),
@@ -1595,6 +1757,11 @@ struct SettingsView: View {
                     .opacity(store.subAdFree ? 1 : 0.5)
                 Divider().background(Color.tBorder)
             }
+            // Pauses pub de Twitch : le flux d'aperçu (« autoplay », 360p) le
+            // temps de la pause (MainTabView.startAdBackup). Sans compte aussi.
+            toggleRow(store.t("ad_backup"), store.t("ad_backup_sub"),
+                      $store.adBackup, log: "Direct en 360p pendant les pubs")
+            Divider().background(Color.tBorder)
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.t("live_source_order"))
                     .font(.tCardTitle)
@@ -2363,6 +2530,12 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                     .disabled(checkingUpdate)
                 }
+                // Fenêtre « Mise à jour disponible » : à couper (fb_mx7gn8gb) ;
+                // la version disponible reste affichée ici.
+                if !UpdateChecker.isTestFlightBuild {
+                    toggleRow(store.t("cfg_update_alerts"), store.t("cfg_update_alerts_sub"),
+                              $store.updateAlerts, log: "Alertes de mise à jour")
+                }
                 Text(store.t("about_desc"))
                     .font(.tMeta)
                     .foregroundColor(.tMuted)
@@ -2396,6 +2569,9 @@ struct SettingsView: View {
                 creditLink(icon: "bubble.left.and.bubble.right.fill",
                            title: store.t("discord_join"),
                            url: kDiscordURL)
+                creditLink(icon: "cup.and.saucer.fill",
+                           title: store.t("kofi_support"),
+                           url: kKofiURL)
 
                 // ── Contributeurs (liste : Contributor.all, en bas du fichier) ──
                 VStack(alignment: .leading, spacing: 6) {
@@ -2624,8 +2800,9 @@ struct SettingsView: View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Self.previewMessages) { msg in
+                    // Fond alterné : la 2e ligne teintée, comme dans le chat.
                     ChatMessageRow(message: msg, availableWidth: geo.size.width,
-                                   style: style)
+                                   style: style, stripe: msg.id == "p2" ? style.altTint : nil)
                 }
             }
             .frame(width: geo.size.width, alignment: .leading)
@@ -2905,4 +3082,11 @@ private struct SleepTimerSettingRow: View {
             }
         }
     }
+}
+
+/// Page des réglages à rouvrir : changer la taille du texte refait toute la
+/// feuille (TTypeRoot), qui revenait sinon au menu. Posée juste avant le
+/// changement, lue par la nouvelle feuille, effacée dès qu'elle apparaît.
+enum SettingsReopen {
+    static var page: SettingsView.Page?
 }

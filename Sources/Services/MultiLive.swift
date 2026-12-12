@@ -896,5 +896,7 @@ final class MultiLiveSession: ObservableObject {
             model.adBreaks.audioTakenOver()
         }
         appliedSound = appliedSound.filter { tiles[$0.key] != nil }
+        // Aucune tuile n'a le son : les autres apps gardent le leur (PlaybackAudio).
+        PlaybackAudio.shared.setSilent("multi", !tiles.keys.contains { soundOn.contains($0) })
     }
 }

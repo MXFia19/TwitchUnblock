@@ -86,11 +86,13 @@ final class LivePlaylistLoader: NSObject, AVAssetResourceLoaderDelegate {
         // maîtresse qui vient de lui) repassent par lui ; les autres, par nous.
         let via = Self.routes.session(for: url)
             ?? owners.owner(of: url).flatMap { Self.routes.session(for: $0) } ?? session
-        guard let (data, resp) = try? await via.data(for: req), !Task.isCancelled,
+        guard let (data, resp) = try? await via.tracedData(for: req), !Task.isCancelled,
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         let text = String(decoding: data, as: UTF8.self)
         guard text.hasPrefix("#EXTM3U") else { return nil }
         let playlist = TwitchAdPlaylist(text)
+        logger.trace("LIVE", playlist.segments.isEmpty ? "Liste maîtresse lue" : "Playlist du direct lue",
+                     "\(url.host ?? "?") · \(playlist.segments.count) segments · \(playlist.breaks.count) pause(s) pub · \(data.count / 1024) Ko")
         let rewritten = Self.rewrite(text, base: resp.url ?? url, lowLatency: lowLatency)
         // Liste maîtresse (qualité « Auto ») : AVPlayer lit ensuite ses
         // variantes, par ce chargeur aussi, mais l'élément (et son guetteur

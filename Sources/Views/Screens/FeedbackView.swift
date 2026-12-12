@@ -105,6 +105,10 @@ struct FeedbackSheet: View {
         if let watching = i["watching"] { base += " · " + watching }
         let errors = recentErrors.count
         if errors > 0 { base += " · " + store.t("fb_errors_attached").replacingOccurrences(of: "{n}", with: "\(errors)") }
+        if AppLogger.shared.detailed {
+            let lines = min(400, AppLogger.shared.logs.count + AppLogger.shared.traceLogs.count)
+            base += " · " + store.t("fb_journal_attached").replacingOccurrences(of: "{n}", with: "\(lines)")
+        }
         return base
     }
 
@@ -249,7 +253,12 @@ struct FeedbackSheet: View {
         }
         .background(Color.tDark.ignoresSafeArea())
         .onAppear { messageFocused = true }
-        .task { await inbox.refresh() }
+        .task {
+            // Retours signés ailleurs avec le compte : le bouton « Mes
+            // signalements » apparaît s'il y en a.
+            await inbox.recoverFromAccount(token: store.twitchToken, userId: store.twitchUserId)
+            await inbox.refresh()
+        }
         .sheet(isPresented: $showMine) {
             NavigationStack { MyFeedbackList() }
                 .environmentObject(store)
@@ -278,10 +287,21 @@ struct FeedbackSheet: View {
         if let name = signedName {
             body["name"] = name.value
             body["nameSource"] = name.source
+            // Signé avec le compte : son jeton OAuth part avec (jamais la
+            // session web), le Worker vérifie le login et rattache le retour
+            // au compte — retrouvé après une réinstallation, ou ailleurs.
+            if name.source == "twitch", let token = store.twitchToken, !token.isEmpty {
+                req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            }
+        }
+        // Réglage « Journal détaillé » actif : ses 400 dernières lignes (dit
+        // dans le résumé ci-dessous, avant l'envoi).
+        if AppLogger.shared.detailed {
+            body["journal"] = AppLogger.shared.journalForReport()
         }
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
+            let (data, resp) = try await URLSession.shared.tracedData(for: req)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             guard code == 200 else {
                 failure = store.t(code == 429 ? "fb_too_many" : "fb_failed")

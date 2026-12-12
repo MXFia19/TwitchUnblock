@@ -48,7 +48,7 @@ final class VodRecoveryService: ObservableObject {
         req.setValue("Mozilla/5.0", forHTTPHeaderField: "User-Agent")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        let response = try? await session.data(for: req)
+        let response = try? await session.tracedData(for: req)
         guard channel == login else { return }
         guard let (data, resp) = response,
               (resp as? HTTPURLResponse)?.statusCode == 200,
@@ -169,7 +169,7 @@ final class VodRecoveryService: ObservableObject {
         req.httpMethod = "HEAD"
         req.setValue("https://www.twitch.tv/", forHTTPHeaderField: "Referer")
         req.setValue("https://www.twitch.tv", forHTTPHeaderField: "Origin")
-        guard let (_, resp) = try? await session.data(for: req) else { return false }
+        guard let (_, resp) = try? await session.tracedData(for: req) else { return false }
         return (resp as? HTTPURLResponse)?.statusCode == 200
     }
 }

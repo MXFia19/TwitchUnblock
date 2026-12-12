@@ -92,18 +92,56 @@ final class ChatService: NSObject, ObservableObject {
     /// Garder à l'écran les messages supprimés par la modération, barrés, au
     /// lieu de les faire disparaître. Piloté par les réglages.
     var keepDeleted = false
+    /// Fond alterné : ce message s'affiche-t-il (filtres des réglages) ?
+    /// L'alternance ne compte que les lignes visibles. Fourni par ChatView.
+    var isShown: (ChatMessage) -> Bool = { _ in true }
     /// Charger au démarrage les derniers messages du canal (API tierce).
     var loadRecent = false
 
-    /// Personnes présentes dans le chat, tenues à jour depuis l'IRC.
-    ///
-    /// C'est la seule source qui reste : l'endpoint tmi.twitch.tv des chatters
-    /// est fermé, la requête GQL exige un jeton d'intégrité signé, et Helix
-    /// impose d'être modérateur du canal. Twitch n'envoie NAMES/JOIN/PART que
-    /// pour les canaux de taille modeste — d'où `presenceSupported`.
+    /// Personnes annoncées par l'IRC (NAMES, JOIN, PART). Twitch n'y annonce
+    /// plus guère que nous-mêmes : la liste « Dans le chat » part des
+    /// personnes qui ont écrit (`chatters`) ou, pour un modérateur, de celle
+    /// de Twitch (Helix).
     @Published private(set) var presentUsers: Set<String> = []
     /// Twitch a-t-il envoyé au moins une liste de noms pour ce canal ?
     @Published private(set) var presenceSupported = false
+
+    /// Personne qui a écrit dans ce chat (direct ou historique rejoué).
+    struct Chatter {
+        let login: String
+        let displayName: String
+        let color: Color
+        /// Badges du salon (« moderator/1 »…) : rangent la liste des présents.
+        let badgeIds: [String]
+        let userId: String
+    }
+    /// Personnes qui ont écrit depuis l'ouverture du chat, par pseudo : la
+    /// liste des présents en part quand Twitch ne donne pas la sienne (pas
+    /// modérateur), l'IRC n'annonçant plus que nous-mêmes. Au plus 5000, les
+    /// plus anciennes sortent. Pas publiée : la liste la relit à l'ouverture.
+    private(set) var chatters: [String: Chatter] = [:]
+    private var chatterOrder: [String] = []
+    /// Le compte modère ce chat (badge `moderator`, `lead_moderator` ou
+    /// `broadcaster` du USERSTATE) : outils de modération de la fiche.
+    @Published private(set) var isModerator = false
+
+    private func noteChatter(_ m: ChatMessage) {
+        let login = m.userName.lowercased()
+        guard !login.isEmpty, m.userId != "system" else { return }
+        if chatters[login] == nil {
+            chatterOrder.append(login)
+            if chatterOrder.count > 5000 { chatters.removeValue(forKey: chatterOrder.removeFirst()) }
+        }
+        chatters[login] = Chatter(login: login, displayName: m.displayName, color: m.color,
+                                  badgeIds: m.badges.map(\.id), userId: m.userId)
+    }
+
+    /// Badges du salon qui donnent la modération (tag IRC `badges`).
+    static func modBadges(_ raw: String) -> Bool {
+        raw.split(separator: ",").contains {
+            $0.hasPrefix("moderator/") || $0.hasPrefix("lead_moderator/") || $0.hasPrefix("broadcaster/")
+        }
+    }
 
     private func trimIfNeeded() {
         let cap = pauseTrim ? maxMessagesPaused : maxMessages
@@ -199,6 +237,8 @@ final class ChatService: NSObject, ObservableObject {
     private func insert(_ batch: [ChatMessage]) {
         var list = messages
         var added = false
+        // Fond alterné : chaque ligne visible prend l'inverse de la précédente.
+        var lastAlt = list.first(where: isShown)?.alt ?? true
         for var message in batch {
             // Déjà affiché (historique rejoué, puis le même message sorti de la
             // file de synchro) : pas deux fois.
@@ -213,6 +253,7 @@ final class ChatService: NSObject, ObservableObject {
             // d'arrivée. Sorti après un message à nous (jamais retardé), un
             // message s'affiche dessous, quand l'image le rejoint ; rangé à son
             // heure d'envoi, il se glissait au-dessus, hors de vue.
+            if isShown(message) { message.alt = !lastAlt; lastAlt = message.alt }
             list.insert(message, at: 0)
             added = true
         }
@@ -275,6 +316,8 @@ final class ChatService: NSObject, ObservableObject {
         // Même chaîne (reconnexion, autre compte) : les messages encore en
         // attente du délai et la modération retenue restent.
         disconnect(keepPending: channel.lowercased() == channelName)
+        // Autre chaîne : la liste des présents repart de zéro.
+        if channel.lowercased() != channelName { chatters = [:]; chatterOrder = [] }
         channelName = channel.lowercased()
         lastToken = token
         lastLogin = login
@@ -444,6 +487,7 @@ final class ChatService: NSObject, ObservableObject {
         webSocketTask?.cancel(with: .normalClosure, reason: nil); webSocketTask = nil
         isConnected = false; isAuthenticated = false
         localLogin = ""; localDisplayName = ""; localBadges = []
+        isModerator = false
         logger.info("CHAT", "IRC déconnecté")
     }
 
@@ -664,6 +708,9 @@ final class ChatService: NSObject, ObservableObject {
                 if let raw = irc.tags["badges"] {
                     // ← badges résolu via BadgeService (URLs Helix réelles)
                     localBadges = await parseBadges(raw, channelId: channelId)
+                    // Modérateur de ce chat : outils de la fiche (pas en
+                    // lecture seule, où le compte n'est pas connecté).
+                    isModerator = isAuthenticated && !readOnly && Self.modBadges(raw)
                 }
             case "353":
                 // RPL_NAMREPLY : liste des présents, envoyée à l'arrivée.
@@ -725,7 +772,24 @@ final class ChatService: NSObject, ObservableObject {
     // MARK: – PRIVMSG → ChatMessage
     private func handlePrivmsg(_ irc: IRCMessage) async {
         guard let message = await buildMessage(irc, historical: false) else { return }
+        noteTraffic()
+        noteChatter(message)
         publish(message)
+    }
+
+    /// Journal détaillé : débit du chat, une ligne par minute au plus (un
+    /// chat très rapide peut ralentir l'app ; le texte des messages n'y est
+    /// jamais).
+    private var trafficCount = 0
+    private var trafficSince = Date()
+    private func noteTraffic() {
+        guard AppLogger.isDetailed else { return }
+        trafficCount += 1
+        let elapsed = Date().timeIntervalSince(trafficSince)
+        guard elapsed >= 60 else { return }
+        logger.trace("CHAT", "Débit du chat", "#\(channelName) · \(Int(Double(trafficCount) * 60 / elapsed)) messages/min · \(messages.count) gardés")
+        trafficCount = 0
+        trafficSince = Date()
     }
 
     /// Analyse commune au direct et à l'historique rejoué : même format IRC,
@@ -1013,7 +1077,7 @@ final class ChatService: NSObject, ObservableObject {
     }
 
     private func insertSystemMessage(_ text: String) {
-        messages.insert(ChatMessage(
+        var message = ChatMessage(
             id: UUID().uuidString,
             userId: "system", userName: "system",
             displayName: "⚠️ " + translate("chat_system", lang),
@@ -1021,7 +1085,9 @@ final class ChatService: NSObject, ObservableObject {
             tokens: [.text(text)], timestamp: Date(),
             isAction: false, isHighlight: false,
             isFirstMessage: false, replyTo: nil, replyBody: nil
-        ), at: 0)
+        )
+        if isShown(message) { message.alt = !(messages.first(where: isShown)?.alt ?? true) }
+        messages.insert(message, at: 0)
     }
 
     // MARK: – Tokenizer
@@ -1135,7 +1201,7 @@ final class ChatService: NSObject, ObservableObject {
             "https://recent-messages.robotty.de/api/v2/recent-messages/\(channel)?limit=\(limit)")
         else { return }
 
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
+        guard let (data, _) = try? await URLSession.shared.tracedData(from: url),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let raw  = json["messages"] as? [String] else {
             logger.warn("CHAT", "Historique du chat indisponible", channel)
@@ -1148,6 +1214,7 @@ final class ChatService: NSObject, ObservableObject {
             switch irc.command {
             case "PRIVMSG":
                 guard var msg = await buildMessage(irc, historical: true) else { continue }
+                noteChatter(msg)
                 // Supprimé depuis par la modération (signalé par le service).
                 if irc.tags["rm-deleted"] == "1" {
                     guard keepDeleted else { continue }
@@ -1195,8 +1262,17 @@ final class ChatService: NSObject, ObservableObject {
         // La liste va du plus récent au plus ancien ; on fusionne puis on retrie
         // plutôt que d'insérer un par un, l'ordre d'arrivée n'étant pas garanti.
         let known = Set(messages.map(\.id))
-        messages.append(contentsOf: older.filter { !known.contains($0.id) })
-        messages.sort { $0.timestamp > $1.timestamp }
+        var list = messages + older.filter { !known.contains($0.id) }
+        list.sort { $0.timestamp > $1.timestamp }
+        // Fond alterné : la ligne visible la plus récente garde le sien, les
+        // plus anciennes alternent à partir d'elle. L'historique étant plus
+        // ancien que ce qui est déjà affiché, rien ne s'inverse à l'écran.
+        var next: Bool?
+        for i in list.indices where isShown(list[i]) {
+            if let n = next { list[i].alt = n }
+            next = !list[i].alt
+        }
+        messages = list
         trimIfNeeded()
         logger.success("CHAT", "Historique chargé", "\(older.count) messages")
     }

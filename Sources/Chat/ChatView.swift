@@ -87,6 +87,11 @@ struct ChatView: View {
     @State private var rebuildStreak = 0
 
     private let bottomAnchor = "chat_bottom_anchor"   // sentinelle de bas de liste
+    /// Doigt sur la liste, ou élan d'un coup de doigt vers les anciens
+    /// messages (ChatFollow.momentum) : pas de retour en bas pendant ce temps.
+    private var userScrolling: Bool {
+        isDragging || Date().timeIntervalSince(bottomProbe.flungOlderAt) < ChatFollow.momentum
+    }
 
     /// Faux aussi en lecture seule (compte banni de ce chat) : plus de champ,
     /// de sélecteur d'emotes, de réponse ni de commandes.
@@ -512,7 +517,8 @@ struct ChatView: View {
                                             message: msg,
                                             availableWidth: geo.size.width,
                                             style: style,
-                                            onOpenChannel: onJoinChannel ?? { _ in }
+                                            onOpenChannel: onJoinChannel ?? { _ in },
+                                            stripe: msg.alt ? style.altTint : nil
                                         )
                                         // « En réponse à @untel » : l'historique de la conversation.
                                         .environment(\.chatReplyAction, openConversation)
@@ -525,7 +531,11 @@ struct ChatView: View {
                                             threadRoot = msg
                                         }
                                     }
-                                    // Sentinelle de bas de liste : visible ⇒ on est en bas.
+                                    // Sentinelle de bas de liste. Sa position mesurée
+                                    // (onPreferenceChange) dit si l'on est en bas : la
+                                    // liste paresseuse la dessine déjà, puis la garde,
+                                    // un peu sous le bord de l'écran — son apparition
+                                    // relançait le suivi trop tôt.
                                     Color.clear
                                         .frame(height: 1)
                                         .id(bottomAnchor)
@@ -533,10 +543,7 @@ struct ChatView: View {
                                             Color.clear.preference(key: ChatBottomKey.self,
                                                                    value: g.frame(in: .named("chatList")).minY)
                                         })
-                                        .onAppear {
-                                            sentinelVisible = true
-                                            autoScroll = true    // revenu en bas → on suit
-                                        }
+                                        .onAppear { sentinelVisible = true }
                                         .onDisappear {
                                             sentinelVisible = false
                                             // On NE coupe PAS le suivi ici : sinon une rafale
@@ -553,18 +560,61 @@ struct ChatView: View {
                                 .frame(minHeight: geo.size.height, alignment: .bottom)
                             }
                             .coordinateSpace(name: "chatList")
-                            .onPreferenceChange(ChatBottomKey.self) { bottomProbe.y = $0 }
+                            .onPreferenceChange(ChatBottomKey.self) { y in
+                                bottomProbe.y = y
+                                if !autoScroll {
+                                    // Revenu tout en bas (à la main, ou liste plus
+                                    // courte que la zone) : on suit à nouveau.
+                                    if ChatFollow.isBack(y, height: geo.size.height) { autoScroll = true }
+                                } else if Date().timeIntervalSince(bottomProbe.flungOlderAt) < ChatFollow.momentum,
+                                          ChatFollow.isAway(y, height: geo.size.height) {
+                                    // Élan d'un coup de doigt vers les anciens messages,
+                                    // et le bas s'éloigne : mode lecture (voir le geste).
+                                    autoScroll = false
+                                }
+                            }
                             // Défilement manuel de l'utilisateur → on arrête de le ramener en bas.
                             .simultaneousGesture(
                                 DragGesture(minimumDistance: 10)
-                                    .onChanged { _ in
-                                        isDragging = true
-                                        if !sentinelVisible { autoScroll = false }
+                                    .onChanged { v in
+                                        if !isDragging {
+                                            isDragging = true
+                                            // Clavier ouvert : ce geste le referme
+                                            // (scrollDismissesKeyboard) et le chat redescend
+                                            // à sa fermeture, comme avant — pas de mode
+                                            // lecture pour lui, sauf s'il emmène le bas très
+                                            // loin (sentinelle plus dessinée).
+                                            bottomProbe.dragFromKeyboard = isInputFocused
+                                            bottomProbe.flungOlderAt = .distantPast
+                                        }
+                                        guard autoScroll else { return }
+                                        // Le doigt tire vers les anciens messages et le bas
+                                        // est à plus de 40 pt sous l'écran : mode lecture
+                                        // jusqu'à « Suivre » ou au retour en bas. Jugé sur la
+                                        // position, plus sur la disparition de la sentinelle
+                                        // (qui tarde) : remonter un peu laissait le chat
+                                        // suivre, et chaque message le ramenait en bas
+                                        // (signalement du 05/12). Un doigt presque immobile pendant
+                                        // une rafale (bas poussé par les messages) ne compte pas.
+                                        if !sentinelVisible
+                                            || (!bottomProbe.dragFromKeyboard && v.translation.height > 20
+                                                && ChatFollow.isAway(bottomProbe.y, height: geo.size.height)) {
+                                            autoScroll = false
+                                        }
                                     }
-                                    .onEnded { _ in
+                                    .onEnded { v in
                                         isDragging = false
                                         // Geste de l'utilisateur : le garde-fou repart (checkBottomShown).
                                         rebuildStreak = 0
+                                        // Lâché avec de l'élan vers les anciens messages (un
+                                        // coup de doigt rapide ne laisse pas au doigt le temps
+                                        // d'éloigner le bas) : la liste défile encore un moment
+                                        // sans être ramenée en bas, et passe en mode lecture si
+                                        // le bas s'éloigne (onPreferenceChange).
+                                        if !bottomProbe.dragFromKeyboard,
+                                           v.predictedEndTranslation.height - v.translation.height > 40 {
+                                            bottomProbe.flungOlderAt = Date()
+                                        }
                                     }
                             )
                             // Clavier ouvert : faire glisser le chat vers le bas ou
@@ -576,9 +626,10 @@ struct ChatView: View {
                             })
                             .onChange(of: chat.messages.first?.id) { _ in
                                 // Suit les nouveaux messages seulement si en bas et hors défilement
-                                // manuel. Sans animation → re-cale instantané, la sentinelle reste
-                                // visible même en rafale (n'active plus le mode lecture par erreur).
-                                guard autoScroll, !isDragging else { return }
+                                // manuel (doigt sur la liste, ou élan d'un coup de doigt). Sans
+                                // animation → re-cale instantané, la sentinelle reste visible même
+                                // en rafale (n'active plus le mode lecture par erreur).
+                                guard autoScroll, !userScrolling else { return }
                                 proxy.scrollTo(bottomAnchor, anchor: .bottom)
                                 checkBottomShown(height: geo.size.height)
                             }
@@ -589,14 +640,24 @@ struct ChatView: View {
                             // La zone du chat change de hauteur (clavier, rotation…) : on
                             // reste calé en bas si on suivait, sinon
                             // le bas sort de l'écran et le suivi semble s'arrêter.
-                            .onChange(of: geo.size.height) { _ in
+                            .onChange(of: geo.size.height) { h in
                                 rebuildStreak = 0   // autre taille : le garde-fou repart
+                                // … mais ne jugera qu'une taille stable (checkBottomShown).
+                                bottomProbe.height = h
+                                bottomProbe.sizeChangedAt = Date()
+                                bottomProbe.rescrollTried = false
                                 guard autoScroll else { return }
                                 DispatchQueue.main.async { proxy.scrollTo(bottomAnchor, anchor: .bottom) }
                             }
                             // Recréée à la fermeture du sélecteur d'emotes : elle
                             // repartait du haut (les plus vieux messages).
                             .onAppear {
+                                // Liste (re)dessinée : sa mise en page se pose.
+                                bottomProbe.height = geo.size.height
+                                bottomProbe.sizeChangedAt = Date()
+                                // Recalage du garde-fou (checkBottomShown) : par
+                                // le lecteur de défilement de cette liste-ci.
+                                bottomProbe.scrollToBottom = { proxy.scrollTo(bottomAnchor, anchor: .bottom) }
                                 guard autoScroll else { return }
                                 DispatchQueue.main.async { proxy.scrollTo(bottomAnchor, anchor: .bottom) }
                             }
@@ -613,6 +674,7 @@ struct ChatView: View {
                                         Button {
                                             autoScroll = true
                                             isDragging = false
+                                            bottomProbe.flungOlderAt = .distantPast
                                             proxy.scrollTo(bottomAnchor, anchor: .bottom)
                                         } label: {
                                             HStack(spacing: 4) {
@@ -883,7 +945,14 @@ struct ChatView: View {
     /// gardait IRC, points et minuteries jusqu'à la fermeture de l'app.
     private func scheduleTeardown(after delay: Double, fullscreenSeen: Bool = false) {
         let work = DispatchWorkItem {
-            if PlayerFullscreen.isActive { scheduleTeardown(after: 1, fullscreenSeen: true); return }
+            // Plein écran ou image dans l'image (montrée, ou demandée en
+            // quittant le lecteur) : rien n'est coupé tant qu'ils durent. Le
+            // PiP n'était pas vérifié : 0,6 s après son départ, le chat était
+            // démonté, puis se reconnectait et rechargeait son historique au
+            // retour — l'écran « clignotait » (fb_mx6aeaqa, iPad en portrait).
+            if PlayerFullscreen.isActive || PlayerPiP.shared.keepsPlayerAlive {
+                scheduleTeardown(after: 1, fullscreenSeen: true); return
+            }
             // Plein écran fini : une vue qui revient réapparaît d'abord
             // (onAppear annule ce démontage) — on lui en laisse le temps.
             if fullscreenSeen { scheduleTeardown(after: 0.8); return }
@@ -920,18 +989,67 @@ struct ChatView: View {
     /// sous iOS 27, chat qui saute, app qui finissait par geler.
     private static let rebuildWaits: [TimeInterval] = [5, 30, 120]
 
+    /// Taille de la zone du chat stable depuis au moins ce temps avant de
+    /// juger que le bas a disparu. Pendant une animation (panneau des emotes,
+    /// clavier, retour de l'image dans l'image, rotation), chaque image
+    /// changeait la hauteur, relançait le garde-fou, et la sentinelle passait
+    /// un instant hors champ : liste reconstruite pour rien, chat vide une
+    /// seconde et affichage qui saute (Dani974, iPad en portrait, vidéos du
+    /// 02/12 ; « liste reconstruite » une douzaine de fois par heure).
+    private static let stableSize: TimeInterval = 1.5
+
     private func checkBottomShown(height: CGFloat) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            guard autoScroll, !isDragging, height > 40 else { return }
+            guard autoScroll, !userScrolling, height > 40 else { return }
+            // Taille qui change encore, ou changée depuis l'appel : jugée une
+            // fois stable (une seule vérification reportée à la fois).
+            let since = Date().timeIntervalSince(bottomProbe.sizeChangedAt)
+            if since < Self.stableSize || abs(bottomProbe.height - height) > 1 {
+                guard !bottomProbe.recheckPending else { return }
+                bottomProbe.recheckPending = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + max(0.1, Self.stableSize - since)) {
+                    bottomProbe.recheckPending = false
+                    checkBottomShown(height: bottomProbe.height)
+                }
+                return
+            }
             let y = bottomProbe.y
             let shown = y.map { $0 > -40 && $0 < height + 40 } ?? false
-            if shown { rebuildStreak = 0; return }
+            if shown {
+                if bottomProbe.rescrollTried {
+                    bottomProbe.rescrollTried = false
+                    logger.trace("CHAT", "Bas du chat retrouvé par un recalage", "liste gardée, pas reconstruite")
+                }
+                rebuildStreak = 0
+                return
+            }
+            // Journal détaillé : de quoi dire pourquoi le bas manquait.
+            let state = "hauteur \(Int(height)) pt · bas à \(y.map { String(format: "%.0f pt", $0) } ?? "sentinelle absente")"
+                + " · \(chat.messages.count) messages · taille stable depuis \(String(format: "%.1f", since)) s"
+            // D'abord un recalage tout en bas, sans reconstruire : la liste
+            // paresseuse s'est souvent seulement trompée de position (une ligne
+            // élargie par une emote chargée après coup, plus large que le
+            // carré réservé). Reconstruite, elle se vidait une image et
+            // l'affichage sautait (Dani974, iPad en portrait, 02/12).
+            if !bottomProbe.rescrollTried, let rescroll = bottomProbe.scrollToBottom {
+                bottomProbe.rescrollTried = true
+                logger.trace("CHAT", "Bas du chat hors de l'écran : recalage tout en bas", state)
+                rescroll()
+                checkBottomShown(height: height)
+                return
+            }
+            bottomProbe.rescrollTried = false
             let waits = Self.rebuildWaits
             guard rebuildStreak < waits.count,
-                  Date().timeIntervalSince(lastListRebuild) > waits[rebuildStreak] else { return }
+                  Date().timeIntervalSince(lastListRebuild) > waits[rebuildStreak] else {
+                logger.trace("CHAT", "Bas du chat hors de l'écran : rien fait",
+                             state + (rebuildStreak < waits.count ? " · garde-fou en attente" : " · garde-fou en pause"))
+                return
+            }
             rebuildStreak += 1
             lastListRebuild = Date()
             listID += 1
+            logger.trace("CHAT", "Bas du chat hors de l'écran : liste reconstruite (n° \(rebuildStreak))", state)
             if rebuildStreak == 1 {
                 logger.warn("CHAT", "Bas du chat hors de l'écran : liste reconstruite",
                             y.map { String(format: "%.0f pt", $0) } ?? "sentinelle absente")
@@ -990,6 +1108,8 @@ struct ChatView: View {
         // l'historique, et la modération peut frapper dès les premières secondes.
         chat.loadRecent  = store.chatLoadRecent
         chat.keepDeleted = store.chatShowDeleted
+        // Fond alterné : seules les lignes affichées comptent (filtres).
+        chat.isShown = { [weak store] m in !(store?.isChatFiltered(m) ?? false) }
         chat.connect(channel: channelName, token: token, login: login)
         // Id de la chaîne inconnu à l'ouverture : la suite part à l'arrivée
         // du ROOMSTATE de l'IRC (onChange de chat.channelId).
@@ -1468,7 +1588,7 @@ struct ChatView: View {
     /// au lieu d'être perdu sans un mot ; l'état du chat (« Connexion… »)
     /// dit pourquoi.
     private func send(_ text: String) {
-        messageText = ""; autoScroll = true
+        messageText = ""; autoScroll = true; bottomProbe.flungOlderAt = .distantPast
         Task {
             let sent = await chat.sendMessage(text)
             if !sent, messageText.isEmpty { messageText = text }
@@ -1507,7 +1627,20 @@ struct ChatMessageRow: View {
     @Environment(\.chatReplyAction) private var replyAction
     /// Raid entrant : ouvrir la chaîne d'où vient le raid.
     var onOpenChannel: (String) -> Void = { _ in }
+    /// Fond alterné : teinte posée par la liste (une ligne sur deux), nil
+    /// ailleurs (conversation, fiche d'un message).
+    var stripe: Color? = nil
     @EnvironmentObject private var store: AppStore
+
+    /// Fond de la ligne : annonce, mention, message mis en avant, premier
+    /// message ; sinon la teinte du fond alterné.
+    private var rowBackground: Color {
+        if let accent = message.accent { return accent.opacity(0.16) }
+        if isMention { return Color.tPrimary.opacity(0.14) }
+        if message.isHighlight { return Color.tWarning.opacity(0.08) }
+        if message.isFirstMessage { return Color.tPrimary.opacity(0.05) }
+        return stripe ?? .clear
+    }
 
     /// Mentionné (avec ou sans @) ou mot surveillé (réglages) : surligné.
     private var isMention: Bool {
@@ -1654,13 +1787,7 @@ struct ChatMessageRow: View {
             }
         }
         .frame(width: availableWidth, alignment: .leading)
-        .background(
-            message.accent != nil  ? (message.accent ?? .clear).opacity(0.16) :
-            isMention              ? Color.tPrimary.opacity(0.14) :
-            message.isHighlight    ? Color.tWarning.opacity(0.08) :
-            message.isFirstMessage ? Color.tPrimary.opacity(0.05) :
-                                     Color.clear
-        )
+        .background(rowBackground)
         // Supprimé mais conservé : barré et estompé. Le texte reste lisible —
         // c'est tout l'intérêt du réglage — mais on voit qu'il a été retiré.
         .strikethrough(message.isDeleted, color: .tDanger.opacity(0.8))
@@ -1788,17 +1915,52 @@ struct MessageFlowLayout: Layout {
 }
 
 /// Haut de la sentinelle de bas de liste dans la zone visible du chat (nil :
-/// pas dessinée, loin de l'écran).
+/// pas dessinée, loin de l'écran). Avec la dernière hauteur de la zone du
+/// chat et l'heure de son dernier changement : le garde-fou de
+/// checkBottomShown ne juge qu'une taille stable.
 private final class ChatBottomProbe {
     var y: CGFloat?
+    var height: CGFloat = 0
+    var sizeChangedAt = Date.distantPast
+    /// Vérification déjà reportée à la fin d'un changement de taille.
+    var recheckPending = false
+    /// Recalage tout en bas de la liste en place (posé à son apparition).
+    var scrollToBottom: (() -> Void)?
+    /// Bas manquant : recalage déjà tenté, la prochaine fois on reconstruit.
+    var rescrollTried = false
+    /// Geste commencé clavier ouvert : il referme le clavier, sans mode lecture.
+    var dragFromKeyboard = false
+    /// Dernier coup de doigt lâché avec de l'élan vers les anciens messages.
+    var flungOlderAt = Date.distantPast
 }
 
-/// Haut de la sentinelle de bas de liste dans la zone visible du chat.
-private struct ChatBottomKey: PreferenceKey {
+/// Haut de la sentinelle de bas de liste dans la zone visible du chat (du
+/// direct ou d'une VOD).
+struct ChatBottomKey: PreferenceKey {
     static var defaultValue: CGFloat? = nil
     static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
         value = nextValue() ?? value
     }
+}
+
+/// Mode lecture des chats (direct, VOD) d'après la position mesurée du bas
+/// de la liste (ChatBottomKey : haut de la sentinelle dans la zone visible),
+/// comme le site (40 px) — pas d'après l'apparition de la sentinelle, que la
+/// liste paresseuse dessine encore un peu sous le bord de l'écran.
+enum ChatFollow {
+    /// Bas à plus de 40 pt sous la zone visible, ou plus dessiné du tout.
+    static func isAway(_ y: CGFloat?, height: CGFloat) -> Bool {
+        guard let y else { return true }
+        return y > height + 40
+    }
+    /// Bas revenu dans la zone visible (à 10 pt près). Écart avec isAway :
+    /// « Suivre » ne clignote pas quand le doigt hésite autour du seuil.
+    static func isBack(_ y: CGFloat?, height: CGFloat) -> Bool {
+        guard let y else { return false }
+        return y < height + 10
+    }
+    /// Élan d'un coup de doigt : la liste défile encore à peu près ce temps.
+    static let momentum: TimeInterval = 1.5
 }
 
 /// Position du bandeau épinglé replié, pour y caler la version dépliée.

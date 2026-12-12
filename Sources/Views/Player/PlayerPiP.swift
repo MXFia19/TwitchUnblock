@@ -43,6 +43,11 @@ final class PlayerPiP: ObservableObject {
     private var leaveFallback: (() -> Void)?
     private var leaveRequest = 0
 
+    /// PiP montré, ou demandé en quittant le lecteur et pas encore parti :
+    /// le chat attend sa fin avant de se démonter (ChatView.scheduleTeardown),
+    /// comme pour le plein écran.
+    var keepsPlayerAlive: Bool { active || leaveFallback != nil }
+
     // MARK: Lecteurs
     /// Lecteur immersif dont le PiP est prêt (attachPiP). Les fermetures le
     /// tiennent en lien faible : rien ne le retient d'ici.

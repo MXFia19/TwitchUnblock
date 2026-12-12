@@ -16,6 +16,10 @@ final class AppStore: ObservableObject {
             Keychain.storeToken(twitchToken, for: "twitch_token")
         }
     }
+    /// Outils de modération du chat accordés par le compte connecté
+    /// (TwitchAuthManager.modToolsKey) : liste complète des présents et
+    /// boutons de modération de la fiche, pour les modérateurs du chat.
+    @Published var modToolsGranted = UserDefaults.standard.bool(forKey: TwitchAuthManager.modToolsKey)
     /// Gardé entre deux lancements : l'envoi de la sauvegarde au passage en
     /// arrière-plan doit savoir pour qui écrire, même avant que l'accueil
     /// n'ait rechargé le profil.
@@ -26,7 +30,14 @@ final class AppStore: ObservableObject {
             // Historique et progression d'ici rattachés à ce compte : ceux
             // d'un autre compte ne partent jamais sur le sien. Pas avant
             // qu'init ait lu ces données (il s'en charge lui-même).
-            if syncLoaded, let id = twitchUserId, !id.isEmpty, id != oldValue { adoptSyncOwner(id) }
+            if syncLoaded, let id = twitchUserId, !id.isEmpty, id != oldValue {
+                adoptSyncOwner(id)
+                // Connexion, autre compte : ses retours signés (site, autre
+                // appareil, avant une réinstallation) reviennent dans « Mes
+                // signalements ».
+                let token = twitchToken
+                Task { @MainActor in await FeedbackStore.shared.recoverFromAccount(token: token, userId: id) }
+            }
             // Compte de l'app connu ou changé : la session web doit être la sienne.
             if let id = twitchUserId, id != oldValue, twitchWebToken != nil {
                 Task { @MainActor [weak self] in await self?.validateWebSession() }
@@ -449,6 +460,14 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(subAdFree, forKey: "cfg_sub_adfree") }
     }
 
+    /// Pause pub de Twitch sur le direct : le flux d'aperçu de Twitch (lecteur
+    /// « autoplay », 360p au plus, presque jamais de pub) le temps de la pause,
+    /// puis retour à la qualité d'avant (MainTabView.startAdBackup). Activé
+    /// par défaut.
+    @Published var adBackup: Bool = true {
+        didSet { UserDefaults.standard.set(adBackup, forKey: "cfg_ad_backup") }
+    }
+
     /// Chaînes où une source a été choisie à la main pendant une lecture par
     /// le compte : le compte n'y est plus essayé jusqu'au prochain lancement,
     /// sinon getLive le remettrait en tête et le menu ne servirait à rien.
@@ -537,9 +556,11 @@ final class AppStore: ObservableObject {
     }
 
     /// En direct, double appui à gauche ou à droite de l'image : ±10 s, comme
-    /// sur une VOD (carte de dave, 20/11), au lieu d'afficher ou de masquer le
-    /// chat en paysage. Coupé d'office : le double appui garde son rôle connu.
-    @Published var liveDoubleTapSeek: Bool = false {
+    /// sur une VOD (carte de dave, 20/11). Actif d'office depuis le 08/12 (un
+    /// retour iPad ne trouvait pas −10 s en direct) : le tiers du milieu garde
+    /// la bascule du chat en paysage, et l'app Android recule déjà ainsi.
+    /// Une valeur choisie avant reste.
+    @Published var liveDoubleTapSeek: Bool = true {
         didSet { UserDefaults.standard.set(liveDoubleTapSeek, forKey: "cfg_live_double_tap_seek") }
     }
 
@@ -577,6 +598,11 @@ final class AppStore: ObservableObject {
     }
     @Published var chatTimestamps: Bool = true {
         didSet { UserDefaults.standard.set(chatTimestamps, forKey: "cfg_chat_time") }
+    }
+    /// Fond alterné des lignes du chat : nil (coupé) ou un nom de
+    /// ChatStyle.altKeys. Réglage commun « chatAltBg » (site, Android).
+    @Published var chatAltBg: String? = nil {
+        didSet { UserDefaults.standard.set(chatAltBg, forKey: "cfg_chat_alt") }
     }
     /// Heure du chat et du journal : « auto » (celle de l'appareil), « 12 » ou « 24 ».
     @Published var timeFormat: String = "auto" {
@@ -644,7 +670,10 @@ final class AppStore: ObservableObject {
                   rowPadding: CGFloat(chatSpacing) / 2,
                   badgeScale: CGFloat(chatBadgeScale),
                   emoteScale: CGFloat(chatEmoteScale),
-                  translucent: translucent)
+                  translucent: translucent,
+                  // Pas sur l'image (chat posé sur la vidéo) : des bandes
+                  // teintées la couvriraient, le texte y est déjà ombré.
+                  altTint: translucent ? nil : ChatStyle.altTint(chatAltBg))
     }
 
     // MARK: – Comptage d'utilisation
@@ -653,6 +682,15 @@ final class AppStore: ObservableObject {
     @Published var shareUsage: Bool = true {
         didSet { UserDefaults.standard.set(shareUsage, forKey: "cfg_share_usage") }
     }
+
+    /// Fenêtre « Mise à jour disponible » (activée par défaut) : coupée,
+    /// Réglages → À propos montre toujours la version disponible. Propre à
+    /// cet appareil, ni sauvegardé ni synchronisé.
+    @Published var updateAlerts: Bool = true {
+        didSet { UserDefaults.standard.set(updateAlerts, forKey: Self.updateAlertsKey) }
+    }
+    /// Lu aussi par UpdateChecker, avant toute fenêtre.
+    static let updateAlertsKey = "cfg_update_alerts"
 
     // MARK: – Synchro des réglages
     /// Synchroniser mes réglages avec le compte connecté (site, autres
@@ -1192,6 +1230,7 @@ final class AppStore: ObservableObject {
         liveSourceOrder    = liveSourceSteps().filter { $0 != "worker" }
         ud.set(liveSourceOrder, forKey: "liveSourceOrder")
         subAdFree          = ud.object(forKey: "cfg_sub_adfree") as? Bool ?? true
+        adBackup           = ud.object(forKey: "cfg_ad_backup") as? Bool ?? true
         spatialAudio       = ud.string(forKey: SpatialAudio.key) == "off" ? "off" : "auto"
         dropsProgress      = ud.object(forKey: "cfg_drops_progress")  as? Bool ?? true
         autoClaimDrops     = ud.object(forKey: "cfg_drops_autoclaim") as? Bool ?? true
@@ -1206,7 +1245,7 @@ final class AppStore: ObservableObject {
         chatOverlayLayout  = ChatOverlayLayout(raw: ud.string(forKey: "cfg_chat_overlay_layout") ?? "")
                              ?? ChatOverlayLayout()
         edgeSwipeClose     = ud.object(forKey: "cfg_edge_swipe_close") as? Bool ?? false
-        liveDoubleTapSeek  = ud.object(forKey: "cfg_live_double_tap_seek") as? Bool ?? false
+        liveDoubleTapSeek  = ud.object(forKey: "cfg_live_double_tap_seek") as? Bool ?? true
         playerSwipes       = ud.object(forKey: "cfg_player_swipes") as? Bool ?? false
         showLiveMiniPlayer = ud.object(forKey: "cfg_show_live_mini_player") as? Bool ?? true
         discoverAutoplay   = ud.object(forKey: "cfg_discover_autoplay") as? Bool ?? true
@@ -1217,6 +1256,7 @@ final class AppStore: ObservableObject {
         chatBadgeScale     = Self.clamped(ud.object(forKey: "cfg_chat_badge")   as? Double ?? 1, to: Self.chatScaleRange)
         chatEmoteScale     = Self.clamped(ud.object(forKey: "cfg_chat_emote")   as? Double ?? 1, to: Self.chatScaleRange)
         chatTimestamps     = ud.object(forKey: "cfg_chat_time")    as? Bool   ?? true
+        chatAltBg          = ud.string(forKey: "cfg_chat_alt").flatMap { ChatStyle.altKeys.contains($0) ? $0 : nil }
         timeFormat         = ["auto", "12", "24"].contains(ud.string(forKey: ClockFormat.key) ?? "") ? ud.string(forKey: ClockFormat.key)! : "auto"
         chatWidthRatio     = Self.clamped(ud.object(forKey: "cfg_chat_width")   as? Double ?? 0.32, to: Self.chatWidthRange)
         chatLoadRecent     = ud.object(forKey: "cfg_chat_recent")       as? Bool ?? true
@@ -1226,6 +1266,7 @@ final class AppStore: ObservableObject {
         chatShowDeleted    = ud.object(forKey: "cfg_chat_deleted")      as? Bool ?? false
         chatShowInput      = ud.object(forKey: "cfg_chat_input")        as? Bool ?? true
         shareUsage         = ud.object(forKey: "cfg_share_usage") as? Bool ?? true
+        updateAlerts       = ud.object(forKey: Self.updateAlertsKey) as? Bool ?? true
         syncSettings       = ud.object(forKey: "cfg_sync_settings") as? Bool ?? true
         // « zh_hk » importé du site par une version d'avant : ramené à « zh-hk ».
         topLang            = ud.string(forKey: "cfg_top_lang")
@@ -1415,6 +1456,27 @@ final class AppStore: ObservableObject {
         // La prochaine connexion demandera le compte au lieu de reprendre
         // celui dont Safari se souvient (TwitchAuthManager).
         UserDefaults.standard.set(true, forKey: TwitchAuthManager.privateSessionKey)
+        // Le compte suivant (appareil partagé) active lui-même les outils de
+        // modération, s'il modère un chat.
+        UserDefaults.standard.removeObject(forKey: TwitchAuthManager.modToolsKey)
+        modToolsGranted = false
+    }
+
+    /// « Activer les outils de modération » (liste des présents, fiche d'une
+    /// personne) : reconnexion avec leurs droits, puis le compte relu — un
+    /// nouveau jeton fait oublier l'identité gardée (adoptToken), et Helix
+    /// a besoin de l'id du modérateur.
+    @MainActor func enableModTools() async -> Bool {
+        guard let token = await TwitchAuthManager.shared.login(mod: true) else { return false }
+        adoptToken(token)
+        modToolsGranted = true
+        if let user = await getTwitchUser(token: token) {
+            twitchUserId = user.id
+            twitchLogin  = user.login
+            if !user.profileImageURL.isEmpty { twitchAvatar = user.profileImageURL }
+        }
+        logger.success("AUTH", "Outils de modération activés", twitchLogin)
+        return true
     }
 
     // MARK: – History management
@@ -2033,7 +2095,7 @@ final class AppStore: ObservableObject {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
         request.httpBody = body
-        let result = try? await URLSession.shared.data(for: request)
+        let result = try? await URLSession.shared.tracedData(for: request)
         let status = (result?.1 as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             // Toujours « à envoyer » : le prochain passage réessaie.
@@ -2086,7 +2148,7 @@ final class AppStore: ObservableObject {
         guard let url = URL(string: "\(target.base)/api/sync/get?userId=\(target.userId)") else { return nil }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         request.setValue("Bearer \(target.token)", forHTTPHeaderField: "Authorization")
-        guard let (data, resp) = try? await URLSession.shared.data(for: request) else {
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: request) else {
             logger.warn("SYNC", "☁️ Relecture impossible", "réseau — rien n'est envoyé")
             return nil
         }

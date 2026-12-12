@@ -30,6 +30,13 @@ struct MainTabView: View {
     /// iOS 16 : lecteur réduit et effacé, rangé derrière l'app (zIndex) ; remis
     /// à faux dès qu'il revient. Voir l'onChange de playerVisible.
     @State private var playerTucked = false
+    /// PiP du lecteur immersif en train de démarrer : le lecteur s'efface sur
+    /// place pendant que l'image file vers la fenêtre (pipStarting). Remis à
+    /// faux quand il se réduit, revient, ou qu'une autre lecture démarre.
+    @State private var pipFading = false
+    /// Demande de PiP en cours : le délai de secours d'une précédente n'y
+    /// touche pas.
+    @State private var pipFadeRequest = 0
     @State private var loading = false
     @State private var errorMsg: String? = nil
     /// Relance prévue au retour du réseau, lecteur resté sur son erreur.
@@ -65,6 +72,10 @@ struct MainTabView: View {
     @State private var hqLive: HQLive? = nil
     /// Retour prévu au flux du compte après une pause pub.
     @State private var hqReturnTask: Task<Void, Never>? = nil
+    /// Pauses pub : flux autoplay de Twitch le temps de la pause (voir
+    /// AdBackupSession), et le retour prévu.
+    @State private var adBackup = AdBackupSession()
+    @State private var adBackupTask: Task<Void, Never>? = nil
     /// Bascule annoncée dans le lecteur (4 s), et son effacement.
     @State private var hqNotice: String? = nil
     @State private var hqNoticeTask: Task<Void, Never>? = nil
@@ -284,6 +295,14 @@ struct MainTabView: View {
         return nil
     }
 
+    /// Chaîne dont la lecture compte pour « Les plus regardées » (WatchTime) :
+    /// un direct ou une VOD en cours de lecture, pas un clip.
+    private var watchTimeLogin: String? {
+        guard playerPlaying, !closingPlayer else { return nil }
+        if case .clip? = playerMode { return nil }
+        return playerChannelLogin
+    }
+
     /// Ce qui se lit, joint à un signalement fait depuis le lecteur, avec ce
     /// qui suffit à classer un retour de lecture : qualité, source du direct,
     /// mode faible latence, lecteur immersif ou natif.
@@ -452,15 +471,15 @@ struct MainTabView: View {
                 playerOverlay
                     // Glissé vers le bas : le lecteur suit le doigt.
                     .modifier(PlayerPullEffect(pull: pull))
-                    .opacity(playerVisible ? 1 : 0)
-                    .allowsHitTesting(playerVisible)
+                    .opacity(playerVisible && !pipFading ? 1 : 0)
+                    .allowsHitTesting(playerVisible && !pipFading)
                     // Glissé depuis le bord gauche : ferme le lecteur, comme ✕
                     // (réglage, coupé d'office).
                     .background(EdgeSwipeCloser(enabled: store.edgeSwipeClose && playerVisible && !closingPlayer) {
                         stopPlayer()
                     })
-                    // Réduit sous iOS 16, une fois effacé : derrière l'app
-                    // (playerTucked), plus par-dessus tout.
+                    // Réduit sous iOS 16 ou 17, une fois effacé : derrière
+                    // l'app (playerTucked), plus par-dessus tout.
                     .zIndex(playerVisible || !playerTucked ? 100 : -1)
                     .transition(.opacity)
             }
@@ -493,6 +512,7 @@ struct MainTabView: View {
                 variants: qualityVariants,
                 qualityNote: menuQualityNote,
                 onSelectQuality: { q in
+                    logger.step("LECTEUR", "Qualité choisie dans le menu", "\(currentQuality(qualityLinks ?? [:])) → \(q)")
                     // Toucher la qualité déjà cochée ne change pas la préférence.
                     if q != currentQuality(qualityLinks ?? [:]) {
                         store.rememberQualityChoice(q, among: Array((qualityLinks ?? [:]).keys), variants: qualityVariants)
@@ -732,13 +752,17 @@ struct MainTabView: View {
         .onChange(of: store.pendingChannel) { login in
             guard let login else { return }
             store.pendingChannel = nil
-            // Une page en remplace une autre : le retour prévu à l'ouverture
-            // de la première tient.
-            if channelSheet == nil {
-                channelReturnsToPlayer = playerMode != nil && playerVisible && !closingPlayer
+            // Demandée depuis une autre feuille (Réglages → Rétrospective
+            // Twitch…) : SwiftUI n'en présente pas une seconde par-dessus, la
+            // page n'apparaissait qu'à la fermeture des Réglages. Cette
+            // feuille se ferme d'abord, la page s'ouvre une fois la fermeture
+            // finie (même délai que afterClosingPresentations).
+            if otherSheetOpen {
+                closeOtherSheets()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { presentChannelSheet(login) }
+            } else {
+                presentChannelSheet(login)
             }
-            if playerVisible { hidePlayer(.easeInOut(duration: 0.2)) { playerVisible = false } }
-            channelSheet = ChannelSheetItem(login: login)
         }
         // Une vidéo lancée depuis la page s'ouvre elle-même en grand : pas
         // de retour au lecteur d'avant (closeChannelSheet).
@@ -826,6 +850,15 @@ struct MainTabView: View {
                 showFeedback = true
             }
         }
+        // Carte « Ta rétrospective Twitch est disponible » de l'accueil : les
+        // Réglages, ouverts directement sur sa page (SettingsReopen).
+        .onReceive(NotificationCenter.default.publisher(for: .openSettingsPage)) { note in
+            guard note.object as? String == "recap", !showSettings else { return }
+            afterClosingPresentations {
+                SettingsReopen.page = .recap
+                showSettings = true
+            }
+        }
         .sheet(isPresented: $showMyFeedback) {
             NavigationStack { MyFeedbackList() }
                 .inAppNoticeHost()
@@ -881,9 +914,15 @@ struct MainTabView: View {
         // Qualités supérieures : lecture reprise sur la source sans pub, dont
         // le retour au compte s'était arrêté avec la pause (scheduleHQReturn).
         .onChange(of: playerPlaying) { playing in
+            // Pareil pour le flux autoplay d'une pause pub (scheduleAdBackupReturn).
+            if playing, adBackup.current != nil, adBackupTask == nil {
+                scheduleAdBackupReturn(after: 2)
+            }
             guard playing, hqLive?.onAdFree == true, hqReturnTask == nil else { return }
             scheduleHQReturn(after: 2)
         }
+        // Temps regardé par chaîne : ordre « Les plus regardées » des suivies.
+        .onChange(of: watchTimeLogin) { WatchTime.track($0) }
         // Minuteur de veille écoulé → on coupe la lecture.
         .onChange(of: sleepTimer.fireCount) { _ in
             guard playerMode != nil else { return }
@@ -898,6 +937,8 @@ struct MainTabView: View {
         // Rouvert en grand (mini-barre, notification…) pendant un PiP :
         // l'image revient dans le lecteur, qui restait noir sinon.
         .onChange(of: playerVisible) { visible in
+            // Réduit (PiP parti) ou revenu : plus d'effacement en cours.
+            pipFading = false
             guard !visible else {
                 playerControlsAway = false
                 PlayerPiP.shared.playerShown()
@@ -914,10 +955,12 @@ struct MainTabView: View {
         // prenaient les touchers, et l'app ne répondait plus — le son et le
         // PiP, eux, continuaient. Une fois le fondu fini, il passe derrière
         // l'app, sans quitter la fenêtre (son, PiP) ; il repasse devant dès
-        // qu'il revient. iOS 17 et plus : rien ne change.
+        // qu'il revient. Même chose sous iOS 17 (17.2, fb_mxgrwhap : lecteur
+        // glissé vers le bas, plus aucun toucher ne passait, le direct
+        // continuait dans la mini-barre). iOS 18 et plus : rien ne change.
         .onChange(of: playerVisible) { visible in
             if visible { playerTucked = false; return }
-            if #available(iOS 17, *) { return }
+            if #available(iOS 18, *) { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 if !playerVisible { playerTucked = true }
             }
@@ -974,9 +1017,38 @@ struct MainTabView: View {
     /// Découvrir n'y joue pas d'aperçu : il continuait sous « Signaler un
     /// problème » ou le minuteur, avec le son s'il avait été rallumé.
     private var presentationOpen: Bool {
+        otherSheetOpen || channelSheet != nil || showMultiLive
+    }
+
+    /// Une feuille autre que la page d'une chaîne est ouverte (Réglages,
+    /// signalement, menus du lecteur…). Pas la mosaïque : elle se ferme
+    /// d'elle-même avant de lancer quoi que ce soit (onWatch).
+    private var otherSheetOpen: Bool {
         showSettings || showFeedback || showMyFeedback || showPlayerMenu || showClipSheet
-            || showDownloadSheet || showSleepSheet || showGotoTime || channelSheet != nil
-            || showMultiLive
+            || showDownloadSheet || showSleepSheet || showGotoTime
+    }
+
+    private func closeOtherSheets() {
+        showSettings = false
+        showFeedback = false
+        showMyFeedback = false
+        showPlayerMenu = false
+        showClipSheet = false
+        showDownloadSheet = false
+        showSleepSheet = false
+        showGotoTime = false
+    }
+
+    /// Page d'une chaîne, par-dessus l'onglet en cours ; le lecteur se
+    /// réduit le temps de la page (voir .onChange(of: store.pendingChannel)).
+    private func presentChannelSheet(_ login: String) {
+        // Une page en remplace une autre : le retour prévu à l'ouverture
+        // de la première tient.
+        if channelSheet == nil {
+            channelReturnsToPlayer = playerMode != nil && playerVisible && !closingPlayer
+        }
+        if playerVisible { hidePlayer(.easeInOut(duration: 0.2)) { playerVisible = false } }
+        channelSheet = ChannelSheetItem(login: login)
     }
 
     /// Hauteur que la mini-barre et la barre du multi-live, posées par-dessus
@@ -1015,14 +1087,7 @@ struct MainTabView: View {
     /// pas). Tout se ferme, puis l'action part une fois la fermeture finie.
     private func afterClosingPresentations(_ action: @escaping () -> Void) {
         guard presentationOpen else { action(); return }
-        showSettings = false
-        showFeedback = false
-        showMyFeedback = false
-        showPlayerMenu = false
-        showClipSheet = false
-        showDownloadSheet = false
-        showSleepSheet = false
-        showGotoTime = false
+        closeOtherSheets()
         closeChannelSheet()
         showMultiLive = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { action() }
@@ -1053,7 +1118,16 @@ struct MainTabView: View {
         // En paysage, la vidéo et le chat se partagent la largeur : empiler
         // verticalement ne laisserait qu'un timbre-poste à l'image.
         GeometryReader { geo in
-            let landscape = geo.size.width > geo.size.height
+            // Paysage jugé sur la zone entière (taille + marges), que ni le
+            // clavier ni la barre d'état ne changent. Sur la seule zone libre,
+            // un iPad en portrait clavier ouvert (820 × 820 pt sur un iPad Air
+            // 11 pouces) passait pour du paysage : barre d'état masquée, 24 pt
+            // rendus en hauteur, retour au portrait, barre réaffichée… en
+            // boucle. Le clavier s'ouvrait et se refermait, le chat se vidait
+            // (Dani974, iPad, TU Test 1.7.82).
+            let insets = geo.safeAreaInsets
+            let landscape = geo.size.width + insets.leading + insets.trailing
+                > geo.size.height + insets.top + insets.bottom
 
             ZStack(alignment: .top) {
                 Color.tDark.ignoresSafeArea()
@@ -1064,7 +1138,12 @@ struct MainTabView: View {
                         refreshNotchSide()
                     }
                     .onChange(of: geo.size.height) { pull.height = $0 }
-                    .onChange(of: landscape) { _ in refreshNotchSide() }
+                    .onChange(of: landscape) { on in
+                        refreshNotchSide()
+                        logger.trace("LECTEUR", on ? "Disposition paysage" : "Disposition portrait",
+                                     "zone \(Int(geo.size.width))×\(Int(geo.size.height)) · marges "
+                                     + "\(Int(insets.top))/\(Int(insets.bottom))/\(Int(insets.leading))/\(Int(insets.trailing))")
+                    }
                     // Demi-tour d'un paysage à l'autre : ni la taille ni les
                     // marges ne changent. L'interface tourne après l'appareil,
                     // d'où la relecture une fois l'animation passée.
@@ -1565,6 +1644,7 @@ struct MainTabView: View {
                 // du flux du compte (voir adBreakChanged).
                 onAdBreak: { adBreakChanged($0) },
                 onFailed: { refused in if !(refused && vodQualityFailed()) { hqStreamFailed() } },
+                onPiPWillStart: { pipStarting() },
                 onPiPStart: { pipStarted() },
                 onPiPRestore: { pipRestore() },
                 // Réduction sous iOS 16 : le lecteur retire d'abord ses
@@ -1851,11 +1931,12 @@ struct MainTabView: View {
 
     /// Réduit le lecteur en mini-barre (flèche, ou glissé vers le bas) : il
     /// file jusqu'en bas en s'effaçant, comme dans l'app Twitch. Avec
-    /// « Réduire les animations », un simple fondu.
-    private func reducePlayer() {
+    /// « Réduire les animations », ou `inPlace` (PiP parti : l'image n'y est
+    /// plus), un simple fondu.
+    private func reducePlayer(inPlace: Bool = false) {
         guard playerVisible, !closingPlayer else { return }
         let lead: Double
-        if reduceMotion {
+        if reduceMotion || inPlace {
             lead = hidePlayer(.easeOut(duration: 0.15)) { playerVisible = false }
         } else {
             lead = hidePlayer(.spring(response: 0.35, dampingFraction: 1)) {
@@ -1925,10 +2006,30 @@ struct MainTabView: View {
         return !isAudioQuality(currentQuality(links))
     }
 
+    /// L'image du lecteur immersif part vers la fenêtre PiP : il s'efface sur
+    /// place pendant qu'elle file, comme AVPlayerViewController. Il restait
+    /// en grand, noir sous la vignette « lu en PiP », jusqu'à l'arrivée de
+    /// l'image, puis filait vers le bas (fb_mx81145u). Seule l'opacité
+    /// change : la réduction attend le départ (pipStarted), elle rend le
+    /// portrait à l'iPhone. PiP refusé après coup, ou lecteur remplacé : il
+    /// réapparaît au bout de 2,5 s (le glissé vers le bas, lui, se replie
+    /// sur le mini-lecteur au bout de 2 s, voir PlayerPiP).
+    private func pipStarting() {
+        guard playerVisible, !closingPlayer, !pipFading else { return }
+        pipFadeRequest += 1
+        let request = pipFadeRequest
+        withAnimation(.easeOut(duration: 0.2)) { pipFading = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            guard pipFading, pipFadeRequest == request else { return }
+            withAnimation(.easeOut(duration: 0.2)) { pipFading = false }
+        }
+    }
+
     /// PiP démarré (bouton, app en arrière-plan, lecteur quitté) : le lecteur
     /// se réduit pour laisser naviguer dans l'app, comme dans les apps vidéo.
     /// Il restait en grand, noir (l'image partie dans la fenêtre), et il
-    /// fallait le fermer à la main.
+    /// fallait le fermer à la main. Sur place, en fondu : il ne file plus
+    /// vers le bas, rectangle noir, une fois l'image dans la fenêtre.
     private func pipStarted() {
         // Paysage du bouton de rotation : la réduction le perd (retour au
         // portrait), pipRestore le remet. Rien à remettre pour un lecteur
@@ -1936,7 +2037,7 @@ struct MainTabView: View {
         PlayerOrientation.landscapeBeforePiP = playerVisible && !closingPlayer
             && PlayerOrientation.forcedLandscape
         guard playerVisible, !closingPlayer else { return }
-        reducePlayer()
+        reducePlayer(inPlace: true)
     }
 
     /// Bouton « agrandir » de la fenêtre PiP, ou PiP arrêté pour rouvrir le
@@ -2494,6 +2595,14 @@ struct MainTabView: View {
     /// résout, au lieu d'être démonté et remplacé par un écran d'attente.
     /// `keepVisibility` : voir playVod.
     private func startPlayback(_ mode: PlayerMode, soft: Bool = false, keepVisibility: Bool = false) {
+        let what: String
+        switch mode {
+        case .live(let channel):     what = "direct \(channel)"
+        case .vod(let id, _, _, _):  what = "VOD \(id)"
+        case .clip(let slug, _):     what = "clip \(slug)"
+        case .recovered(let rec):    what = "VOD retrouvée \(rec.streamID)"
+        }
+        logger.step("LECTEUR", "Lecture lancée", what + (soft ? " · en douce" : ""))
         // Plus d'aperçu de Découvrir sous le lecteur (son en double).
         DiscoverGate.shared.blocked = true
         // Referme le clavier s'il était ouvert (recherche en cours) : sinon il
@@ -2527,6 +2636,8 @@ struct MainTabView: View {
         slowNetworkNotice = nil
         playerMode    = mode
         if !keepVisibility { playerVisible = true }
+        // Lancée pendant que le PiP de la précédente démarrait : elle se voit.
+        pipFading     = false
         noticesSeenAtStart = store.seenNotices
         // Une fermeture en plein fondu est remplacée par cette lecture (voir
         // stopPlayer).
@@ -2933,11 +3044,16 @@ struct MainTabView: View {
     /// elle, la refait). Sur la source sans pub : une pause de la chaîne
     /// (écran violet), que le retour attend.
     private func adBreakChanged(_ left: Int?) {
+        // Pause encore à l'écran ? (startAdBackup, après sa recherche.)
+        adBackup.breakLeft = left
         // Pause pub sur une source habituelle : un abonné y a peut-être droit
-        // au direct sans pub par son compte.
+        // au direct sans pub par son compte ; sinon, le flux autoplay de
+        // Twitch le temps de la pause (si son jeton est sans pub, la relecture
+        // par le compte l'emporte : nouvelle lecture, recherche ignorée).
         if hqLive == nil, left != nil, linksAreLive, dvrSourceChannel == nil,
            !switchingSource, !closingPlayer, liveSourceUsed != "account" {
             subAdFreeOnAdBreak()
+            if let left, playerPlaying { startAdBackup(remaining: left) }
         }
         guard var live = hqLive, linksAreLive, dvrSourceChannel == nil,
               !switchingSource, !closingPlayer else { return }
@@ -3113,6 +3229,15 @@ struct MainTabView: View {
     /// autres sources — et la source habituelle est relue pour les pauses
     /// suivantes ; rien où basculer d'ici là.
     private func hqStreamFailed() {
+        // Flux autoplay d'une pause pub en échec : retour aux liens d'avant
+        // (leur pub y est filtrée et annoncée), et plus de flux autoplay pour
+        // ce direct.
+        if adBackup.current != nil {
+            logger.warn("PUB", "Flux autoplay en échec", "retour à la source d'avant")
+            adBackup.off = true
+            returnFromAdBackup()
+            return
+        }
         guard var live = hqLive, !live.adFree.isEmpty, linksAreLive,
               dvrSourceChannel == nil, !switchingSource else { return }
         guard live.onAdFree else {
@@ -3214,6 +3339,9 @@ struct MainTabView: View {
         hqReturnTask?.cancel()
         hqReturnTask = nil
         hqLive = nil
+        adBackupTask?.cancel()
+        adBackupTask = nil
+        adBackup = AdBackupSession()
         hqNoticeTask?.cancel()
         hqNoticeTask = nil
         hqNotice = nil
@@ -3221,6 +3349,149 @@ struct MainTabView: View {
         portraitMaster = nil
         verticalOn = false
         verticalBackup = nil
+    }
+
+    // MARK: – Pauses pub : flux autoplay de Twitch
+    /// Pause pub à l'écran sur la source en cours (adBreakChanged), réglage
+    /// « Pendant les pubs : direct en 360p » actif : le flux d'aperçu de
+    /// Twitch (lecteur « autoplay », 360p au plus), que Twitch sert presque
+    /// toujours sans pub, le temps de la pause — comme un changement de
+    /// qualité : lecteur, chat et Live Activity restent. Seulement si le bord
+    /// de sa playlist est sans pub ; sinon rien ne change (pub filtrée,
+    /// compte à rebours). Pas pendant les qualités supérieures (HQLive a sa
+    /// propre bascule), l'image verticale, ni l'enregistrement (DVR).
+    private func startAdBackup(remaining left: Int) {
+        guard store.adBackup, hqLive == nil, !verticalOn, adBackup.current == nil,
+              !adBackup.busy, !adBackup.off, linksAreLive, dvrSourceChannel == nil,
+              case .live(let channel)? = playerMode, let main = qualityLinks, !main.isEmpty else { return }
+        // Un essai toutes les 20 s au plus : une pause sans flux propre ne
+        // relance pas une demande à chaque seconde du compte à rebours.
+        if let last = adBackup.lastTry, Date().timeIntervalSince(last) < 20 { return }
+        adBackup.busy = true
+        adBackup.lastTry = Date()
+        let gen = loadGeneration
+        let mainVariants = qualityVariants
+        let mainSource = liveSourceUsed
+        let lowLatency = store.lowLatency
+        Task { @MainActor in
+            let master = await autoplayLive(login: channel.lowercased(), lowLatency: lowLatency)
+            guard gen == loadGeneration else { return }
+            guard let master, !master.links.isEmpty else {
+                adBackup.busy = false
+                return
+            }
+            // Le bord de sa playlist doit être sans pub : sinon Twitch y a mis
+            // la pub aussi, et la bascule ne gagnerait rien.
+            let backup = LivePlaylistLoader.wrap(master.links, lowLatency: lowLatency)
+            let key = currentQuality(backup, variants: master.variants)
+            guard let url = backup[key].flatMap({ URL(string: $0) }).flatMap({ LivePlaylistLoader.unwrap($0) }),
+                  let pending = await AdBreakMonitor.adWait(at: url, window: hqEdgeWindow, timeout: 3) else {
+                if gen == loadGeneration { adBackup.busy = false }
+                logger.warn("PUB", "Flux autoplay injoignable", "pub gardée")
+                return
+            }
+            guard gen == loadGeneration else { return }
+            adBackup.busy = false
+            guard pending == 0 else {
+                logger.info("PUB", "Pub aussi sur le flux autoplay", "pub gardée")
+                return
+            }
+            // Pause finie pendant la recherche, ou lecture changée entre-temps
+            // (autre source, qualités supérieures, image verticale, pause).
+            guard let now = adBackup.breakLeft, qualityLinks == main, hqLive == nil, !verticalOn,
+                  linksAreLive, dvrSourceChannel == nil, !switchingSource, !closingPlayer,
+                  playerPlaying, adBackup.current == nil else { return }
+            // Pub revenue moins de 30 s après un retour : la pause n'était pas
+            // finie, ou Twitch en remet. Deux fois de suite : plus de flux
+            // autoplay pour ce direct (chaque bascule recharge l'image).
+            if let back = adBackup.lastReturn, Date().timeIntervalSince(back) < 30 {
+                adBackup.quickAds += 1
+                if adBackup.quickAds >= 2 {
+                    adBackup.off = true
+                    logger.warn("PUB", "Pubs répétées après le retour", "plus de flux autoplay pour ce direct")
+                    return
+                }
+            } else {
+                adBackup.quickAds = 0
+            }
+            adBackup.current = AdBackupLive(main: main, mainVariants: mainVariants, mainSource: mainSource)
+            qualityLinks = backup
+            qualityVariants = master.variants
+            let q = hqQualityLabel(backup, master.variants)
+            showHQNotice(store.t("hq_ad_fallback").replacingOccurrences(of: "{q}", with: q), once: "hq_ad_fallback")
+            logger.info("PUB", "Pause pub : flux autoplay de Twitch", "\(q) · \(now) s")
+            scheduleAdBackupReturn(after: TimeInterval(now) + 2)
+        }
+    }
+
+    /// Retour aux liens d'avant la pause, `delay` s plus tard, quand le bord
+    /// de leur playlist est sans pub (fin de la pause, et pas de pub annoncée
+    /// après coup). Vingt vérifications au plus, puis retour quand même : une
+    /// pub restante y est filtrée et annoncée, comme sans ce secours. Lecture
+    /// en pause : la tâche s'arrête, la reprise la relance (onChange
+    /// playerPlaying).
+    private func scheduleAdBackupReturn(after delay: TimeInterval) {
+        adBackupTask?.cancel()
+        let gen = loadGeneration
+        adBackupTask = Task { @MainActor in
+            var wait = delay
+            var checks = 0
+            while true {
+                try? await Task.sleep(nanoseconds: UInt64(max(1, wait) * 1_000_000_000))
+                guard !Task.isCancelled, gen == loadGeneration, let live = adBackup.current else { return }
+                guard playerPlaying else {
+                    adBackupTask = nil
+                    return
+                }
+                checks += 1
+                guard checks <= 20 else {
+                    logger.warn("PUB", "Pub toujours là après 20 vérifications", "retour à la source d'avant")
+                    returnFromAdBackup()
+                    return
+                }
+                // Bascule ou erreur en cours : un peu plus tard.
+                guard linksAreLive, !switchingSource, errorMsg == nil,
+                      let link = live.main[currentQuality(live.main, variants: live.mainVariants)],
+                      let url = URL(string: link).flatMap({ LivePlaylistLoader.unwrap($0) }) else {
+                    wait = 5
+                    continue
+                }
+                let pending = await AdBreakMonitor.adWait(at: url, window: hqEdgeWindow)
+                guard !Task.isCancelled, gen == loadGeneration, adBackup.current != nil else { return }
+                guard playerPlaying else {
+                    adBackupTask = nil
+                    return
+                }
+                // Injoignable : nouvel essai un peu plus tard.
+                guard let pending else {
+                    wait = 5
+                    continue
+                }
+                if pending > 0 {
+                    wait = min(pending + 1, 30)
+                    logger.debug("PUB", "Pub encore au bord de la source d'avant", "nouvel essai dans \(Int(wait)) s")
+                    continue
+                }
+                returnFromAdBackup()
+                return
+            }
+        }
+    }
+
+    /// Fin de la pause pub : retour aux liens d'avant, dans la qualité qu'ils
+    /// avaient (la qualité choisie n'a pas changé pendant la pause).
+    private func returnFromAdBackup() {
+        adBackupTask?.cancel()
+        adBackupTask = nil
+        guard let live = adBackup.current else { return }
+        adBackup.current = nil
+        adBackup.lastReturn = Date()
+        qualityLinks = live.main
+        qualityVariants = live.mainVariants
+        liveSourceUsed = live.mainSource
+        let q = hqQualityLabel(live.main, live.mainVariants)
+        showHQNotice(store.t("hq_ad_back").replacingOccurrences(of: "{q}", with: q), once: "hq_ad_back")
+        logger.info("PUB", "Fin de la pause pub : retour à la source d'avant", q)
     }
 
     // MARK: – Image verticale (Dual Format)
@@ -3506,6 +3777,31 @@ private struct HQLive {
     var quickAds = 0
     /// Bascules faites : l'avis « par ton compte » n'est plus redit après.
     var switches = 0
+}
+
+/// Pauses pub d'un direct passées sur le flux autoplay de Twitch
+/// (AppStore.adBackup ; MainTabView.startAdBackup), remis à zéro à chaque
+/// lecture (resetHQLive).
+private struct AdBackupSession {
+    /// Sur le flux autoplay en ce moment : les liens d'avant, pour le retour.
+    var current: AdBackupLive? = nil
+    /// Secondes restantes de la pause à l'écran (adBreakChanged), nil hors pause.
+    var breakLeft: Int? = nil
+    /// Recherche du flux autoplay en cours, et dernier essai.
+    var busy = false
+    var lastTry: Date? = nil
+    /// Dernier retour, et pubs revenues juste après (voir startAdBackup).
+    var lastReturn: Date? = nil
+    var quickAds = 0
+    /// Plus de flux autoplay pour ce direct (pubs en boucle, flux en échec).
+    var off = false
+}
+
+/// Liens d'avant la pause pub, retrouvés à sa fin (returnFromAdBackup).
+private struct AdBackupLive {
+    let main: QualityLinks
+    let mainVariants: [String: VariantInfo]
+    let mainSource: String?
 }
 
 // MARK: – Mini-lecteur (lecteur réduit)

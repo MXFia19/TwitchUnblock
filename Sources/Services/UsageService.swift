@@ -218,7 +218,7 @@ final class UsageService: ObservableObject {
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
 
         do {
-            let (_, resp) = try await URLSession.shared.data(for: req)
+            let (_, resp) = try await URLSession.shared.tracedData(for: req)
             QuotaPause.note(resp)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             guard code == 200 else {
@@ -257,7 +257,7 @@ final class UsageService: ObservableObject {
         req.cachePolicy = .reloadIgnoringLocalCacheData
 
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
+            let (data, resp) = try await URLSession.shared.tracedData(for: req)
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             guard code == 200 else {
                 // 404 = le Worker n'a pas encore les routes de comptage.
@@ -350,7 +350,7 @@ final class UsageService: ObservableObject {
             "id": installId,
             "forget": true,
         ])
-        guard let (_, resp) = try? await URLSession.shared.data(for: req) else { return false }
+        guard let (_, resp) = try? await URLSession.shared.tracedData(for: req) else { return false }
         // Retenté seulement pour ce qui peut passer plus tard (429, 5xx) ; un
         // autre refus (route absente…) ne changerait pas.
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0

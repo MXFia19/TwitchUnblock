@@ -8,6 +8,8 @@ struct TwitchUnblockApp: App {
     /// ntfy retiré, et il était activé ici : dit une fois, avec le site en
     /// web app à la place (NtfyNotifier).
     @State private var ntfyRetired = false
+    /// Taille du texte choisie dans l'app ("" : celle d'iOS), voir TextSize.
+    @AppStorage(TextSize.key) private var textSize = ""
 
     var body: some Scene {
         WindowGroup {
@@ -19,7 +21,8 @@ struct TwitchUnblockApp: App {
                 .preferredColorScheme(.dark)
                 // Taille du texte d'iOS suivie jusqu'à « Accessibilité 2 » :
                 // au-delà, cartes et lignes ne tiennent plus (voir TType).
-                .dynamicTypeSize(...TType.maxSize)
+                // Ou celle choisie dans l'app, pour tout (TextSize).
+                .dynamicTypeSize(TextSize.range(textSize))
                 .task { await UsageService.shared.ping(enabled: store.shareUsage) }
                 // À chaque lancement : nouvelle version disponible ?
                 .task { await UpdateChecker.shared.checkIfDue(atLaunch: true) }
@@ -31,6 +34,9 @@ struct TwitchUnblockApp: App {
                 // puis relues toutes les minutes tant que l'app est ouverte.
                 .task {
                     FeedbackStore.shared.startForegroundChecks()
+                    // Retours signés avec le compte ailleurs (site, autre
+                    // appareil, avant une réinstallation) : ajoutés d'abord.
+                    await FeedbackStore.shared.recoverFromAccount(token: store.twitchToken, userId: store.twitchUserId)
                     await FeedbackStore.shared.refresh(force: true)
                 }
                 // Notifications ntfy retirées : le Worker oublie le sujet, et

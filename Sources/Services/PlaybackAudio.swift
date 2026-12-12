@@ -16,6 +16,12 @@ import CallKit
 //  (`notifyOthersOnDeactivation`) : une musique coupée par la vidéo peut
 //  reprendre.
 //
+//  Son coupé (« vrai muet », retour du 08/12) : quand toutes les sources qui
+//  tiennent la session sont muettes, elle passe en `mixWithOthers`. Un film
+//  lancé dans une autre app joue alors avec son pendant qu'un direct muet
+//  tourne en PiP : ni l'un ni l'autre ne s'arrête. Le son remis, la session
+//  repasse à l'app et coupe celui des autres, comme toute vidéo.
+//
 //  Interruptions (appel, Siri, alarme, autre app qui prend le son) : voir
 //  PlaybackInterruptions, plus bas. Fichier partagé avec l'Apple TV, qui
 //  n'en utilise que les interruptions.
@@ -42,8 +48,57 @@ final class PlaybackAudio {
     /// l'aperçu qui les prévient — relâchée sans, une musique coupée par la
     /// vidéo ne reprenait jamais seule.
     private var wakeOthersPending = false
+    /// Sources muettes : « player » (lecteur, et son PiP), « multi »,
+    /// « discover ». Une source oubliée quand plus aucun détenteur n'en vient.
+    private var silent = Set<String>()
+    /// Catégorie posée avec `mixWithOthers`.
+    private var mixing = false
 
     private init() {}
+
+    /// Source d'un détenteur : le PiP du lecteur compte comme le lecteur.
+    private static func source(of owner: String) -> String {
+        owner.hasPrefix("pip ") ? "player" : owner
+    }
+
+    /// Sur `queue` : toutes les sources qui tiennent la session sont muettes.
+    private var shouldMix: Bool {
+        let sources = Set(owners.map(Self.source(of:)))
+        return !sources.isEmpty && sources.isSubset(of: silent)
+    }
+
+    /// Sur `queue` : catégorie des lecteurs, mélangée aux autres apps ou non.
+    private func setPlaybackCategory() throws {
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback,
+                                                        options: mixing ? [.mixWithOthers] : [])
+    }
+
+    /// Son coupé ou remis sur une source (« player », « multi », « discover »).
+    func setSilent(_ source: String, _ on: Bool) {
+        queue.async { [self] in
+            let changed = on ? silent.insert(source).inserted : silent.remove(source) != nil
+            if changed { updateMixing() }
+        }
+    }
+
+    /// Sur `queue` : catégorie reposée seulement quand le mélange change, et
+    /// seulement si un lecteur tient la session (sinon à sa prochaine ouverture).
+    private func updateMixing() {
+        let mix = shouldMix
+        guard mix != mixing else { return }
+        mixing = mix
+        guard !owners.isEmpty else { return }
+        do {
+            try setPlaybackCategory()
+            // Son remis : la session repasse à l'app, le son des autres
+            // s'arrête comme à l'ouverture d'une vidéo.
+            if !mix { try AVAudioSession.sharedInstance().setActive(true) }
+            logger.info("LECTEUR", mix ? "Son coupé : les autres apps gardent leur son"
+                                   : "Son remis : la session audio repasse à l'app")
+        } catch {
+            logger.warn("LECTEUR", "Session audio : mélange refusé", error.localizedDescription)
+        }
+    }
 
     /// Au lancement : la catégorie seulement, sans activer la session.
     static func configure() {
@@ -66,7 +121,7 @@ final class PlaybackAudio {
     private func mediaServicesReset() {
         queue.async { [self] in
             logger.warn("LECTEUR", "Services média d'iOS redémarrés", "session audio reconfigurée")
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            try? setPlaybackCategory()
             if !owners.isEmpty { try? AVAudioSession.sharedInstance().setActive(true) }
         }
     }
@@ -82,9 +137,12 @@ final class PlaybackAudio {
             // Catégorie des lecteurs reposée à chaque ouverture : les aperçus
             // muets de Découvrir passent en « ambient », qui se tait en mode
             // silencieux — un lecteur ouvert juste après restait sans son.
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+            let began = Date()
+            mixing = shouldMix
+            try? setPlaybackCategory()
             do {
                 try AVAudioSession.sharedInstance().setActive(true)
+                logger.trace("SON", "Session audio activée", "\(owner) · \(Int(Date().timeIntervalSince(began) * 1000)) ms")
             } catch {
                 // Appel en cours, par exemple : AVPlayer la redemandera en jouant.
                 logger.warn("LECTEUR", "Session audio refusée", error.localizedDescription)
@@ -102,7 +160,10 @@ final class PlaybackAudio {
         queue.async { [self] in
             guard owners.remove(owner) != nil else { return }
             if !notifyOthers { quiet = true }
-            guard owners.isEmpty else { return }
+            // Plus aucun détenteur de cette source : son état muet est oublié.
+            let source = Self.source(of: owner)
+            if !owners.contains(where: { Self.source(of: $0) == source }) { silent.remove(source) }
+            guard owners.isEmpty else { updateMixing(); return }
             generation += 1
             let wanted = generation
             let notify = !quiet

@@ -135,7 +135,7 @@ struct VodDownloadPlan: Codable {
     /// à ne pas dire « playlist introuvable ».
     static func fetchPlaylist(_ playlist: URL) async -> (text: String?, reached: Bool) {
         let req = URLRequest(url: playlist, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
-        guard let (data, resp) = try? await URLSession.shared.data(for: req) else { return (nil, false) }
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return (nil, false) }
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { return (nil, true) }
         let text = String(decoding: data, as: UTF8.self)
         return (text.hasPrefix("#EXTM3U") ? text : nil, true)
@@ -915,7 +915,7 @@ final class VodDownloads: ObservableObject {
             probed += 1
             var req = URLRequest(url: original, timeoutInterval: 6)
             req.httpMethod = "HEAD"
-            let code = (try? await URLSession.shared.data(for: req).1 as? HTTPURLResponse)?.statusCode
+            let code = (try? await URLSession.shared.tracedData(for: req).1 as? HTTPURLResponse)?.statusCode
             if code == 200 { return true }
             if code == 403 || code == 404 { refused += 1 }
         }

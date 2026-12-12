@@ -13,9 +13,9 @@ import AVFoundation
 //  Réglage « Volume et luminosité en glissant » (Réglages → Lecteur), coupé
 //  d'office : sur les côtés de l'image, il prend la place de ce glissé vers
 //  le bas. Rien en portrait (le glissé vers le bas y reste partout), ni sur
-//  Apple TV, ni sur Mac (app iPhone sur Mac Apple Silicon, par PlayCover : la
-//  luminosité n'y a pas de sens, et rien ne garantit que le volume passe par
-//  MPVolumeView).
+//  Apple TV, ni sur Mac (version Mac Catalyst, ou app iPhone sur Mac Apple
+//  Silicon par PlayCover : la luminosité n'y a pas de sens, et rien ne
+//  garantit que le volume passe par MPVolumeView).
 //
 //  Le geste lui-même est celui du lecteur (ImmersivePlayer.panGesture) : il
 //  passe après la barre de lecture, le pincement et l'image agrandie, et se
@@ -26,7 +26,12 @@ enum PlayerSwipe: Equatable {
     case volume, brightness
 
     /// Ni sur Mac (voir l'en-tête) : le réglage n'y est pas proposé.
-    static var supported: Bool { !ProcessInfo.processInfo.isiOSAppOnMac }
+    /// isMacCatalystApp couvre la version Mac (Mac Catalyst) ; isiOSAppOnMac,
+    /// l'app iPhone sur Mac. Seul, ce dernier laissait le réglage à la version Mac.
+    static var supported: Bool {
+        let info = ProcessInfo.processInfo
+        return !(info.isMacCatalystApp || info.isiOSAppOnMac)
+    }
 
     /// Sens d'un geste parti d'un côté de l'image : vertical (vrai), de côté
     /// (faux), pas encore décidé (nil, moins de 8 points). Un glissé de côté

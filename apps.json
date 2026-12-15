@@ -230,6 +230,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.114",
+          "buildVersion": "483",
+          "date": "2026-12-15T17:31:19Z",
+          "localizedDescription": "- The Bulgaria source is now called Moldova, since its relay runs in Chisinau; your source order is kept\n- The Bulgaria source's relay moved to a new server (now in Moldova, where Twitch places it correctly) and is reached at bg.twitchunblock.tech; lives no longer wait 8 s for the old one\n- When the Bulgaria relay doesn't answer, the app now leaves it aside for 30 minutes instead of waiting for it at every live",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-483/TwitchUnblock.ipa",
+          "size": 5413743,
+          "commit": "d34671aadf7300a90d56f435fef7d7cdb2446868"
+        },
+        {
           "version": "1.7.113",
           "buildVersion": "482",
           "date": "2026-12-15T17:14:34Z",
@@ -309,25 +318,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-471/TwitchUnblock.ipa",
           "size": 5367924,
           "commit": "2147209919f4fb5373748d97c9f57e106d42afe8"
-        },
-        {
-          "version": "1.7.100",
-          "buildVersion": "469",
-          "date": "2026-12-08T16:18:39Z",
-          "localizedDescription": "- My reports: the “In progress” status is now called “In test build”: the fix or feature is already in the test build, not yet in the regular app.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-469/TwitchUnblock.ipa",
-          "size": 5285837,
-          "commit": "85eebff9840c193b0a62503bd216836d6655e1bd"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.113",
-      "versionDate": "2026-12-15T17:14:34Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-482/TwitchUnblock.ipa",
-      "size": 5412842
+      "version": "1.7.114",
+      "versionDate": "2026-12-15T17:31:19Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-483/TwitchUnblock.ipa",
+      "size": 5413743
     }
   ],
   "news": []

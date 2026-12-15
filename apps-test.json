@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.114",
+          "buildVersion": "483",
+          "date": "2026-12-15T17:31:19Z",
+          "localizedDescription": "- The Bulgaria source is now called Moldova, since its relay runs in Chisinau; your source order is kept\n- The Bulgaria source's relay moved to a new server (now in Moldova, where Twitch places it correctly) and is reached at bg.twitchunblock.tech; lives no longer wait 8 s for the old one\n- When the Bulgaria relay doesn't answer, the app now leaves it aside for 30 minutes instead of waiting for it at every live",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-483/TwitchUnblock.ipa",
+          "size": 5413743,
+          "commit": "d34671aadf7300a90d56f435fef7d7cdb2446868"
+        },
+        {
           "version": "1.7.113",
           "buildVersion": "482",
           "date": "2026-12-15T17:14:34Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
           "size": 5096199,
           "commit": "7006f63f5bd2c341b25eb43d1092861ecb21d5f7"
-        },
-        {
-          "version": "1.7.78",
-          "buildVersion": "449",
-          "date": "2026-12-02T16:46:43Z",
-          "localizedDescription": "- Switching quality on the Bulgaria source no longer freezes the app: each quality now gets an address of its own, like official Twitch.\n- Detailed log: images (badges, emotes) no longer fill the network lines, and \"Main thread blocked\" names the player step it was waiting on.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-449/TwitchUnblock.ipa",
-          "size": 5093200,
-          "commit": "757336eecb69ddd0a4faa269396f0394914a32e9"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.113",
-      "versionDate": "2026-12-15T17:14:34Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-482/TwitchUnblock.ipa",
-      "size": 5412842
+      "version": "1.7.114",
+      "versionDate": "2026-12-15T17:31:19Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-483/TwitchUnblock.ipa",
+      "size": 5413743
     }
   ],
   "news": []

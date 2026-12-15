@@ -230,6 +230,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.113",
+          "buildVersion": "482",
+          "date": "2026-12-15T17:14:34Z",
+          "localizedDescription": "- The Bulgaria source's relay moved to a new server (now in Moldova, where Twitch places it correctly) and is reached at bg.twitchunblock.tech; lives no longer wait 8 s for the old one\n- When the Bulgaria relay doesn't answer, the app now leaves it aside for 30 minutes instead of waiting for it at every live",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-482/TwitchUnblock.ipa",
+          "size": 5412842,
+          "commit": "42191e9e1712e30b1c12a416b11fdabe75c07804"
+        },
+        {
           "version": "1.7.112",
           "buildVersion": "481",
           "date": "2026-12-12T19:01:20Z",
@@ -309,25 +318,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-469/TwitchUnblock.ipa",
           "size": 5285837,
           "commit": "85eebff9840c193b0a62503bd216836d6655e1bd"
-        },
-        {
-          "version": "1.7.99",
-          "buildVersion": "468",
-          "date": "2026-12-08T10:27:33Z",
-          "localizedDescription": "- Fewer ads when a live opens from the Twitch source: since 8 December, Twitch adds an extra 15-second ad to lives opened like an embedded player, so the app now asks like Twitch's pop-out player (same quality).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-468/TwitchUnblock.ipa",
-          "size": 5285958,
-          "commit": "a323aa798517b53ddcf5f86a901da44f2e312589"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.112",
-      "versionDate": "2026-12-12T19:01:20Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-481/TwitchUnblock.ipa",
-      "size": 5411103
+      "version": "1.7.113",
+      "versionDate": "2026-12-15T17:14:34Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-482/TwitchUnblock.ipa",
+      "size": 5412842
     }
   ],
   "news": []

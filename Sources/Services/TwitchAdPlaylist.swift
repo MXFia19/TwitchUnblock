@@ -244,7 +244,7 @@ enum LivePlaylistRewriter {
         url.scheme == scheme || url.scheme == bufferedScheme
     }
 
-    /// Adresse dont le chemin ne finit pas par « .m3u8 » (relais de Sofia et
+    /// Adresse dont le chemin ne finit pas par « .m3u8 » (second relais, source « bg », et
     /// Worker de secours : `…/api/proxy?url=…` pour toutes les qualités ;
     /// sources perso) : un morceau `/__tu<empreinte>.m3u8` est ajouté au
     /// chemin de l'adresse emballée. Chaque qualité a alors un chemin à elle,

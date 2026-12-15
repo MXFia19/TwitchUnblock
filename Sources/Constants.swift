@@ -138,7 +138,8 @@ enum APIConfig {
     }
 }
 
-/// Source « Bulgarie » (id « bg », en test depuis le 2026-11-18, nom gardé) :
+/// Source « Moldavie » (id « bg », en test depuis le 2026-11-18 ; « Bulgarie »
+/// jusqu'au 2026-12-15, quand elle tournait à Sofia) :
 /// le relais TwitchUnblock d'un second VPS (LIVE_SOURCE=twitch, README du
 /// site) prend le jeton, la liste maîtresse et les playlists de la vidéo
 /// depuis son pays, les segments restant en direct. Pour mesurer si Twitch y
@@ -156,7 +157,7 @@ let kRetiredLiveSources: Set<String> = ["as", "pp", "al", "al2", "eu", "eu2"]
 
 /// Sources du direct proposées dans les réglages et le menu du lecteur.
 let kLiveSourceChoices = ["auto", "bg", "twitch"]
-/// Sources du direct, dans l'ordre automatique : Bulgarie (test), puis
+/// Sources du direct, dans l'ordre automatique : Moldavie (test), puis
 /// Twitch officiel.
 let kLiveSources = ["bg", "twitch"]
 /// Source ajoutée → celle qu'elle secourt : un ordre enregistré avant elle
@@ -940,7 +941,7 @@ private let translations: [Lang: [String: String]] = [
         "higher_qualities": "Qualités supérieures (si la chaîne les propose)",
         "higher_qualities_sub": "1440p et plus, parfois en HEVC ou AV1, sur les chaînes qui diffusent en Enhanced Broadcasting. Twitch ne les donne qu'à un compte connecté : le 1440p passe par ton compte (session web, réglage ci-dessus). Sans abonnement ni Turbo, pendant les pauses pub de Twitch, la lecture passe en 1080p sans pub, puis revient. Décodés par cet appareil : {c}. S'applique au prochain direct lancé.",
         "ad_backup": "Pendant les pubs : autre source ou 360p",
-        "ad_backup_sub": "Quand Twitch coud une pause pub dans le direct, le lecteur essaie d'abord l'autre source (Twitch officiel, ou la Bulgarie si tu regardes déjà par Twitch officiel) dans ta qualité ; si elle a aussi une pub, le flux d'aperçu de Twitch (« autoplay »), presque toujours sans pub mais en 360p au plus. Il revient à ta source à la fin de la pause. Si les deux ont une pub, rien ne change.",
+        "ad_backup_sub": "Quand Twitch coud une pause pub dans le direct, le lecteur essaie d'abord l'autre source (Twitch officiel, ou la Moldavie si tu regardes déjà par Twitch officiel) dans ta qualité ; si elle a aussi une pub, le flux d'aperçu de Twitch (« autoplay »), presque toujours sans pub mais en 360p au plus. Il revient à ta source à la fin de la pause. Si les deux ont une pub, rien ne change.",
         "q_auto": "Auto (selon le débit)",
         "q_same_wifi": "Comme en Wi-Fi",
         "slow_network_quality": "Connexion lente : qualité automatique",
@@ -978,7 +979,7 @@ private let translations: [Lang: [String: String]] = [
         "discover_preview_play": "Lire l'aperçu",
         "native_tabs_sub": "La barre d'onglets d'iOS 26 au lieu de celle de l'app : elle se replie quand tu défiles et le système la range selon l'écran (iPad, iPhone Duo). En test : signale ce qui cloche.",
         "src_auto": "Automatique",
-        "src_bg": "Bulgarie (test)",
+        "src_bg": "Moldavie (test)",
         "src_twitch": "Twitch officiel (pubs)",
         "src_worker": "Serveur TwitchUnblock",
         "chat_unreachable": "Le chat ne répond pas. Vérifie ta connexion (VPN, réseau filtré) ou touche « Reconnecter le chat » dans le menu du chat.",
@@ -1182,7 +1183,7 @@ private let translations: [Lang: [String: String]] = [
         "channel_delay_body": "Cette chaîne diffuse avec environ {s} s de délai, réglé par le streamer lui-même (contre le « stream sniping ») : ce retard ne vient pas de TwitchUnblock.",
         "q_source_only": "Twitch ne propose que la qualité Source pour cette chaîne (elle n’est pas transcodée) : impossible de descendre plus bas. Si la vidéo saccade, prends « Audio seul ».",
         "q_source_only_short": "Seulement la Source : Twitch ne transcode pas cette chaîne",
-        "bg_blocked_title": "Source Bulgarie bloquée",
+        "bg_blocked_title": "Source Moldavie bloquée",
         "bg_blocked_body": "Elle semble bloquée sur ce réseau, souvent par un filtre DNS (NextDNS, AdGuard, Pi-hole…) : le direct passe par la source suivante. Autorise bg.twitchunblock.tech dans ton filtre pour la retrouver.",
         "pip_lc_off": "Image dans l’image coupée : l’app tourne dans le mode multitâche de LiveContainer, où elle ne marche pas. En mode « une seule app », elle revient.",
         "multi_remove": "Retirer du multi-live",
@@ -1907,7 +1908,7 @@ private let translations: [Lang: [String: String]] = [
         "higher_qualities": "Higher qualities (if the channel offers them)",
         "higher_qualities_sub": "1440p and above, sometimes in HEVC or AV1, on channels using Enhanced Broadcasting. Twitch only serves them to a signed-in account: 1440p goes through your account (web session, setting above). Without a sub or Turbo, during Twitch ad breaks, playback switches to 1080p without ads, then comes back. Decoded by this device: {c}. Applies to the next stream you open.",
         "ad_backup": "During ad breaks: another source or 360p",
-        "ad_backup_sub": "When Twitch puts an ad break into the live, the player first tries the other source (official Twitch, or Bulgaria if you’re already watching through official Twitch) in your quality; if it has an ad too, Twitch’s preview stream (“autoplay”), which almost never has ads but stops at 360p. It comes back to your source when the break is over. If both have an ad, nothing changes.",
+        "ad_backup_sub": "When Twitch puts an ad break into the live, the player first tries the other source (official Twitch, or Moldova if you’re already watching through official Twitch) in your quality; if it has an ad too, Twitch’s preview stream (“autoplay”), which almost never has ads but stops at 360p. It comes back to your source when the break is over. If both have an ad, nothing changes.",
         "q_auto": "Auto (follows speed)",
         "q_same_wifi": "Same as Wi-Fi",
         "slow_network_quality": "Slow connection: automatic quality",
@@ -1945,7 +1946,7 @@ private let translations: [Lang: [String: String]] = [
         "discover_preview_play": "Play the preview",
         "native_tabs_sub": "iOS 26's own tab bar instead of the app's: it shrinks while you scroll and the system places it for the screen (iPad, iPhone Duo). In testing: report what's off.",
         "src_auto": "Automatic",
-        "src_bg": "Bulgaria (test)",
+        "src_bg": "Moldova (test)",
         "src_twitch": "Official Twitch (ads)",
         "src_worker": "TwitchUnblock server",
         "chat_unreachable": "The chat isn't responding. Check your connection (VPN, filtered network) or tap “Reconnect chat” in the chat menu.",
@@ -2149,7 +2150,7 @@ private let translations: [Lang: [String: String]] = [
         "channel_delay_body": "This channel streams with about {s} s of delay, set by the streamer themselves (against stream sniping): the lag doesn’t come from TwitchUnblock.",
         "q_source_only": "Twitch only offers the Source quality for this channel (it isn’t transcoded), so there’s nothing lower. If the video stutters, pick “Audio only”.",
         "q_source_only_short": "Source only: Twitch doesn’t transcode this channel",
-        "bg_blocked_title": "Bulgaria source blocked",
+        "bg_blocked_title": "Moldova source blocked",
         "bg_blocked_body": "It seems blocked on this network, often by a DNS filter (NextDNS, AdGuard, Pi-hole…): the live uses the next source. Allow bg.twitchunblock.tech in your filter to get it back.",
         "pip_lc_off": "Picture in Picture is off: the app runs in LiveContainer’s multitasking mode, where it doesn’t work. It comes back in single-app mode.",
         "multi_remove": "Remove from multi-live",
@@ -2874,7 +2875,7 @@ private let translations: [Lang: [String: String]] = [
         "higher_qualities": "Calidades superiores (si el canal las ofrece)",
         "higher_qualities_sub": "1440p o más, a veces en HEVC o AV1, en los canales que emiten con Enhanced Broadcasting. Twitch solo las da a una cuenta conectada: el 1440p pasa por tu cuenta (sesión web, ajuste de arriba). Sin suscripción ni Turbo, durante las pausas publicitarias de Twitch, la reproducción pasa a 1080p sin anuncios y luego vuelve. Decodificados por este dispositivo: {c}. Se aplica al próximo directo.",
         "ad_backup": "Durante las pausas publicitarias: otra fuente o 360p",
-        "ad_backup_sub": "Cuando Twitch mete una pausa publicitaria en el directo, el reproductor prueba primero la otra fuente (Twitch oficial, o Bulgaria si ya ves por Twitch oficial) en tu calidad; si también tiene un anuncio, el flujo de vista previa de Twitch (“autoplay”), que casi nunca tiene anuncios pero llega como máximo a 360p. Vuelve a tu fuente al terminar la pausa. Si ambos tienen un anuncio, no cambia nada.",
+        "ad_backup_sub": "Cuando Twitch mete una pausa publicitaria en el directo, el reproductor prueba primero la otra fuente (Twitch oficial, o Moldavia si ya ves por Twitch oficial) en tu calidad; si también tiene un anuncio, el flujo de vista previa de Twitch (“autoplay”), que casi nunca tiene anuncios pero llega como máximo a 360p. Vuelve a tu fuente al terminar la pausa. Si ambos tienen un anuncio, no cambia nada.",
         "q_auto": "Auto (según la velocidad)",
         "q_same_wifi": "Igual que en Wi-Fi",
         "slow_network_quality": "Conexión lenta: calidad automática",
@@ -2912,7 +2913,7 @@ private let translations: [Lang: [String: String]] = [
         "discover_preview_play": "Reproducir la vista previa",
         "native_tabs_sub": "La barra de pestañas de iOS 26 en lugar de la de la app: se reduce al desplazarte y el sistema la coloca según la pantalla (iPad, iPhone Duo). En pruebas: avisa de lo que falle.",
         "src_auto": "Automática",
-        "src_bg": "Bulgaria (prueba)",
+        "src_bg": "Moldavia (prueba)",
         "src_twitch": "Twitch oficial (anuncios)",
         "src_worker": "Servidor de TwitchUnblock",
         "chat_unreachable": "El chat no responde. Revisa tu conexión (VPN, red filtrada) o toca «Reconectar el chat» en el menú del chat.",
@@ -3116,7 +3117,7 @@ private let translations: [Lang: [String: String]] = [
         "channel_delay_body": "Este canal emite con unos {s} s de retraso, puesto por el propio streamer (contra el stream sniping): ese retraso no viene de TwitchUnblock.",
         "q_source_only": "Twitch solo ofrece la calidad Source para este canal (no se transcodifica): no hay calidades más bajas. Si el vídeo se corta, elige «Solo audio».",
         "q_source_only_short": "Solo Source: Twitch no transcodifica este canal",
-        "bg_blocked_title": "Fuente Bulgaria bloqueada",
+        "bg_blocked_title": "Fuente Moldavia bloqueada",
         "bg_blocked_body": "Parece bloqueada en esta red, a menudo por un filtro DNS (NextDNS, AdGuard, Pi-hole…): el directo usa la siguiente fuente. Permite bg.twitchunblock.tech en tu filtro para recuperarla.",
         "pip_lc_off": "Imagen en imagen desactivada: la app se ejecuta en el modo multitarea de LiveContainer, donde no funciona. Vuelve en el modo de una sola app.",
         "multi_remove": "Quitar del multi-live",

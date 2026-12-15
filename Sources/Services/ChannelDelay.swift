@@ -4,7 +4,7 @@ import Foundation
 //  Ce que le lecteur explique d'un direct, comme le site (player.js :
 //  channelDelay ; main.js : sourceOnly, relais bloqués) : le délai que la
 //  chaîne ajoute elle-même, une chaîne sans autre qualité que la Source, et
-//  la source Bulgarie bloquée par le réseau. Partagé avec l'Apple TV
+//  la source Moldavie bloquée par le réseau. Partagé avec l'Apple TV
 //  (project.yml).
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -56,7 +56,7 @@ enum BulgariaRelayBlock {
         guard let code = (error as? URLError)?.code,
               [.cannotFindHost, .dnsLookupFailed, .cannotConnectToHost].contains(code), !told else { return }
         told = true
-        logger.warn("LIVE", "Relais Bulgarie refusé par le réseau (filtre DNS ?)", "\(code.rawValue)")
+        logger.warn("LIVE", "Relais Moldavie refusé par le réseau (filtre DNS ?)", "\(code.rawValue)")
         NotificationCenter.default.post(name: blocked, object: nil)
     }
 }

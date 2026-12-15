@@ -161,7 +161,7 @@ private func liveTokenQuery(_ login: String) -> String {
 /// l'identique. Mesuré la nuit du 10 au 11/12 (1 009 séances de 10 min par
 /// type) : embed 2,56 % du temps en pub, popout et 6 autres types 2,63 à
 /// 2,66 %, et aucune pause d'embed qui manque aux autres. Le Worker (source
-/// Twitch officielle du site, relais de Sofia) et l'app Android font de même.
+/// Twitch officielle du site, second relais) et l'app Android font de même.
 private func getAccessToken(id: String, isLive: Bool) async -> (value: String, signature: String)? {
     logger.debug("TOKEN", "Récupération token \(isLive ? "live" : "VOD") pour \"\(id)\"")
     let q = isLive
@@ -1097,17 +1097,17 @@ private func luminousLiveLinks(hosts: [String], login: String, lowLatency: Bool)
     return ([:], [:])
 }
 
-/// Source « Bulgarie » (bg, test) : le relais du second VPS, à Chisinau
+/// Source « Moldavie » (bg, test) : le relais du second VPS, à Chisinau
 /// (kBulgariaRelay) prend le jeton, la liste maîtresse et les playlists de la
-/// vidéo depuis la Bulgarie — ses liens passent par lui —, les segments
+/// vidéo depuis la Moldavie — ses liens passent par lui —, les segments
 /// restant en direct. Même réponse que /api/get-live du Worker ; 404 quand
 /// Twitch ne répond pas de là-bas : Twitch officiel, qui suit, prend le relais.
 private func bulgariaLiveLinks(login: String) async -> MasterPlaylist {
     if BulgariaRelayDown.active {
-        logger.info("LIVE", "Relais Bulgarie écarté (sans réponse il y a peu)", "source suivante…")
+        logger.info("LIVE", "Relais Moldavie écarté (sans réponse il y a peu)", "source suivante…")
         return ([:], [:])
     }
-    logger.info("LIVE", "Tentative relais Bulgarie…", kBulgariaRelay)
+    logger.info("LIVE", "Tentative relais Moldavie…", kBulgariaRelay)
     guard let url = URL(string: "\(kBulgariaRelay)/api/get-live?name=\(login)") else { return ([:], [:]) }
     do {
         // 8 s au plus, comme les autres sources : un relais muet ne fait pas
@@ -1117,12 +1117,12 @@ private func bulgariaLiveLinks(login: String) async -> MasterPlaylist {
         if code == 200, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let links = json["links"] as? QualityLinks, !links.isEmpty {
             BulgariaRelayDown.clear()
-            logger.success("LIVE", "✅ Relais Bulgarie OK", "\(links.count) qualités")
+            logger.success("LIVE", "✅ Relais Moldavie OK", "\(links.count) qualités")
             return (links, workerVariants(json["variants"]))
         }
-        logger.warn("LIVE", "⚠️ Relais Bulgarie sans direct (\(code))", "source suivante…")
+        logger.warn("LIVE", "⚠️ Relais Moldavie sans direct (\(code))", "source suivante…")
     } catch {
-        logger.error("LIVE", "❌ Erreur relais Bulgarie", error.localizedDescription)
+        logger.error("LIVE", "❌ Erreur relais Moldavie", error.localizedDescription)
         // Sans réponse : écarté 30 min. Pas pour un direct quitté en route.
         if !(error is CancellationError), (error as? URLError)?.code != .cancelled { BulgariaRelayDown.mark() }
         // Nom introuvable ou connexion refusée : souvent un filtre DNS (dit

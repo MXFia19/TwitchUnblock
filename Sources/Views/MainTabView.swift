@@ -496,7 +496,7 @@ struct MainTabView: View {
             InAppNotices.shared.show(InAppNotice(kind: .info, title: store.t("channel_delay_title"),
                                                  body: store.t("channel_delay_body").replacingOccurrences(of: "{s}", with: "\(s)")))
         }
-        // Source Bulgarie refusée par le réseau (filtre DNS) : dit une fois
+        // Source Moldavie refusée par le réseau (filtre DNS) : dit une fois
         // par lancement (BulgariaRelayBlock).
         .onReceive(NotificationCenter.default.publisher(for: BulgariaRelayBlock.blocked)) { _ in
             InAppNotices.shared.show(InAppNotice(kind: .info, title: store.t("bg_blocked_title"),
@@ -3356,7 +3356,7 @@ struct MainTabView: View {
     /// « Pendant les pubs : autre source ou 360p » actif, le temps de la
     /// pause — comme un changement de qualité : lecteur, chat et Live
     /// Activity restent. D'abord l'autre source (Twitch officiel depuis
-    /// l'appareil, ou le relais de Sofia si c'est déjà Twitch officiel), dans
+    /// l'appareil, ou le second relais (Moldavie) si c'est déjà Twitch officiel), dans
     /// toutes ses qualités : Twitch coud ses pubs par séance, et une pause
     /// d'une source manque souvent à l'autre (fb_mxj2xmid). Sinon le flux
     /// d'aperçu de Twitch (lecteur « autoplay », 360p au plus), que Twitch

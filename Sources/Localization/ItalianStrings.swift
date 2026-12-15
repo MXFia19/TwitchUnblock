@@ -1128,7 +1128,7 @@ let kItalianStrings: [String: String] = [
     "q_source_only": "Per questo canale Twitch offre solo la qualità Sorgente (non viene transcodificato): non c’è niente di più basso. Se il video scatta, scegli «Solo audio».",
     "q_source_only_short": "Solo Sorgente: Twitch non transcodifica questo canale",
     "bg_blocked_title": "Fonte Bulgaria bloccata",
-    "bg_blocked_body": "Sembra bloccata su questa rete, spesso da un filtro DNS (NextDNS, AdGuard, Pi-hole…) che blocca sslip.io: la diretta usa la fonte successiva. Consenti 2-58-32-226.sslip.io nel tuo filtro per riaverla.",
+    "bg_blocked_body": "Sembra bloccata su questa rete, spesso da un filtro DNS (NextDNS, AdGuard, Pi-hole…): la diretta usa la fonte successiva. Consenti bg.twitchunblock.tech nel tuo filtro per riaverla.",
     "pip_lc_off": "Picture in Picture disattivato: l’app gira nella modalità multitasking di LiveContainer, dove non funziona. Torna nella modalità a singola app.",
     "hidden_empty": "Nessun contenuto nascosto. Tieni premuto su una diretta o una categoria, poi scegli “Nascondi”.",
     "hidden_footer": "{n} nascosti qui · Gestisci",

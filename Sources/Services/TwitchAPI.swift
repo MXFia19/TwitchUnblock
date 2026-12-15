@@ -1097,12 +1097,16 @@ private func luminousLiveLinks(hosts: [String], login: String, lowLatency: Bool)
     return ([:], [:])
 }
 
-/// Source « Bulgarie » (bg, test) : le relais du VPS de Sofia
+/// Source « Bulgarie » (bg, test) : le relais du second VPS, à Chisinau
 /// (kBulgariaRelay) prend le jeton, la liste maîtresse et les playlists de la
 /// vidéo depuis la Bulgarie — ses liens passent par lui —, les segments
 /// restant en direct. Même réponse que /api/get-live du Worker ; 404 quand
 /// Twitch ne répond pas de là-bas : Twitch officiel, qui suit, prend le relais.
 private func bulgariaLiveLinks(login: String) async -> MasterPlaylist {
+    if BulgariaRelayDown.active {
+        logger.info("LIVE", "Relais Bulgarie écarté (sans réponse il y a peu)", "source suivante…")
+        return ([:], [:])
+    }
     logger.info("LIVE", "Tentative relais Bulgarie…", kBulgariaRelay)
     guard let url = URL(string: "\(kBulgariaRelay)/api/get-live?name=\(login)") else { return ([:], [:]) }
     do {
@@ -1112,12 +1116,15 @@ private func bulgariaLiveLinks(login: String) async -> MasterPlaylist {
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 200, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let links = json["links"] as? QualityLinks, !links.isEmpty {
+            BulgariaRelayDown.clear()
             logger.success("LIVE", "✅ Relais Bulgarie OK", "\(links.count) qualités")
             return (links, workerVariants(json["variants"]))
         }
         logger.warn("LIVE", "⚠️ Relais Bulgarie sans direct (\(code))", "source suivante…")
     } catch {
         logger.error("LIVE", "❌ Erreur relais Bulgarie", error.localizedDescription)
+        // Sans réponse : écarté 30 min. Pas pour un direct quitté en route.
+        if !(error is CancellationError), (error as? URLError)?.code != .cancelled { BulgariaRelayDown.mark() }
         // Nom introuvable ou connexion refusée : souvent un filtre DNS (dit
         // une fois par lancement, MainTabView).
         BulgariaRelayBlock.note(error)
@@ -1289,8 +1296,8 @@ func autoplayLive(login: String, lowLatency: Bool) async -> MasterPlaylist? {
 
 /// Autre source du direct pour une pause pub (MainTabView.startAdBackup),
 /// dans toutes ses qualités : Twitch officiel (jeton « embed » demandé depuis
-/// l'appareil) si la source en cours en est une autre, sinon le relais de
-/// Sofia. Une nouvelle séance : Twitch coud ses pubs par séance, et une pause
+/// l'appareil) si la source en cours en est une autre, sinon le second
+/// relais (source « bg »). Une nouvelle séance : Twitch coud ses pubs par séance, et une pause
 /// sur une source manque souvent à l'autre (fb_mxj2xmid). nil : rien de
 /// joignable à temps.
 func alternateLive(login: String, current: String?, lowLatency: Bool) async -> (master: MasterPlaylist, source: String)? {

@@ -1090,7 +1090,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "q_source_only": "Twitch 只為這個頻道提供「來源」畫質（沒有轉碼），無法選更低的畫質。若影片卡頓，請選「僅音訊」。",
     "q_source_only_short": "只有來源畫質：Twitch 沒有為這個頻道轉碼",
     "bg_blocked_title": "保加利亞來源被封鎖",
-    "bg_blocked_body": "它在這個網路上似乎被封鎖了，通常是封鎖 sslip.io 的 DNS 過濾器（NextDNS、AdGuard、Pi-hole⋯）造成的：直播改用下一個來源。在過濾器中允許 2-58-32-226.sslip.io 即可恢復。",
+    "bg_blocked_body": "它在這個網路上似乎被封鎖了，通常是 DNS 過濾器（NextDNS、AdGuard、Pi-hole⋯）造成的：直播改用下一個來源。在過濾器中允許 bg.twitchunblock.tech 即可恢復。",
     "pip_lc_off": "子母畫面已關閉：App 在 LiveContainer 的多工模式中執行，該模式下無法使用。在單一 App 模式下會恢復。",
     "hidden_empty": "沒有隱藏的項目。長按直播或分類，再選「隱藏」。",
     "hidden_footer": "此處有 {n} 個隱藏項目 · 管理",

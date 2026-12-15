@@ -138,13 +138,15 @@ enum APIConfig {
     }
 }
 
-/// Source « Bulgarie » (id « bg », en test depuis le 2026-11-18) : le relais
-/// TwitchUnblock d'un VPS à Sofia (LIVE_SOURCE=twitch, README du site) prend
-/// le jeton, la liste maîtresse et les playlists de la vidéo depuis la
-/// Bulgarie — par son IPv6 : Twitch situe son IPv4 en Allemagne —, les
-/// segments restant en direct. Pour mesurer si Twitch y sert moins de pubs
-/// (/stats, source « bg »).
-let kBulgariaRelay = "https://2-58-32-226.sslip.io"
+/// Source « Bulgarie » (id « bg », en test depuis le 2026-11-18, nom gardé) :
+/// le relais TwitchUnblock d'un second VPS (LIVE_SOURCE=twitch, README du
+/// site) prend le jeton, la liste maîtresse et les playlists de la vidéo
+/// depuis son pays, les segments restant en direct. Pour mesurer si Twitch y
+/// sert moins de pubs (/stats, source « bg »). À Chisinau (Moldavie) depuis
+/// le 2026-12-15, vu en Moldavie par Twitch en IPv4 comme en IPv6 ; à Sofia
+/// avant (IPv4 vue en Allemagne). Par son nom de domaine : changer de serveur
+/// ne touche que le DNS (185-163-45-130.sslip.io répond aussi).
+let kBulgariaRelay = "https://bg.twitchunblock.tech"
 
 /// Proxys retirés le 2026-11-18 (Luminous, PerfProd, nadeko) : ils
 /// laissaient passer les pubs (des centaines par jour dans /stats). Un ordre
@@ -1181,7 +1183,7 @@ private let translations: [Lang: [String: String]] = [
         "q_source_only": "Twitch ne propose que la qualité Source pour cette chaîne (elle n’est pas transcodée) : impossible de descendre plus bas. Si la vidéo saccade, prends « Audio seul ».",
         "q_source_only_short": "Seulement la Source : Twitch ne transcode pas cette chaîne",
         "bg_blocked_title": "Source Bulgarie bloquée",
-        "bg_blocked_body": "Elle semble bloquée sur ce réseau, souvent par un filtre DNS (NextDNS, AdGuard, Pi-hole…) qui bloque sslip.io : le direct passe par la source suivante. Autorise 2-58-32-226.sslip.io dans ton filtre pour la retrouver.",
+        "bg_blocked_body": "Elle semble bloquée sur ce réseau, souvent par un filtre DNS (NextDNS, AdGuard, Pi-hole…) : le direct passe par la source suivante. Autorise bg.twitchunblock.tech dans ton filtre pour la retrouver.",
         "pip_lc_off": "Image dans l’image coupée : l’app tourne dans le mode multitâche de LiveContainer, où elle ne marche pas. En mode « une seule app », elle revient.",
         "multi_remove": "Retirer du multi-live",
         "multi_add_sub": "jusqu'à 4 directs ou VODs côte à côte",
@@ -2148,7 +2150,7 @@ private let translations: [Lang: [String: String]] = [
         "q_source_only": "Twitch only offers the Source quality for this channel (it isn’t transcoded), so there’s nothing lower. If the video stutters, pick “Audio only”.",
         "q_source_only_short": "Source only: Twitch doesn’t transcode this channel",
         "bg_blocked_title": "Bulgaria source blocked",
-        "bg_blocked_body": "It seems blocked on this network, often by a DNS filter (NextDNS, AdGuard, Pi-hole…) blocking sslip.io: the live uses the next source. Allow 2-58-32-226.sslip.io in your filter to get it back.",
+        "bg_blocked_body": "It seems blocked on this network, often by a DNS filter (NextDNS, AdGuard, Pi-hole…): the live uses the next source. Allow bg.twitchunblock.tech in your filter to get it back.",
         "pip_lc_off": "Picture in Picture is off: the app runs in LiveContainer’s multitasking mode, where it doesn’t work. It comes back in single-app mode.",
         "multi_remove": "Remove from multi-live",
         "multi_add_sub": "up to 4 streams or VODs side by side",
@@ -3115,7 +3117,7 @@ private let translations: [Lang: [String: String]] = [
         "q_source_only": "Twitch solo ofrece la calidad Source para este canal (no se transcodifica): no hay calidades más bajas. Si el vídeo se corta, elige «Solo audio».",
         "q_source_only_short": "Solo Source: Twitch no transcodifica este canal",
         "bg_blocked_title": "Fuente Bulgaria bloqueada",
-        "bg_blocked_body": "Parece bloqueada en esta red, a menudo por un filtro DNS (NextDNS, AdGuard, Pi-hole…) que bloquea sslip.io: el directo usa la siguiente fuente. Permite 2-58-32-226.sslip.io en tu filtro para recuperarla.",
+        "bg_blocked_body": "Parece bloqueada en esta red, a menudo por un filtro DNS (NextDNS, AdGuard, Pi-hole…): el directo usa la siguiente fuente. Permite bg.twitchunblock.tech en tu filtro para recuperarla.",
         "pip_lc_off": "Imagen en imagen desactivada: la app se ejecuta en el modo multitarea de LiveContainer, donde no funciona. Vuelve en el modo de una sola app.",
         "multi_remove": "Quitar del multi-live",
         "multi_add_sub": "hasta 4 directos o VODs lado a lado",

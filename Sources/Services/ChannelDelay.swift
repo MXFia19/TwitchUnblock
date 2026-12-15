@@ -43,9 +43,9 @@ func isSourceOnly(_ keys: [String]) -> Bool {
     keys.filter { !isAudioQuality($0) && $0.lowercased() != "auto" }.count == 1
 }
 
-/// Relais de Sofia (source « bg ») refusé par le réseau : nom introuvable ou
+/// Second relais (source « bg ») refusé par le réseau : nom introuvable ou
 /// connexion refusée d'emblée. C'est souvent un filtre DNS (NextDNS, AdGuard,
-/// Pi-hole…) qui bloque sslip.io avec les autres noms de « DNS dynamique » —
+/// Pi-hole…) qui bloque les noms de « DNS dynamique » ou les domaines récents —
 /// sur le site, hippxrr (19/11). Le direct passe alors par la source
 /// suivante sans un mot : dit une fois par lancement (MainTabView).
 enum BulgariaRelayBlock {
@@ -59,4 +59,18 @@ enum BulgariaRelayBlock {
         logger.warn("LIVE", "Relais Bulgarie refusé par le réseau (filtre DNS ?)", "\(code.rawValue)")
         NotificationCenter.default.post(name: blocked, object: nil)
     }
+}
+
+/// Second relais (source « bg ») sans réponse : délai dépassé, connexion
+/// impossible. Écarté 30 min, comme sur le site (api.js, isDown) : sinon
+/// chaque direct l'attendait 8 s avant la source suivante (le VPS de Sofia a
+/// disparu le 2026-12-15). Un direct trouvé le remet en jeu ; « pas de
+/// direct » (404) ne compte pas comme une panne.
+enum BulgariaRelayDown {
+    private static let lock = NSLock()
+    private static var until = Date.distantPast
+
+    static var active: Bool { lock.lock(); defer { lock.unlock() }; return until > Date() }
+    static func mark() { lock.lock(); until = Date().addingTimeInterval(30 * 60); lock.unlock() }
+    static func clear() { lock.lock(); until = .distantPast; lock.unlock() }
 }

@@ -248,16 +248,18 @@ iPhone apps.
   (test) or official Twitch, tried one after the other until one answers,
   without waiting a minute on one that stays silent: the loading screen says
   which one is being tried, and the player can be minimized or closed while
-  it loads. **Bulgaria** is a TwitchUnblock relay on a server in Sofia: the
-  playback token, the master playlist and the stream's playlists are asked
-  from there (over its IPv6 address — Twitch places its IPv4 one in
-  Germany), the video segments still come straight from Twitch's CDN; it is
-  there to measure whether Twitch serves fewer ads to a Bulgarian address
-  (/stats counts its ads apart, as « Bulgaria (test) »). When it doesn't
-  answer, official Twitch takes over. When the network refuses it outright
-  (name not found, connection refused: often a DNS filter — NextDNS,
-  AdGuard, Pi-hole… — blocking `sslip.io` with the other « dynamic DNS »
-  names), a notice says so once per launch, with the address to allow.
+  it loads. **Bulgaria** is a TwitchUnblock relay on my second server
+  (`bg.twitchunblock.tech`; in Chisinau, Moldova, since 15 December 2026,
+  where Twitch places it in IPv4 as in IPv6 — in Sofia before, the name
+  stayed): the playback token, the master playlist and the stream's
+  playlists are asked from there, the video segments still come straight
+  from Twitch's CDN; it is there to measure whether Twitch serves fewer ads
+  to an address in that country (/stats counts its ads apart, as « Bulgaria
+  (test) »). When it doesn't answer, official Twitch takes over, and the app
+  leaves it aside for 30 minutes instead of waiting for it at every live.
+  When the network refuses it outright (name not found, connection refused:
+  often a DNS filter — NextDNS, AdGuard, Pi-hole…), a notice says so once
+  per launch, with the address to allow.
   The relay gives every quality the same address (`…/api/proxy?url=…`,
   no `.m3u8`), and switching quality on it froze the app for about 16 s
   before iOS restarted its media services (-11819) — never with official
@@ -1645,7 +1647,7 @@ The Apple TV app keeps all its settings in the **Account** tab (*Compte*), the l
 #### Settings (Account tab → Settings)
 
 - **Language** (*Langue*) — the Apple TV's language (English if the app doesn't have it) · The app's language: Français, English, Español, Русский, Italiano, 日本語 or 繁體中文. It changes at once.
-- **Live source** (*Source du direct*) — Automatic · Where lives come from: *Automatic* (today the Bulgaria relay first, then official Twitch), *Bulgaria (test)* (a TwitchUnblock relay in Sofia first) or *Official Twitch (ads)* (Twitch's own stream first, which can carry ads). When the first one doesn't answer, the next ones are tried, the TwitchUnblock server last; the player's **Live source** menu changes this setting too.
+- **Live source** (*Source du direct*) — Automatic · Where lives come from: *Automatic* (today the Bulgaria relay first, then official Twitch), *Bulgaria (test)* (a TwitchUnblock relay in Chisinau, Moldova, first) or *Official Twitch (ads)* (Twitch's own stream first, which can carry ads). When the first one doesn't answer, the next ones are tried, the TwitchUnblock server last; the player's **Live source** menu changes this setting too.
 - **Preferred quality** (*Qualité préférée*) — Source (original) · The quality lives, VODs and clips start in, or the closest one below when a stream doesn't have it: Source (original), 1080p, 720p, 480p, 360p, 160p or *Audio only* (sound alone). Picking a quality in the player's **Quality** menu replaces it; in multi-live, a lower choice also caps every tile.
 - **Spatial audio (headphones)** (*Audio spatial (écouteurs)*) — Off · Off keeps the sound in stereo, as in the Twitch app; On lets tvOS spatialize it in AirPods or headphones (a large-room effect). Applies from the next video.
 - **“Continue watching” row** (*Rangée « Continuer à regarder »*) — Above live channels · Where Following shows the VODs you started on this Apple TV: *Above live channels*, *Below live channels* or *Hidden*. While the row shows, a **Live** title heads the live channels.

@@ -1125,7 +1125,7 @@ let kJapaneseStrings: [String: String] = [
     "q_source_only": "このチャンネルでは Twitch がソース画質しか提供していません（トランスコードなし）。これより低い画質はありません。映像がカクつく場合は「音声のみ」を選んでください。",
     "q_source_only_short": "ソースのみ：Twitch はこのチャンネルをトランスコードしていません",
     "bg_blocked_title": "ブルガリアのソースがブロックされています",
-    "bg_blocked_body": "このネットワークではブロックされているようです。多くの場合、sslip.io をブロックする DNS フィルター（NextDNS、AdGuard、Pi-hole など）が原因です。ライブは次のソースで再生されます。フィルターで 2-58-32-226.sslip.io を許可すると使えるようになります。",
+    "bg_blocked_body": "このネットワークではブロックされているようです。多くの場合、DNS フィルター（NextDNS、AdGuard、Pi-hole など）が原因です。ライブは次のソースで再生されます。フィルターで bg.twitchunblock.tech を許可すると使えるようになります。",
     "pip_lc_off": "ピクチャ・イン・ピクチャはオフです。アプリが LiveContainer のマルチタスクモードで動作しており、そこでは機能しません。シングルアプリモードでは使えます。",
     "hidden_empty": "非表示にしたものはありません。配信またはカテゴリを長押しして「非表示」を選んでください。",
     "hidden_footer": "ここで {n} 件を非表示にしています ・ 管理",

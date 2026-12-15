@@ -811,6 +811,7 @@ enum LogTranslator {
         "Tentative Cloudflare Worker...": ["Trying Cloudflare Worker...", "Probando Cloudflare Worker...", "Попытка Cloudflare Worker..."],
         "Tentative de mon proxy…": ["Trying my proxy…", "Probando mi proxy…", "Попытка моего прокси…"],
         "Tentative rachat «": ["Trying redemption «", "Intentando canje «", "Попытка покупки «"],
+        "Relais Bulgarie écarté (sans réponse il y a peu)": ["Bulgaria relay set aside (no answer a moment ago)", "Relé de Bulgaria apartado (sin respuesta hace poco)", "Ретранслятор в Болгарии пропущен (недавно не отвечал)"],
         "Tentative relais Bulgarie…": ["Trying the Bulgaria relay…", "Probando el relé de Bulgaria…", "Попытка ретранслятора в Болгарии…"],
         "Tentative storyboard hack pour VOD": ["Trying the storyboard hack for VOD", "Probando el truco storyboard para el VOD", "Попытка storyboard-трюка для записи"],
         "Tentative Twitch officiel...": ["Trying official Twitch...", "Probando Twitch oficial...", "Попытка официального Twitch..."],

@@ -360,6 +360,8 @@ struct VodCardView: View {
 /// mais sans vignette — Twitch n'en sert plus.
 struct UnlistedVodCardView: View {
     let stream: RecoverableStream
+    /// Part déjà vue (0 à 1), comme sur les autres VODs.
+    var progress: Double = 0
     var resolving = false
     /// La reconstruction a échoué : le CDN ne sert plus ses segments.
     var gone = false
@@ -410,6 +412,15 @@ struct UnlistedVodCardView: View {
                         }
                         .padding(TSpace.sm)
                         Spacer(minLength: 0)
+                        if progress > 0.01 {
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    Color.black.opacity(0.5)
+                                    Color.tPrimary.frame(width: geo.size.width * min(1, progress))
+                                }
+                            }
+                            .frame(height: 3)
+                        }
                     }
                 }
 

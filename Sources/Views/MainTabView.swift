@@ -1565,7 +1565,7 @@ struct MainTabView: View {
                 url: URL(string: links[currentQuality(links)] ?? "") ?? URL(string: "about:blank")!,
                 isLive: linksAreLive,
                 dvrEnabled: linksAreLive,
-                savedTime: currentVodId.map { store.getVodProgress($0) } ?? 0,
+                savedTime: resumeId.map { store.getVodProgress($0) } ?? 0,
                 contentID: linksContentID,
                 info: overlayInfo,
                 onChannel: playerChannelLogin.map { l in { store.openChannelPage(l) } },
@@ -1606,7 +1606,7 @@ struct MainTabView: View {
                     // début de l'enregistrement.
                     guard !switchingSource else { return }
                     vodPlaybackTime = time
-                    if let id = currentVodId { store.setVodProgress(id, time: time) }
+                    if let id = resumeId { store.setVodProgress(id, time: time) }
                 },
                 onLatency: { updateLatency($0) },
                 onBehind: { updateBehind($0) },
@@ -1659,7 +1659,7 @@ struct MainTabView: View {
                 qualityLinks: links,
                 // Pas de VOD tant que le lecteur lit encore le direct (bascule) :
                 // sa position partait comme reprise de l'enregistrement.
-                vodId: linksAreLive ? nil : currentVodId,
+                vodId: linksAreLive ? nil : resumeId,
                 isLive: linksAreLive,
                 contentID: linksContentID,
                 variants: qualityVariants,
@@ -2275,6 +2275,15 @@ struct MainTabView: View {
     private var currentVodId: String? {
         if case .vod(let id, _, _, _) = playerMode { return id }
         return nil
+    }
+
+    /// Sous quelle clé la position de lecture est gardée : la VOD, ou la VOD
+    /// non listée (elle repartait toujours du début). Pas un téléchargement.
+    private var resumeId: String? {
+        if case .recovered(let rec)? = playerMode, !rec.streamID.hasPrefix("offline-") {
+            return AppStore.recoveredKey(rec.streamID)
+        }
+        return currentVodId
     }
 
     // MARK: – Nature de la lecture en cours

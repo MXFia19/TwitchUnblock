@@ -847,7 +847,10 @@ struct SearchView: View {
                                         Task { await loadMoreVods() }
                                     }
                                 case .unlisted(let s):
+                                    let saved = store.getVodProgress(AppStore.recoveredKey(s.streamID))
+                                    let progress = s.duration > 0 ? saved / Double(s.duration) : 0
                                     UnlistedVodCardView(stream: s,
+                                                        progress: progress,
                                                         resolving: resolvingID == s.streamID,
                                                         gone: goneIDs.contains(s.streamID)) {
                                         // Une seule à la fois : la tâche gardée est

@@ -1072,6 +1072,12 @@ final class AppStore: ObservableObject {
 
     // MARK: – VOD Progress
     @Published private(set) var vodProgress: [String: Double] = [:]
+    /// VODs non listées (reconstruites) : leurs positions restent sur cet
+    /// appareil. À part de `vodProgress`, que la synchro envoie au compte.
+    @Published private var recoveredProgress =
+        UserDefaults.standard.dictionary(forKey: AppStore.recoveredProgressKey) as? [String: Double] ?? [:]
+    private static let recoveredProgressKey = "recovered_progress"
+    private static let recoveredPrefix = "recovered-"
 
     // MARK: – Filtres du chat
     @Published var chatHideBots = false {
@@ -1535,6 +1541,8 @@ final class AppStore: ObservableObject {
         history = []
         searchHistory = []
         vodProgress = [:]
+        recoveredProgress = [:]
+        UserDefaults.standard.removeObject(forKey: Self.recoveredProgressKey)
         progressChanged()
         sendDeletion()
     }
@@ -1561,7 +1569,24 @@ final class AppStore: ObservableObject {
     }
 
     // MARK: – VOD progress
-    func getVodProgress(_ vodId: String) -> Double { vodProgress[vodId] ?? 0 }
+    func getVodProgress(_ vodId: String) -> Double {
+        (vodId.hasPrefix(Self.recoveredPrefix) ? recoveredProgress[vodId] : vodProgress[vodId]) ?? 0
+    }
+
+    /// Clé de reprise d'une VOD non listée, pour get/setVodProgress.
+    static func recoveredKey(_ streamID: String) -> String { recoveredPrefix + streamID }
+
+    private func setRecoveredProgress(_ key: String, time: Double) {
+        if let old = recoveredProgress[key], abs(time - old) < 5 { return }
+        recoveredProgress[key] = time
+        // 100 au plus : la diffusion la plus ancienne part, jamais celle-ci.
+        if recoveredProgress.count > 100,
+           let oldest = recoveredProgress.keys.filter({ $0 != key })
+            .min(by: { (Int($0.dropFirst(Self.recoveredPrefix.count)) ?? 0) < (Int($1.dropFirst(Self.recoveredPrefix.count)) ?? 0) }) {
+            recoveredProgress[oldest] = nil
+        }
+        UserDefaults.standard.set(recoveredProgress, forKey: Self.recoveredProgressKey)
+    }
 
     func setVodProgress(_ vodId: String, time: Double) {
         // Le lecteur appelle ceci toutes les 0,5 s : chaque appel réencodait
@@ -1569,6 +1594,7 @@ final class AppStore: ObservableObject {
         // redessinait l'interface). Écart de 5 s minimum, sauf saut (reprise
         // DVR, retour au début).
         guard time.isFinite, time >= 0 else { return }
+        if vodId.hasPrefix(Self.recoveredPrefix) { return setRecoveredProgress(vodId, time: time) }
         if let old = vodProgress[vodId], abs(time - old) < 5 { return }
         vodProgress[vodId] = time
         // Borné aux 500 VODs les plus récentes (identifiants croissants).

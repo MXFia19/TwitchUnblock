@@ -501,7 +501,8 @@ iPhone apps.
 * 🗂 **Unlisted & deleted broadcasts** — streams whose VOD is hidden or was
   deleted show up among the channel's VODs as "Unlisted VOD", rebuilt from
   Twitch's CDN as long as it still has them (stream IDs from `vodvod.top`,
-  third party).
+  third party). 🧪 They resume where you stopped, like other VODs, with the
+  progress bar on their card; the position stays on this device.
 * ✂️ **Clips** — a Clips tab on every channel (24 h, 7 days, 30 days, all time),
   played with the original chat replayed.
 * 📤 **Share & clip the moment** — **Share** in the player's ⋯ menu opens iOS's

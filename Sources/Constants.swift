@@ -138,31 +138,23 @@ enum APIConfig {
     }
 }
 
-/// Source « Moldavie » (id « bg », en test depuis le 2026-11-18 ; « Bulgarie »
-/// jusqu'au 2026-12-15, quand elle tournait à Sofia) :
-/// le relais TwitchUnblock d'un second VPS (LIVE_SOURCE=twitch, README du
-/// site) prend le jeton, la liste maîtresse et les playlists de la vidéo
-/// depuis son pays, les segments restant en direct. Pour mesurer si Twitch y
-/// sert moins de pubs (/stats, source « bg »). À Chisinau (Moldavie) depuis
-/// le 2026-12-15, vu en Moldavie par Twitch en IPv4 comme en IPv6 ; à Sofia
-/// avant (IPv4 vue en Allemagne). Par son nom de domaine : changer de serveur
-/// ne touche que le DNS (185-163-45-130.sslip.io répond aussi).
-let kBulgariaRelay = "https://bg.twitchunblock.tech"
-
 /// Proxys retirés le 2026-11-18 (Luminous, PerfProd, nadeko) : ils
 /// laissaient passer les pubs (des centaines par jour dans /stats). Un ordre
 /// enregistré qui en contient encore date d'avant : il reprend l'ordre
 /// automatique (completeLiveSourceOrder).
 let kRetiredLiveSources: Set<String> = ["as", "pp", "al", "al2", "eu", "eu2"]
 
-/// Sources du direct proposées dans les réglages et le menu du lecteur.
-let kLiveSourceChoices = ["auto", "bg", "twitch"]
-/// Sources du direct, dans l'ordre automatique : Moldavie (test), puis
-/// Twitch officiel.
-let kLiveSources = ["bg", "twitch"]
-/// Source ajoutée → celle qu'elle secourt : un ordre enregistré avant elle
-/// la reçoit juste après (comme le site et le Worker). Aucune aujourd'hui.
-let kLiveSourceBackupOf: [String: String] = [:]
+/// Sources du direct, dans l'ordre automatique : la liste du Worker
+/// (LiveSourceList) ; jamais reçue, Moldavie (test) puis Twitch officiel.
+/// « Moldavie » (id « bg », en test depuis le 2026-11-18 ; « Bulgarie »
+/// jusqu'au 2026-12-15, quand elle tournait à Sofia) et les relais ajoutés
+/// depuis : un serveur TwitchUnblock à nous (LIVE_SOURCE=twitch, README du
+/// site), qui prend le jeton, la liste maîtresse et les playlists de la vidéo
+/// depuis son pays, les segments restant en direct. /stats compte les pubs de
+/// chacun.
+var kLiveSources: [String] { LiveSourceList.ids }
+/// Les mêmes, avec « Automatique » (Apple TV).
+var kLiveSourceChoices: [String] { ["auto"] + kLiveSources }
 
 /// « Ma source » (id « custom ») : adresse d'un serveur luminous-ttv à soi,
 /// comme sur le site (demande de hippxrr). https://, un nom de domaine, sans
@@ -224,36 +216,18 @@ func statsLiveSource(_ id: String) -> String {
     return id
 }
 
-/// Ordre complet des sources : celles de `saved` connues, sans doublon ;
-/// une source qui manque va juste après celle qu'elle secourt, sinon à la
-/// fin, dans l'ordre automatique. Ma source (« custom ») et Mon proxy
-/// (« proxy », LiveProxy), hors de kLiveSourceChoices, restent tant qu'ils
-/// sont réglés ; Mon proxy réglé mais absent de `saved` (ordre venu d'une
-/// sauvegarde sans lui) va en tête, comme à son ajout. Un ordre qui contient
-/// un proxy retiré reprend l'ordre automatique (Ma source et Mon proxy
-/// gardés, en tête). Les suivants (« custom2 », « proxy2 »…) de même.
+/// Ordre complet des sources à partir de l'ordre enregistré
+/// (LiveSourceRules.complete). Ma source (« custom ») et Mon proxy (« proxy »,
+/// LiveProxy) restent tant qu'ils sont réglés ; réglés mais absents de `saved`
+/// (sauvegarde, synchro), ils vont en tête, comme à leur ajout — les proxys
+/// d'abord. Un ordre qui contient un proxy retiré reprend l'ordre automatique
+/// (sources perso gardées, en tête). Les suivants (« custom2 », « proxy2 »…)
+/// de même.
 func completeLiveSourceOrder(_ saved: [String]) -> [String] {
     let saved = saved.contains(where: kRetiredLiveSources.contains) ? saved.filter(isPersonalLiveSource) : saved
-    var order: [String] = []
-    let customs = configuredCustomSourceIDs
-    let proxies = LiveProxy.configuredIDs
-    for id in saved where !order.contains(id)
-        && (kLiveSources.contains(id) || customs.contains(id) || proxies.contains(id)) {
-        order.append(id)
-    }
-    // Ma source réglée mais absente de `saved` (sauvegarde, synchro) : en
-    // tête aussi, comme sur le site ; sinon elle n'était plus jamais essayée.
-    // Les proxys avant (comme avant : « proxy » puis « custom »).
-    let missing = (proxies + customs).filter { !order.contains($0) }
-    order.insert(contentsOf: missing, at: 0)
-    for id in kLiveSources where !order.contains(id) {
-        if let parent = kLiveSourceBackupOf[id], let i = order.firstIndex(of: parent) {
-            order.insert(id, at: i + 1)
-        } else {
-            order.append(id)
-        }
-    }
-    return order
+    let own = LiveProxy.configuredIDs + configuredCustomSourceIDs
+    return LiveSourceRules.complete(own.filter { !saved.contains($0) } + saved, ids: kLiveSources,
+                                    known: { own.contains($0) })
 }
 
 /// Récupération de VODs supprimées : distributions CloudFront où Twitch range

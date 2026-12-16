@@ -496,11 +496,14 @@ struct MainTabView: View {
             InAppNotices.shared.show(InAppNotice(kind: .info, title: store.t("channel_delay_title"),
                                                  body: store.t("channel_delay_body").replacingOccurrences(of: "{s}", with: "\(s)")))
         }
-        // Source Moldavie refusée par le réseau (filtre DNS) : dit une fois
-        // par lancement (BulgariaRelayBlock).
-        .onReceive(NotificationCenter.default.publisher(for: BulgariaRelayBlock.blocked)) { _ in
-            InAppNotices.shared.show(InAppNotice(kind: .info, title: store.t("bg_blocked_title"),
-                                                 body: store.t("bg_blocked_body")))
+        // Relais refusé par le réseau (filtre DNS) : dit une fois par
+        // lancement (RelayBlock). Un relais ajouté à distance : par son nom.
+        .onReceive(NotificationCenter.default.publisher(for: RelayBlock.blocked)) { note in
+            let id = note.userInfo?["id"] as? String ?? "bg"
+            let host = note.userInfo?["host"] as? String ?? "bg.twitchunblock.tech"
+            InAppNotices.shared.show(InAppNotice(
+                kind: .info, title: LiveSourceList.name(id, lang: store.lang) ?? store.t("bg_blocked_title"),
+                body: store.t("bg_blocked_body").replacingOccurrences(of: "bg.twitchunblock.tech", with: host)))
         }
         // Menu « ⋯ » du lecteur immersif.
         .sheet(isPresented: $showPlayerMenu) {

@@ -575,9 +575,9 @@ struct TVPlayerController: UIViewControllerRepresentable {
             // « Automatique » tant que c'est le choix ; le Worker, absent du
             // menu, laisse le choix coché.
             let served = model.liveSource.flatMap { kLiveSourceChoices.contains($0) ? $0 : nil }
-            let checked = session.liveSource == "auto" ? "auto" : (served ?? session.liveSource)
+            let checked = session.shownLiveSource == "auto" ? "auto" : (served ?? session.shownLiveSource)
             let sources: [UIMenuElement] = kLiveSourceChoices.map { id in
-                UIAction(title: session.t("src_\(id)"), state: id == checked ? .on : .off) { _ in
+                UIAction(title: session.liveSourceName(id), state: id == checked ? .on : .off) { _ in
                     Task { @MainActor in
                         let before = session.liveSource
                         session.liveSource = id

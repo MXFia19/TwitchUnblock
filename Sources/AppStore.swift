@@ -341,10 +341,31 @@ final class AppStore: ObservableObject {
         }
     }
 
-    /// Ordre des sources du direct (« bg », « twitch », « custom », « proxy ») :
+    /// Ordre des sources du direct (« bg », « twitch », « custom », « proxy »…) :
     /// getLive les essaie l'une après l'autre (liveSourceSteps, même clé).
+    /// Enregistré par LiveSourceRules.toSave, et seulement quand on le change :
+    /// la liste du Worker peut couper une source, puis la remettre.
     @Published var liveSourceOrder: [String] = kLiveSources {
-        didSet { UserDefaults.standard.set(liveSourceOrder, forKey: "liveSourceOrder") }
+        didSet {
+            guard !readingLiveSources else { return }
+            UserDefaults.standard.set(LiveSourceRules.toSave(liveSourceOrder, ids: kLiveSources), forKey: "liveSourceOrder")
+        }
+    }
+    private var readingLiveSources = false
+    /// Ordre tel qu'enregistré (sauvegarde, synchro des réglages).
+    var savedLiveSourceOrder: [String] {
+        UserDefaults.standard.stringArray(forKey: "liveSourceOrder") ?? LiveSourceRules.toSave(liveSourceOrder, ids: kLiveSources)
+    }
+    /// Ordre venu d'une sauvegarde ou de la synchro : gardé tel quel.
+    func setSavedLiveSourceOrder(_ saved: [String]) {
+        UserDefaults.standard.set(Array(saved.prefix(24)), forKey: "liveSourceOrder")
+        reloadLiveSources()
+    }
+    /// Liste du Worker changée (LiveSourceList.changed) : ordre recalculé.
+    func reloadLiveSources() {
+        readingLiveSources = true
+        liveSourceOrder = liveSourceSteps().filter { $0 != "worker" }
+        readingLiveSources = false
     }
 
     /// « Ma source » 1 à 5 (index 0 : la 1re, « custom ») : adresses de
@@ -393,7 +414,7 @@ final class AppStore: ObservableObject {
     func liveSourceName(_ id: String) -> String {
         if let n = customSourceSlot(of: id), n > 1 { return "\(t("src_custom")) \(n)" }
         if let n = LiveProxy.slot(of: id), n > 1 { return "\(t("src_proxy")) \(n)" }
-        return t("src_\(id)")
+        return LiveSourceList.name(id, lang: lang) ?? t("src_\(id)")
     }
 
     /// Mon proxy n changé : en tête de l'ordre à l'ajout ou au changement
@@ -1229,13 +1250,12 @@ final class AppStore: ObservableObject {
         immersivePlayer    = ud.object(forKey: "cfg_immersive")   as? Bool ?? true
         liveActivity       = PlayerActivity.enabled
         // Ordre des sources ; avant lui, une seule source préférée
-        // (« liveSource »), mise en tête. Réécrit pour getLive.
+        // (« liveSource »), mise en tête.
         customSources      = kCustomSourceSlots.map { customSourceBase(ud.string(forKey: customSourceKey($0)) ?? "") ?? "" }
         let proxies        = LiveProxy.slots.map { LiveProxy.normalized(ud.string(forKey: LiveProxy.addressKey($0)) ?? "") ?? "" }
         liveProxies        = proxies
         liveProxyUsers     = LiveProxy.slots.map { proxies[$0 - 1].isEmpty ? "" : (ud.string(forKey: LiveProxy.userKey($0)) ?? "") }
         liveSourceOrder    = liveSourceSteps().filter { $0 != "worker" }
-        ud.set(liveSourceOrder, forKey: "liveSourceOrder")
         subAdFree          = ud.object(forKey: "cfg_sub_adfree") as? Bool ?? true
         adBackup           = ud.object(forKey: "cfg_ad_backup") as? Bool ?? true
         spatialAudio       = ud.string(forKey: SpatialAudio.key) == "off" ? "off" : "auto"

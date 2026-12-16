@@ -259,6 +259,10 @@ iPhone apps.
   When the network refuses it outright (name not found, connection refused:
   often a DNS filter — NextDNS, AdGuard, Pi-hole…), a notice says so once
   per launch, with the address to allow.
+  🧪 The list of relays comes from my server at launch, like the
+  announcement: a relay in another country can be added, moved or turned off
+  without an app update, and shows under its country's name (see *Live source
+  list* below).
   The relay gives every quality the same address (`…/api/proxy?url=…`,
   no `.m3u8`), and switching quality on it froze the app for about 16 s
   before iOS restarted its media services (-11819) — never with official
@@ -1510,7 +1514,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Watch ad-free with my sub** (*Regarder sans pub avec mon abonnement*) — on by default · If you're subscribed to the channel (or have Turbo), the stream goes through your Twitch account: no ad breaks, just like on Twitch, and Twitch sees your account watching. Needs the web session. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
 - **Higher qualities (if the channel offers them)** (*Qualités supérieures (si la chaîne les propose)*) — off by default · 1440p and above, sometimes in HEVC or AV1, on channels using Enhanced Broadcasting; they go through your account (web session). Without a sub or Turbo, playback drops to 1080p without ads during Twitch ad breaks, then comes back. The row shows what this device can decode. Greyed out while “Watch ad-free with my sub” is off, and hidden while “No Twitch account” is on. Applies to the next stream you open.
 - **During ad breaks: another source or 360p** (*Pendant les pubs : autre source ou 360p*) 🧪 — on by default · When Twitch puts an ad break (or an ad at the start) into the live, the player first tries the other source in your quality (official Twitch, or Moldova if you already watch through official Twitch); if it has an ad too, Twitch’s preview stream (the “autoplay” player, 360p at most), which Twitch almost never fills with ads. It comes back to your source and quality when the break is over. If both have an ad, nothing changes: the ad is filtered out and its countdown shows. Main player only (not multi-live), not with Higher qualities through your account (they have their own switch) nor the vertical picture. Synced with your Twitch account (Sync my settings).
-- **Live source order** (*Ordre des sources du direct*) — default: Moldova (test), then Official Twitch (ads) (*Moldavie (test)*, *Twitch officiel (pubs)*) · Sources are tried in this order: if one doesn't answer, the next takes over. Reorder them with **Move up** / **Move down** (*Monter* / *Descendre*), or reset with **Default order** (*Ordre par défaut*). Your own sources and proxies go first, and picking a source in the player's menu moves it to the top. No source blocks the channel's own ad breaks; if you're subscribed, use “Watch ad-free with my sub”.
+- **Live source order** (*Ordre des sources du direct*) — default: Moldova (test), then Official Twitch (ads) (*Moldavie (test)*, *Twitch officiel (pubs)*) · Sources are tried in this order: if one doesn't answer, the next takes over. Reorder them with **Move up** / **Move down** (*Monter* / *Descendre*), or reset with **Default order** (*Ordre par défaut*). 🧪 The list can gain or lose a relay without an app update: the default order follows it, and an order you changed keeps its first source. Your own sources and proxies go first, and picking a source in the player's menu moves it to the top. No source blocks the channel's own ad breaks; if you're subscribed, use “Watch ad-free with my sub”.
 - **My source** (*Ma source*) — empty by default · Address of your own luminous-ttv server (https://…); it goes to the top of the source order. **Add a source** (*Ajouter une source*) adds more, up to 5.
 - **My proxy** (*Mon proxy*) — empty by default · Your own HTTP proxy (host:port, e.g. a TTV LOL PRO proxy), with an optional **Username** and **Password** (*Identifiant* / *Mot de passe*). The playback token and the stream's playlists go through it; the video itself still comes from Twitch. It goes to the top of the source order, and the next source takes over if it doesn't answer. **Test the proxy** (*Tester le proxy*) checks it. Pasting user:pass@host:port fills the three fields, and **Add a proxy** (*Ajouter un proxy*) adds more, up to 5. The password stays in the device's keychain, never in the backup.
 - **Preferred quality** (*Qualité préférée*) — default: Source (original) · The quality a live or VOD starts in: Source (original), 1080p, 720p, 480p, 360p, 160p or Audio only (*Source (originale)*, …, *Audio seul*). If it isn't offered, the closest one below is used. Picking a quality in the player replaces it.
@@ -1986,12 +1990,25 @@ If you **fork** the project and want your own backend, the Worker code and
 deployment notes are in [`worker/`](worker/); change `kAPIURL` in
 [`Sources/Constants.swift`](Sources/Constants.swift) to point at it.
 
+🧪 **Live source list**: at launch, then on coming back to the app (10 minutes
+apart at least) and after a relay didn't answer,
+[`LiveSourceList`](Sources/Services/LiveSourceList.swift) reads
+`GET /api/sources` on the Worker — `{ v, sources: [{ id, url?, country?, name? }] }`,
+in the automatic order — and keeps the last answer on the device. Never
+received, or refused: Moldova, then official Twitch. Only addresses under
+`twitchunblock.tech` are accepted, and official Twitch is always there.
+[`LiveSourceRules`](Sources/Services/LiveSourceRules.swift) holds the rules,
+the same as the website's `sources.js` and the Android app: an order never
+changed (saved as `bg,twitch`) follows the list; in a changed one, a new relay
+goes after the one before it in the list, never ahead of your first choice; a
+relay turned off is skipped, and takes its place back if it returns.
+
 **Daily quota reserve** (the website's README, *Daily quota reserve*): the
 free Worker has 100,000 requests a day, and Cloudflare counts even the ones it
 refuses. Past 80%, the Worker says so on the usage count, the announcement and
 the poll (`X-TU-Quota: reserve`, `Retry-After` until midnight UTC):
 [`QuotaPause`](Sources/Services/QuotaPause.swift) then holds those automatic
-calls (UsageService, AnnouncementService, PollService, and TVUsage on the Apple
+calls (UsageService, AnnouncementService, PollService, LiveSourceList, and TVUsage on the Apple
 TV) until midnight UTC — pending counters stay on the device. The channel
 points relay (`/api/spade`) answers 429 `quota_reserve`: ChannelPointsService
 leaves that Worker until the given time instead of 10 minutes, and sends the

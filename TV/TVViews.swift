@@ -104,10 +104,16 @@ struct TVRootView: View {
             await session.restore()
             await TVUsage.ping(token: session.token, lang: session.lang)
         }
+        // Sources du direct : relais ajoutés ou coupés à distance.
+        .onReceive(NotificationCenter.default.publisher(for: LiveSourceList.changed)) { _ in
+            session.objectWillChange.send()
+        }
+        .task { await LiveSourceList.refresh() }
         // Retour dans l'app : signal d'utilisation (/stats), un par heure au plus.
         .onChange(of: scenePhase) { phase in
             guard phase == .active else { return }
             Task { await TVUsage.ping(token: session.token, lang: session.lang) }
+            Task { await LiveSourceList.refresh() }
         }
     }
 
@@ -1264,8 +1270,9 @@ struct TVAccountTab: View {
                                 selection: Binding(get: { session.lang.rawValue },
                                                    set: { session.lang = Lang(rawValue: $0) ?? .en }))
                     TVChoiceRow(title: session.t("live_source"),
-                                options: kLiveSourceChoices.map { ($0, session.t("src_\($0)")) },
-                                selection: $session.liveSource)
+                                options: kLiveSourceChoices.map { ($0, session.liveSourceName($0)) },
+                                selection: Binding(get: { session.shownLiveSource },
+                                                   set: { session.liveSource = $0 }))
                     TVChoiceRow(title: session.t("pref_quality"),
                                 options: kQualityPrefs.map { pref -> (String, String) in
                                     (pref, pref == "source" ? session.t("q_source")

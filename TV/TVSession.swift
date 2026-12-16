@@ -86,8 +86,7 @@ final class TVSession: ObservableObject {
                 lang = Lang(rawValue: String(tag.prefix(2))) ?? .en
             }
         }
-        let source = ud.string(forKey: "liveSource") ?? "auto"
-        liveSource = kLiveSourceChoices.contains(source) ? source : "auto"
+        liveSource = ud.string(forKey: "liveSource") ?? "auto"
         tvChat = ud.object(forKey: "tv_chat") as? Bool ?? true
         channelChatShown = ud.dictionary(forKey: "tv_chat_shown") as? [String: Bool] ?? [:]
         chatLayout = TVChatLayout(raw: ud.string(forKey: "tv_chat_layout") ?? "") ?? TVChatLayout()
@@ -106,6 +105,11 @@ final class TVSession: ObservableObject {
     }
 
     func t(_ key: String) -> String { tvTranslate(key, lang) }
+
+    /// Source choisie, telle qu'affichée : « Automatique » tant que la liste
+    /// du Worker (LiveSourceList) ne la contient pas — elle peut y revenir.
+    var shownLiveSource: String { kLiveSourceChoices.contains(liveSource) ? liveSource : "auto" }
+    func liveSourceName(_ id: String) -> String { LiveSourceList.name(id, lang: lang) ?? t("src_\(id)") }
 
     // MARK: Place du chat
     /// Place du chat pour une chaîne : la sienne si on l'a déplacé en la

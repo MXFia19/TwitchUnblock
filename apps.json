@@ -230,6 +230,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.116",
+          "buildVersion": "485",
+          "date": "2026-12-16T12:59:10Z",
+          "localizedDescription": "- Unlisted and deleted VODs resume where you stopped, with a progress bar on their card",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-485/TwitchUnblock.ipa",
+          "size": 5423931,
+          "commit": "76634b3013d10115dd2271d2ddf2942dd130fe67"
+        },
+        {
           "version": "1.7.115",
           "buildVersion": "484",
           "date": "2026-12-16T12:35:26Z",
@@ -309,25 +318,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-473/TwitchUnblock.ipa",
           "size": 5381046,
           "commit": "7f3825dda476cc0c9447095df27ff6fb91159bf1"
-        },
-        {
-          "version": "1.7.103",
-          "buildVersion": "472",
-          "date": "2026-12-08T18:18:36Z",
-          "localizedDescription": "- Twitch Recap: tapping a channel now closes Settings and opens its page right away (it used to open only after you closed Settings).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-472/TwitchUnblock.ipa",
-          "size": 5372112,
-          "commit": "486ca220913f6dc5b465f246265d962f2545f983"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.115",
-      "versionDate": "2026-12-16T12:35:26Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-484/TwitchUnblock.ipa",
-      "size": 5421439
+      "version": "1.7.116",
+      "versionDate": "2026-12-16T12:59:10Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-485/TwitchUnblock.ipa",
+      "size": 5423931
     }
   ],
   "news": []

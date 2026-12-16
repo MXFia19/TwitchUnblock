@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.115",
+          "buildVersion": "484",
+          "date": "2026-12-16T12:35:26Z",
+          "localizedDescription": "- New relays can now be added to the live sources without an app update\n- A live source order you never changed follows the recommended order; an order you changed keeps your first choice",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-484/TwitchUnblock.ipa",
+          "size": 5421439,
+          "commit": "fd001f1ea1e8b831905a8a980d269b96d0639c32"
+        },
+        {
           "version": "1.7.114",
           "buildVersion": "483",
           "date": "2026-12-15T17:31:19Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
           "size": 5096815,
           "commit": "55a7b6d3c1b7390547b5b5a68ba08cf82884c3d2"
-        },
-        {
-          "version": "1.7.79",
-          "buildVersion": "450",
-          "date": "2026-12-02T17:29:21Z",
-          "localizedDescription": "- Chat: opening the emote panel, the keyboard or coming back from Picture in Picture no longer empties the chat for a second or makes the screen jump (iPad in portrait).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-450/TwitchUnblock.ipa",
-          "size": 5096199,
-          "commit": "7006f63f5bd2c341b25eb43d1092861ecb21d5f7"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.114",
-      "versionDate": "2026-12-15T17:31:19Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-483/TwitchUnblock.ipa",
-      "size": 5413743
+      "version": "1.7.115",
+      "versionDate": "2026-12-16T12:35:26Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-484/TwitchUnblock.ipa",
+      "size": 5421439
     }
   ],
   "news": []

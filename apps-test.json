@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.117",
+          "buildVersion": "486",
+          "date": "2026-12-16T13:52:58Z",
+          "localizedDescription": "- Downloaded VODs resume where you stopped, with a progress bar on their picture",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-486/TwitchUnblock.ipa",
+          "size": 5427397,
+          "commit": "584c7ab19d5f28baf987b95ed4e7872685cd83b5"
+        },
+        {
           "version": "1.7.116",
           "buildVersion": "485",
           "date": "2026-12-16T12:59:10Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-453/TwitchUnblock.ipa",
           "size": 5099254,
           "commit": "ef4433ef2ab060c37e7accfe78783d05fb172082"
-        },
-        {
-          "version": "1.7.81",
-          "buildVersion": "452",
-          "date": "2026-12-02T18:42:03Z",
-          "localizedDescription": "- Coming back from Picture in Picture no longer makes the screen flicker: the chat stays connected meanwhile, like in fullscreen.\n- Recent VODs with muted parts no longer freeze the app when they start or change quality.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-452/TwitchUnblock.ipa",
-          "size": 5097066,
-          "commit": "4bdb09d895846c76618db79d47810425d22eda34"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.116",
-      "versionDate": "2026-12-16T12:59:10Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-485/TwitchUnblock.ipa",
-      "size": 5423931
+      "version": "1.7.117",
+      "versionDate": "2026-12-16T13:52:58Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-486/TwitchUnblock.ipa",
+      "size": 5427397
     }
   ],
   "news": []

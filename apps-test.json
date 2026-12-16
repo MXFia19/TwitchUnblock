@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.116",
+          "buildVersion": "485",
+          "date": "2026-12-16T12:59:10Z",
+          "localizedDescription": "- Unlisted and deleted VODs resume where you stopped, with a progress bar on their card",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-485/TwitchUnblock.ipa",
+          "size": 5423931,
+          "commit": "76634b3013d10115dd2271d2ddf2942dd130fe67"
+        },
+        {
           "version": "1.7.115",
           "buildVersion": "484",
           "date": "2026-12-16T12:35:26Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-452/TwitchUnblock.ipa",
           "size": 5097066,
           "commit": "4bdb09d895846c76618db79d47810425d22eda34"
-        },
-        {
-          "version": "1.7.80",
-          "buildVersion": "451",
-          "date": "2026-12-02T18:32:36Z",
-          "localizedDescription": "- Recent VODs with muted parts no longer freeze the app when they start or change quality.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-451/TwitchUnblock.ipa",
-          "size": 5096815,
-          "commit": "55a7b6d3c1b7390547b5b5a68ba08cf82884c3d2"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.115",
-      "versionDate": "2026-12-16T12:35:26Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-484/TwitchUnblock.ipa",
-      "size": 5421439
+      "version": "1.7.116",
+      "versionDate": "2026-12-16T12:59:10Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-485/TwitchUnblock.ipa",
+      "size": 5423931
     }
   ],
   "news": []

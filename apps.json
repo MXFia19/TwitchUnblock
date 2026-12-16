@@ -230,6 +230,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.117",
+          "buildVersion": "486",
+          "date": "2026-12-16T13:52:58Z",
+          "localizedDescription": "- Downloaded VODs resume where you stopped, with a progress bar on their picture",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-486/TwitchUnblock.ipa",
+          "size": 5427397,
+          "commit": "584c7ab19d5f28baf987b95ed4e7872685cd83b5"
+        },
+        {
           "version": "1.7.116",
           "buildVersion": "485",
           "date": "2026-12-16T12:59:10Z",
@@ -309,25 +318,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-474/TwitchUnblock.ipa",
           "size": 5381044,
           "commit": "49323bb5887dc90d527a5e70a2748c341fa267d5"
-        },
-        {
-          "version": "1.7.104",
-          "buildVersion": "473",
-          "date": "2026-12-08T18:37:29Z",
-          "localizedDescription": "- Twitch Recap: when your new recap comes out each December, a card on Home tells you, and “See my recap” opens it. You can hide that card in Settings → Customize.\n- Twitch Recap: tapping a channel now closes Settings and opens its page right away (it used to open only after you closed Settings).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-473/TwitchUnblock.ipa",
-          "size": 5381046,
-          "commit": "7f3825dda476cc0c9447095df27ff6fb91159bf1"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.116",
-      "versionDate": "2026-12-16T12:59:10Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-485/TwitchUnblock.ipa",
-      "size": 5423931
+      "version": "1.7.117",
+      "versionDate": "2026-12-16T13:52:58Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-486/TwitchUnblock.ipa",
+      "size": 5427397
     }
   ],
   "news": []

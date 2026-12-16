@@ -148,8 +148,9 @@ struct VodDownloadSheet: View {
                         TPrimaryButton(title: store.t("dl_download"), icon: "arrow.down.circle.fill", fullWidth: true) {
                             guard refusal == nil else { return }
                             VodDownloads.shared.start(context, quality: quality, start: start.rounded(.down),
-                                                      end: end.rounded(.up), restoreAudio: restore,
-                                                      withChat: withChat)
+                                                      end: end.rounded(.up),
+                                                      whole: start == 0 && end == vodDuration,
+                                                      restoreAudio: restore, withChat: withChat)
                             // Prévenir à la fin du téléchargement.
                             Task { _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) }
                             dismiss()
@@ -420,6 +421,20 @@ struct DownloadRow: View {
         }
     }
 
+    /// Part déjà vue, au bas de la vignette comme sur les autres VODs.
+    @ViewBuilder private var watchedBar: some View {
+        let watched = item.state == .done ? store.getVodProgress(item.resumeKey) : 0
+        if watched > 1, item.duration > 0 {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Color.black.opacity(0.5)
+                    Color.tPrimary.frame(width: geo.size.width * min(1, watched / item.duration))
+                }
+            }
+            .frame(height: 3)
+        }
+    }
+
     /// Un seul fichier, proposé à la feuille de partage (Fichiers, AirDrop,
     /// VLC…), effacé une fois partagé.
     private func export() {
@@ -450,6 +465,7 @@ struct DownloadRow: View {
                     }
                 }
                 .frame(width: 116, height: 65)
+                .overlay(alignment: .bottom) { watchedBar }
                 .clipped()
                 .cornerRadius(TRadius.chip)
 

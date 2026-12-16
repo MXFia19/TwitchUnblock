@@ -1072,8 +1072,9 @@ final class AppStore: ObservableObject {
 
     // MARK: – VOD Progress
     @Published private(set) var vodProgress: [String: Double] = [:]
-    /// VODs non listées (reconstruites) : leurs positions restent sur cet
-    /// appareil. À part de `vodProgress`, que la synchro envoie au compte.
+    /// VODs non listées (reconstruites) et parties téléchargées : leurs
+    /// positions restent sur cet appareil. À part de `vodProgress`, que la
+    /// synchro envoie au compte.
     @Published private var recoveredProgress =
         UserDefaults.standard.dictionary(forKey: AppStore.recoveredProgressKey) as? [String: Double] ?? [:]
     private static let recoveredProgressKey = "recovered_progress"
@@ -1573,6 +1574,12 @@ final class AppStore: ObservableObject {
         (vodId.hasPrefix(Self.recoveredPrefix) ? recoveredProgress[vodId] : vodProgress[vodId]) ?? 0
     }
 
+    /// Téléchargement supprimé : sa position à lui (une partie de VOD) aussi.
+    func forgetDownloadProgress(_ id: String) {
+        guard recoveredProgress.removeValue(forKey: Self.recoveredKey("offline-\(id)")) != nil else { return }
+        UserDefaults.standard.set(recoveredProgress, forKey: Self.recoveredProgressKey)
+    }
+
     /// Clé de reprise d'une VOD non listée, pour get/setVodProgress.
     static func recoveredKey(_ streamID: String) -> String { recoveredPrefix + streamID }
 
@@ -1580,10 +1587,11 @@ final class AppStore: ObservableObject {
         if let old = recoveredProgress[key], abs(time - old) < 5 { return }
         recoveredProgress[key] = time
         // 100 au plus : la diffusion la plus ancienne part, jamais celle-ci.
-        if recoveredProgress.count > 100,
-           let oldest = recoveredProgress.keys.filter({ $0 != key })
-            .min(by: { (Int($0.dropFirst(Self.recoveredPrefix.count)) ?? 0) < (Int($1.dropFirst(Self.recoveredPrefix.count)) ?? 0) }) {
-            recoveredProgress[oldest] = nil
+        // Les téléchargements (sans numéro) partent avec leur fichier.
+        if recoveredProgress.count > 100 {
+            let number = { (k: String) -> Int in Int(k.dropFirst(Self.recoveredPrefix.count)) ?? .max }
+            let others = recoveredProgress.keys.filter { $0 != key }
+            if let oldest = others.min(by: { number($0) < number($1) }) { recoveredProgress[oldest] = nil }
         }
         UserDefaults.standard.set(recoveredProgress, forKey: Self.recoveredProgressKey)
     }

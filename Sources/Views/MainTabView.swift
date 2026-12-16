@@ -814,9 +814,9 @@ struct MainTabView: View {
         // Téléchargement supprimé pendant qu'on le regarde (mini-lecteur) :
         // le lecteur se ferme au lieu de rester figé sur des fichiers effacés.
         .onReceive(NotificationCenter.default.publisher(for: .vodDownloadDeleted)) { note in
-            guard let id = note.object as? String,
-                  case .recovered(let rec)? = playerMode, rec.streamID == "offline-\(id)" else { return }
-            stopPlayer()
+            guard let id = note.object as? String else { return }
+            if case .recovered(let rec)? = playerMode, rec.streamID == "offline-\(id)" { stopPlayer() }
+            store.forgetDownloadProgress(id)
         }
         // Calages répétés dans le lecteur immersif : qualité trop haute pour le
         // débit (données mobiles, Wi-Fi faible) → Auto, ou un cran en dessous.
@@ -2278,11 +2278,9 @@ struct MainTabView: View {
     }
 
     /// Sous quelle clé la position de lecture est gardée : la VOD, ou la VOD
-    /// non listée (elle repartait toujours du début). Pas un téléchargement.
+    /// non listée ou téléchargée (elles repartaient toujours du début).
     private var resumeId: String? {
-        if case .recovered(let rec)? = playerMode, !rec.streamID.hasPrefix("offline-") {
-            return AppStore.recoveredKey(rec.streamID)
-        }
+        if case .recovered(let rec)? = playerMode { return rec.resumeKey }
         return currentVodId
     }
 

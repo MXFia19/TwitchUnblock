@@ -372,6 +372,8 @@ struct RecoveredVod {
     let title: String
     let streamer: String
     let links: QualityLinks
+    /// Sous quelle clé sa position est gardée (AppStore.getVodProgress).
+    let resumeKey: String
 }
 
 // MARK: – Player Mode

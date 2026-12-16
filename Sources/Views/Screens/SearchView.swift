@@ -1251,7 +1251,8 @@ struct SearchView: View {
             onRecovered(RecoveredVod(
                 streamID: s.streamID,
                 title: s.title.isEmpty ? s.login : s.title,
-                streamer: s.login, links: links))
+                streamer: s.login, links: links,
+                resumeKey: AppStore.recoveredKey(s.streamID)))
         } else {
             goneIDs.insert(s.streamID)
         }

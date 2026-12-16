@@ -532,7 +532,9 @@ iPhone apps.
   with a clear message when there isn't enough room. **Download on Wi-Fi
   only** (Settings → Player, or right in the sheet; off by default) keeps
   downloads off cellular data: they wait for Wi-Fi, then resume on their own.
-  Pause, resume (▶), retry (⟳) and delete from the list.
+  Pause, resume (▶), retry (⟳) and delete from the list. 🧪 A download
+  resumes where you stopped, with the progress bar on its picture: a whole
+  VOD shares its position with the online one, a part keeps its own.
 * 🧩 **Multi-live** — up to four videos side by side, lives and VODs mixed,
   on iPad as on iPhone: long-press a live or VOD card (a channel's VODs and
   highlights, My VODs), or use the player's ⋯ menu, to add it — a “+” then

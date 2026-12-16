@@ -1192,8 +1192,9 @@ iPhone apps.
   from 80 % to 200 %, in Settings → General → Appearance → **Text size**; a video that's playing keeps going. At the accessibility sizes, cards
   get twice as wide (one column on iPhone) and list rows put the details under the thumbnail; the
   player's controls over the video and the badges on thumbnails keep their size.
-* 🖼️ **App icons** — six to pick from in Settings → General → Appearance
-  (Classic, Purple, Night, Light, Contrast, Neon); the default one has dark
+* 🖼️ **App icons** — seven to pick from in Settings → General → Appearance
+  (Classic, Purple, Night, Light, Contrast, Neon and 🧪 Twitch, the Twitch
+  app's own icon, left out of TestFlight builds); the default one has dark
   and tinted versions, and “Contrast” stays the sharpest with iOS 26's clear
   and tinted icons. Drawn by `assets/icons/make_icons.py`; the alternate ones
   ship as separate PNG files (added by `buildipa.sh`), which is what works
@@ -1379,6 +1380,7 @@ iPhone apps.
 
 Every setting of the iPhone, iPad and Mac app, page by page in the app's order: Settings → Twitch Account, General, Player, Chat, Drops, Channel points, Features in testing, About; then those of the [Apple TV](#apple-tv). The [website and LG TV app](https://github.com/MXFia19/TwitchUnblock-Web/blob/main/DOCUMENTATION.md#settings-reference) and the [Android app](https://github.com/MXFia19/TwitchUnblock-Android#-details-in-french) have their own.
 A setting stays on the device where you change it, unless its line says “Synced with your Twitch account (Sync my settings)”; a line ending in 🧪 is only in the test builds for now.
+🧪 After an update, a new or changed setting carries a **New** or **Changed** (*Nouveau*, *Modifié*) badge next to its title, and its page a dot in the Settings menu, until that setting has been on screen; a first install shows none.
 
 ### Settings → Twitch Account
 
@@ -1419,7 +1421,7 @@ This page is hidden, like Drops and Channel points, while “No Twitch account�
 - **Accent color** (*Couleur d'accent*) — default: Twitch purple · Twitch purple, Blue, Green, Pink, Orange, Red or Teal (*Violet Twitch, Bleu, Vert, Rose, Orange, Rouge, Turquoise*).
 - **Background** (*Fond*) — default: Dark · Dark, OLED black or Slate (*Sombre, Noir OLED, Ardoise*).
 - **Text size** (*Taille du texte*) — default: System size · **System size** (*Taille du système*) follows the size chosen in iOS (up to Accessibility 2), or pick one size for the whole app: 80 %, 87 %, 93 %, 100 % (iOS's default), 113 %, 127 %, 140 %, 167 % or 200 %. Each choice shows an “Aa” preview at its size; the controls over the video keep theirs. Not synced (it depends on the screen).
-- **App icon** (*Icône de l'app*) — default: Classic · Classic, Purple, Night, Light, Contrast or Neon (*Classique, Violet, Nuit, Clair, Contraste, Néon*). “Contrast” stays the sharpest with iOS 26's clear or tinted icons. Some install tools (LiveContainer, GBox…) don't let the app change its icon; the row then says so. Not in the backup file.
+- **App icon** (*Icône de l'app*) — default: Classic · Classic, Purple, Night, Light, Contrast, Neon or 🧪 Twitch, the Twitch app's own icon (*Classique, Violet, Nuit, Clair, Contraste, Néon, Twitch*). “Contrast” stays the sharpest with iOS 26's clear or tinted icons. Some install tools (LiveContainer, GBox…) don't let the app change its icon; the row then says so. Not in the backup file.
 - **Liquid Glass** (*Verre liquide*) — off by default · Floating tab bar and glass buttons, iOS 26 style. iOS 26 or later only (greyed out before).
 
 #### Auto-claim chests
@@ -1912,7 +1914,7 @@ differently (no Live Activities, for instance).
 - It's built separately (`build-mac.yml`), by hand from the Actions tab or when
   `project.yml` changes on the test branch. A failure there blocks neither the
   iPhone nor the Apple TV builds.
-- Each build is a pre-release `mac-test-N` with `TwitchUnblock-Mac.zip`.
+- Each build is a pre-release `mac-test-N` with `TwitchUnblock-Mac-Test-<version>.zip`.
 - There's no Apple developer account behind it, so the app is only signed
   "ad hoc" and macOS blocks it the first time:
   1. unzip it and move `TwitchUnblock.app` to Applications;

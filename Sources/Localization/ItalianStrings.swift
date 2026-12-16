@@ -1105,6 +1105,8 @@ let kItalianStrings: [String: String] = [
     "icon_light": "Chiara",
     "icon_contrast": "Contrasto",
     "icon_neon": "Neon",
+    "icon_twitch": "Twitch",
+    "badge_new": "Novità", "badge_changed": "Modificata",
     "multi_title": "Dirette multiple",
     "multi_add": "Aggiungi alle dirette multiple",
     "pin_streamer": "Fissa in cima ai canali seguiti",

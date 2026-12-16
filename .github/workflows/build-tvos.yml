@@ -50,10 +50,12 @@ jobs:
             echo "channel=stable" >> $GITHUB_OUTPUT
             echo "tag=tv-${{ github.run_number }}" >> $GITHUB_OUTPUT
             echo "source=apps-tv-stable.json" >> $GITHUB_OUTPUT
+            echo "ipa=TwitchUnblockTV-0.1.${{ github.run_number }}.ipa" >> $GITHUB_OUTPUT
           else
             echo "channel=test" >> $GITHUB_OUTPUT
             echo "tag=tv-test-${{ github.run_number }}" >> $GITHUB_OUTPUT
             echo "source=apps-tv.json" >> $GITHUB_OUTPUT
+            echo "ipa=TwitchUnblockTV-Test-0.1.${{ github.run_number }}.ipa" >> $GITHUB_OUTPUT
           fi
 
       - name: Generate Xcode Project
@@ -96,14 +98,15 @@ jobs:
           test -d "$APP"
           rm -rf Payload && mkdir Payload
           cp -R "$APP" Payload/
-          zip -qr TwitchUnblockTV.ipa Payload
-          ls -la TwitchUnblockTV.ipa
+          # Le numéro de version dans le nom, comme l'iPhone.
+          zip -qr "${{ steps.vars.outputs.ipa }}" Payload
+          ls -la "${{ steps.vars.outputs.ipa }}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: TwitchUnblockTV-IPA
-          path: TwitchUnblockTV.ipa
+          path: ${{ steps.vars.outputs.ipa }}
 
       - name: Changelog since previous TV build
         env:
@@ -179,12 +182,12 @@ jobs:
           } > notes.md
           if [ "$STABLE" = 1 ]; then
             # Jamais « Latest » : releases/latest doit rester l'IPA de l'iPhone.
-            gh release create "${{ steps.vars.outputs.tag }}" TwitchUnblockTV.ipa --latest=false \
+            gh release create "${{ steps.vars.outputs.tag }}" "${{ steps.vars.outputs.ipa }}" --latest=false \
               --target "${{ github.sha }}" \
               --title "TwitchUnblock TV 0.1.${{ github.run_number }}" \
               --notes-file notes.md
           else
-            gh release create "${{ steps.vars.outputs.tag }}" TwitchUnblockTV.ipa --prerelease \
+            gh release create "${{ steps.vars.outputs.tag }}" "${{ steps.vars.outputs.ipa }}" --prerelease \
               --target "${{ github.sha }}" \
               --title "TwitchUnblock TV 0.1.${{ github.run_number }} (test)" \
               --notes-file notes.md
@@ -194,12 +197,12 @@ jobs:
         env:
           VERSION: 0.1.${{ github.run_number }}
           BUILD: ${{ github.run_number }}
-          URL: https://github.com/MXFia19/TwitchUnblock/releases/download/${{ steps.vars.outputs.tag }}/TwitchUnblockTV.ipa
+          URL: https://github.com/MXFia19/TwitchUnblock/releases/download/${{ steps.vars.outputs.tag }}/${{ steps.vars.outputs.ipa }}
           SOURCE: ${{ steps.vars.outputs.source }}
           CHANNEL: ${{ steps.vars.outputs.channel }}
         run: |
           # Date et heure UTC : sans l'heure, SideStore comptait depuis minuit (« il y a 20 heures » le soir).
-          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ) IPA_SIZE=$(stat -f%z TwitchUnblockTV.ipa) python3 - <<'PY'
+          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ) IPA_SIZE=$(stat -f%z "${{ steps.vars.outputs.ipa }}") python3 - <<'PY'
           import json, os, subprocess
           src = os.environ['SOURCE']
           stable = os.environ['CHANNEL'] == 'stable'

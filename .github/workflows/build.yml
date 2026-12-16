@@ -91,7 +91,10 @@ jobs:
           fi
           # Date et heure UTC : sans l'heure, SideStore comptait depuis minuit (« il y a 20 heures » le soir).
           BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          DOWNLOAD_URL="https://github.com/MXFia19/TwitchUnblock/releases/download/$TAG_NAME/TwitchUnblock.ipa"
+          # Le numéro de version dans le nom du fichier (retour
+          # fb_mxnm7ell_a65321e4) : on sait lequel on a téléchargé.
+          if [ "$CHANNEL" = "test" ]; then IPA_NAME="TwitchUnblock-Test-$NEW_VERSION.ipa"; else IPA_NAME="TwitchUnblock-$NEW_VERSION.ipa"; fi
+          DOWNLOAD_URL="https://github.com/MXFia19/TwitchUnblock/releases/download/$TAG_NAME/$IPA_NAME"
 
           echo "channel=$CHANNEL" >> $GITHUB_OUTPUT
           echo "source=$SOURCE" >> $GITHUB_OUTPUT
@@ -101,6 +104,7 @@ jobs:
           echo "date=$BUILD_DATE" >> $GITHUB_OUTPUT
           echo "day=${BUILD_DATE%%T*}" >> $GITHUB_OUTPUT
           echo "download_url=$DOWNLOAD_URL" >> $GITHUB_OUTPUT
+          echo "ipa=$IPA_NAME" >> $GITHUB_OUTPUT
 
       - name: Create App Icon Folder
         run: |
@@ -143,7 +147,7 @@ jobs:
           make_icon AppIcon assets/icon.png AppIcon
           make_preview Default
           # Icônes au choix : fichiers séparés, ajoutés à l'app par buildipa.sh.
-          for name in Purple Night Light Contrast Neon; do
+          for name in Purple Night Light Contrast Neon Twitch; do
             make_preview "$name"
           done
 
@@ -295,8 +299,17 @@ jobs:
         run: |
           FLAGS=""
           [ "${{ steps.vars.outputs.channel }}" = "test" ] && FLAGS="--prerelease"
+          IPA="build/${{ steps.vars.outputs.ipa }}"
+          cp build/TwitchUnblock.ipa "$IPA"
+          FILES=("$IPA")
+          # Version publique : le même fichier aussi sous son nom fixe. Les
+          # boutons « Download .ipa » (README, site, bot Discord) pointent sur
+          # releases/latest/download/TwitchUnblock.ipa.
+          if [ "${{ steps.vars.outputs.channel }}" = "stable" ]; then
+            FILES+=("build/TwitchUnblock.ipa#TwitchUnblock.ipa (same file, for the download links)")
+          fi
           { echo "Automatic build of the \`${{ github.ref_name }}\` branch on ${{ steps.vars.outputs.day }}."; echo; cat changelog.md; } > release-notes.md
-          gh release create "${{ steps.vars.outputs.tag }}" build/TwitchUnblock.ipa $FLAGS \
+          gh release create "${{ steps.vars.outputs.tag }}" "${FILES[@]}" $FLAGS \
             --title "TwitchUnblock ${{ steps.vars.outputs.version }}$([ "${{ steps.vars.outputs.channel }}" = "test" ] && echo " (test)")" \
             --notes-file release-notes.md
 

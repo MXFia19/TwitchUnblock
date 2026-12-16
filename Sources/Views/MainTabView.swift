@@ -654,6 +654,8 @@ struct MainTabView: View {
             let ud = UserDefaults.standard
             let launches = ud.integer(forKey: "launch_count") + 1
             ud.set(launches, forKey: "launch_count")
+            // Pastilles « Nouveau » des Réglages : pour les mises à jour seulement.
+            if !onboardingDone { SettingsNews.skipAll() }
             guard launches >= 2, onboardingDone, !ud.bool(forKey: "discord_never") else { return }
             try? await Task.sleep(nanoseconds: 4_000_000_000)
             guard !updater.showAlert else { return }

@@ -54,7 +54,7 @@ An open-source app for iPhone, iPad and Apple TV.
 
 #### 🎨 Make it yours
 - **Themes:** 7 colours and 3 backgrounds, Liquid Glass on iOS 26, and tabs you can show, hide and reorder.
-- **Six app icons**, and **7 languages:** English, French, Spanish, Russian, Italian, Japanese and Traditional Chinese.
+- **Seven app icons**, and **7 languages:** English, French, Spanish, Russian, Italian, Japanese and Traditional Chinese.
 
 <p align="center">
   <img src="assets/icons/previews/Default.png" width="52" alt="Default icon">
@@ -63,6 +63,7 @@ An open-source app for iPhone, iPad and Apple TV.
   <img src="assets/icons/previews/Light.png" width="52" alt="Light icon">
   <img src="assets/icons/previews/Neon.png" width="52" alt="Neon icon">
   <img src="assets/icons/previews/Contrast.png" width="52" alt="Contrast icon">
+  <img src="assets/icons/previews/Twitch.png" width="52" alt="Twitch icon">
 </p>
 
 **Every feature, in detail:** [DOCUMENTATION.md](DOCUMENTATION.md#-features) · **every setting:** [Settings reference](DOCUMENTATION.md#-settings-reference)

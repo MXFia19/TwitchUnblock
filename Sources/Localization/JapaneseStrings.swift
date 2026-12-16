@@ -1102,6 +1102,8 @@ let kJapaneseStrings: [String: String] = [
     "icon_light": "ライト",
     "icon_contrast": "コントラスト",
     "icon_neon": "ネオン",
+    "icon_twitch": "Twitch",
+    "badge_new": "新着", "badge_changed": "変更",
     "multi_title": "マルチライブ",
     "multi_add": "マルチライブに追加",
     "pin_streamer": "フォロー中の一番上に固定",

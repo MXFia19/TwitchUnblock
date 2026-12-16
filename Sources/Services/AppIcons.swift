@@ -16,6 +16,14 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     case light = "Light"
     case contrast = "Contrast"
     case neon = "Neon"
+    /// L'icône de l'app Twitch elle-même (carte 1582357341976920179).
+    case twitch = "Twitch"
+
+    /// Icônes proposées. Sur TestFlight, pas celle de Twitch : Apple refuse
+    /// une app qui porte l'icône d'une autre (testflight.yml ne l'embarque pas).
+    @MainActor static var offered: [AppIconChoice] {
+        UpdateChecker.isTestFlightBuild ? allCases.filter { $0 != .twitch } : allCases
+    }
 
     var id: String { rawValue }
     /// Nom donné à iOS (nil : l'icône par défaut).

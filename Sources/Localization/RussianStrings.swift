@@ -1043,6 +1043,8 @@ let kRussianStrings: [String: String] = [
     "icon_light": "Светлый",
     "icon_contrast": "Контраст",
     "icon_neon": "Неон",
+    "icon_twitch": "Twitch",
+    "badge_new": "Новое", "badge_changed": "Изменено",
     "multi_title": "Мульти-просмотр",
     "multi_add": "Добавить в мульти-просмотр",
     "pin_streamer": "Закрепить вверху отслеживаемых", "unpin_streamer": "Открепить",

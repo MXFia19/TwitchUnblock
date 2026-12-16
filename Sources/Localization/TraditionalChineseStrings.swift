@@ -1067,6 +1067,8 @@ let kTraditionalChineseStrings: [String: String] = [
     "icon_light": "亮色",
     "icon_contrast": "對比",
     "icon_neon": "霓虹",
+    "icon_twitch": "Twitch",
+    "badge_new": "新增", "badge_changed": "已變更",
     "multi_title": "多直播",
     "multi_add": "加入多直播",
     "pin_streamer": "釘選到「追隨中」最上方",

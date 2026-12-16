@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.118",
+          "buildVersion": "487",
+          "date": "2026-12-16T15:34:08Z",
+          "localizedDescription": "- Settings: after an update, new and changed settings carry a “New” or “Changed” badge, and their page a dot in the menu, until you've seen them.\n- App icons: pick “Twitch”, the Twitch app's own icon, in Settings → General → Appearance.\n- The files on GitHub now have the version number in their name.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-487/TwitchUnblock-Test-1.7.118.ipa",
+          "size": 5444551,
+          "commit": "14a505997bf1220d2fbc352a4b4b1b115cb80a70"
+        },
+        {
           "version": "1.7.117",
           "buildVersion": "486",
           "date": "2026-12-16T13:52:58Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-454/TwitchUnblock.ipa",
           "size": 5102144,
           "commit": "5e9b5a6dfd3fee08220ef8d4ce50de849398da6a"
-        },
-        {
-          "version": "1.7.82",
-          "buildVersion": "453",
-          "date": "2026-12-02T19:43:06Z",
-          "localizedDescription": "- Chat: when the last message slips off screen, the chat scrolls back to the bottom before rebuilding its list, so it no longer blinks or jumps to older messages (iPad in portrait).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-453/TwitchUnblock.ipa",
-          "size": 5099254,
-          "commit": "ef4433ef2ab060c37e7accfe78783d05fb172082"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.117",
-      "versionDate": "2026-12-16T13:52:58Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-486/TwitchUnblock.ipa",
-      "size": 5427397
+      "version": "1.7.118",
+      "versionDate": "2026-12-16T15:34:08Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-487/TwitchUnblock-Test-1.7.118.ipa",
+      "size": 5444551
     }
   ],
   "news": []

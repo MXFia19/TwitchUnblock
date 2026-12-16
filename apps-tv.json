@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.78",
+          "buildVersion": "78",
+          "date": "2026-12-16T12:27:09Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-78/TwitchUnblockTV.ipa",
+          "size": 3112101,
+          "commit": "fd001f1ea1e8b831905a8a980d269b96d0639c32"
+        },
+        {
           "version": "0.1.77",
           "buildVersion": "77",
           "date": "2026-12-15T17:49:34Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-55/TwitchUnblockTV.ipa",
           "size": 2969772,
           "commit": "3e8915648034b62335204fd3cdc6a9e687cf286e"
-        },
-        {
-          "version": "0.1.54",
-          "buildVersion": "54",
-          "date": "2026-11-24T00:23:53Z",
-          "localizedDescription": "- VODs no longer stop with an error when Twitch has deleted the original sound of a muted part: the VOD starts again at the same place",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-54/TwitchUnblockTV.ipa",
-          "size": 2966902,
-          "commit": "78273a873ba92218db527cce6cd12247c5a73704"
         }
       ],
-      "version": "0.1.77",
-      "versionDate": "2026-12-15T17:49:34Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-77/TwitchUnblockTV.ipa",
-      "size": 3097226
+      "version": "0.1.78",
+      "versionDate": "2026-12-16T12:27:09Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-78/TwitchUnblockTV.ipa",
+      "size": 3112101
     }
   ]
 }

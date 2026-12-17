@@ -168,6 +168,11 @@ iPhone apps.
   first, then the title, whose card adds the broadcast date. The @names in it
   (“playing with @name”) open their channel. Closing a channel page opened from the full-size player (name,
   title or chat) brings the player back full size instead of the mini player.
+* 🧪 👆 **Swipe up for full screen** — in portrait, swipe up on the picture and
+  the player turns to landscape, like on YouTube (asked for in a report); it
+  does what the rotate button does, even with the rotation locked. Swipe down
+  still shrinks it to the mini player. App's player only, not for the
+  vertical picture, nor where iOS doesn't let apps turn the screen.
 * 👈 **Swipe from the edge to close** (Settings → Player, off by default) —
   swipe in from the left edge of the screen to close the player, like ✕, even
   when the swipe starts over the video or the chat.
@@ -416,9 +421,12 @@ iPhone apps.
   9 December 2026, that stream had no ad during 301 of the 304 ads of an
   embed-player token opened at the same time (night) and 125 of 125
   (afternoon). If it has an ad too, or can’t be reached, nothing changes
-  (filtered ad, countdown); after two breaks in a row right after a return,
-  or if that stream fails, the live stays on its source until it is opened
-  again. 🧪 Before that stream, the player tries your **other source in
+  (filtered ad, countdown), and the search goes on every 20 s for as long as
+  the break lasts. 🧪 An ad on that stream itself sends the live back to its
+  source if it is free again, otherwise to the other backup; when ads come
+  back within 30 s of a return, the next stay is one minute longer each time
+  (5 at most) instead of giving up for the rest of the live, and only a
+  backup stream that fails three times stops it. 🧪 Before that stream, the player tries your **other source in
   your quality**: official Twitch (a token asked from the device) when you
   watch through another source, or the Moldova relay when you already
   watch through official Twitch. Twitch stitches ads per session, so a

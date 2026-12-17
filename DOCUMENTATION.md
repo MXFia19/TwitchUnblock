@@ -168,7 +168,7 @@ iPhone apps.
   first, then the title, whose card adds the broadcast date. The @names in it
   (“playing with @name”) open their channel. Closing a channel page opened from the full-size player (name,
   title or chat) brings the player back full size instead of the mini player.
-* 🧪 👆 **Swipe up for full screen** — in portrait, swipe up on the picture and
+* 👆 **Swipe up for full screen** — in portrait, swipe up on the picture and
   the player turns to landscape, like on YouTube (asked for in a report); it
   does what the rotate button does, even with the rotation locked. Swipe down
   still shrinks it to the mini player. App's player only, not for the
@@ -264,7 +264,7 @@ iPhone apps.
   When the network refuses it outright (name not found, connection refused:
   often a DNS filter — NextDNS, AdGuard, Pi-hole…), a notice says so once
   per launch, with the address to allow.
-  🧪 The list of relays comes from my server at launch, like the
+  The list of relays comes from my server at launch, like the
   announcement: a relay in another country can be added, moved or turned off
   without an app update, and shows under its country's name (see *Live source
   list* below).
@@ -422,11 +422,11 @@ iPhone apps.
   embed-player token opened at the same time (night) and 125 of 125
   (afternoon). If it has an ad too, or can’t be reached, nothing changes
   (filtered ad, countdown), and the search goes on every 20 s for as long as
-  the break lasts. 🧪 An ad on that stream itself sends the live back to its
+  the break lasts. An ad on that stream itself sends the live back to its
   source if it is free again, otherwise to the other backup; when ads come
   back within 30 s of a return, the next stay is one minute longer each time
   (5 at most) instead of giving up for the rest of the live, and only a
-  backup stream that fails three times stops it. 🧪 Before that stream, the player tries your **other source in
+  backup stream that fails three times stops it. Before that stream, the player tries your **other source in
   your quality**: official Twitch (a token asked from the device) when you
   watch through another source, or the Moldova relay when you already
   watch through official Twitch. Twitch stitches ads per session, so a
@@ -509,7 +509,7 @@ iPhone apps.
 * 🗂 **Unlisted & deleted broadcasts** — streams whose VOD is hidden or was
   deleted show up among the channel's VODs as "Unlisted VOD", rebuilt from
   Twitch's CDN as long as it still has them (stream IDs from `vodvod.top`,
-  third party). 🧪 They resume where you stopped, like other VODs, with the
+  third party). They resume where you stopped, like other VODs, with the
   progress bar on their card; the position stays on this device.
 * ✂️ **Clips** — a Clips tab on every channel (24 h, 7 days, 30 days, all time),
   played with the original chat replayed.
@@ -540,7 +540,7 @@ iPhone apps.
   with a clear message when there isn't enough room. **Download on Wi-Fi
   only** (Settings → Player, or right in the sheet; off by default) keeps
   downloads off cellular data: they wait for Wi-Fi, then resume on their own.
-  Pause, resume (▶), retry (⟳) and delete from the list. 🧪 A download
+  Pause, resume (▶), retry (⟳) and delete from the list. A download
   resumes where you stopped, with the progress bar on its picture: a whole
   VOD shares its position with the online one, a part keeps its own.
 * 🧩 **Multi-live** — up to four videos side by side, lives and VODs mixed,
@@ -1132,7 +1132,7 @@ iPhone apps.
 * ➕ **Follow without an account** — signed out, **Follow** keeps the channel
   on this device. It shows in Following and live notifications cover it
   (Settings → Features in testing → Live notifications). Following a
-  channel you had hidden shows it again. 🧪 Your own channel (the
+  channel you had hidden shows it again. Your own channel (the
   account you're signed in with) has no **Follow** button: Twitch refuses to
   let an account follow itself.
 * 🗳️ **Developer polls** — when I run a poll, a card shows on Home under
@@ -1201,7 +1201,7 @@ iPhone apps.
   get twice as wide (one column on iPhone) and list rows put the details under the thumbnail; the
   player's controls over the video and the badges on thumbnails keep their size.
 * 🖼️ **App icons** — seven to pick from in Settings → General → Appearance
-  (Classic, Purple, Night, Light, Contrast, Neon and 🧪 Twitch, the Twitch
+  (Classic, Purple, Night, Light, Contrast, Neon and Twitch, the Twitch
   app's own icon, left out of TestFlight builds); the default one has dark
   and tinted versions, and “Contrast” stays the sharpest with iOS 26's clear
   and tinted icons. Drawn by `assets/icons/make_icons.py`; the alternate ones
@@ -1388,7 +1388,7 @@ iPhone apps.
 
 Every setting of the iPhone, iPad and Mac app, page by page in the app's order: Settings → Twitch Account, General, Player, Chat, Drops, Channel points, Features in testing, About; then those of the [Apple TV](#apple-tv). The [website and LG TV app](https://github.com/MXFia19/TwitchUnblock-Web/blob/main/DOCUMENTATION.md#settings-reference) and the [Android app](https://github.com/MXFia19/TwitchUnblock-Android#-details-in-french) have their own.
 A setting stays on the device where you change it, unless its line says “Synced with your Twitch account (Sync my settings)”; a line ending in 🧪 is only in the test builds for now.
-🧪 After an update, a new or changed setting carries a **New** or **Changed** (*Nouveau*, *Modifié*) badge next to its title, and its page a dot in the Settings menu, until that setting has been on screen; a first install shows none.
+After an update, a new or changed setting carries a **New** or **Changed** (*Nouveau*, *Modifié*) badge next to its title, and its page a dot in the Settings menu, until that setting has been on screen; a first install shows none.
 
 ### Settings → Twitch Account
 
@@ -1429,7 +1429,7 @@ This page is hidden, like Drops and Channel points, while “No Twitch account�
 - **Accent color** (*Couleur d'accent*) — default: Twitch purple · Twitch purple, Blue, Green, Pink, Orange, Red or Teal (*Violet Twitch, Bleu, Vert, Rose, Orange, Rouge, Turquoise*).
 - **Background** (*Fond*) — default: Dark · Dark, OLED black or Slate (*Sombre, Noir OLED, Ardoise*).
 - **Text size** (*Taille du texte*) — default: System size · **System size** (*Taille du système*) follows the size chosen in iOS (up to Accessibility 2), or pick one size for the whole app: 80 %, 87 %, 93 %, 100 % (iOS's default), 113 %, 127 %, 140 %, 167 % or 200 %. Each choice shows an “Aa” preview at its size; the controls over the video keep theirs. Not synced (it depends on the screen).
-- **App icon** (*Icône de l'app*) — default: Classic · Classic, Purple, Night, Light, Contrast, Neon or 🧪 Twitch, the Twitch app's own icon (*Classique, Violet, Nuit, Clair, Contraste, Néon, Twitch*). “Contrast” stays the sharpest with iOS 26's clear or tinted icons. Some install tools (LiveContainer, GBox…) don't let the app change its icon; the row then says so. Not in the backup file.
+- **App icon** (*Icône de l'app*) — default: Classic · Classic, Purple, Night, Light, Contrast, Neon or Twitch, the Twitch app's own icon (*Classique, Violet, Nuit, Clair, Contraste, Néon, Twitch*). “Contrast” stays the sharpest with iOS 26's clear or tinted icons. Some install tools (LiveContainer, GBox…) don't let the app change its icon; the row then says so. Not in the backup file.
 - **Liquid Glass** (*Verre liquide*) — off by default · Floating tab bar and glass buttons, iOS 26 style. iOS 26 or later only (greyed out before).
 
 #### Auto-claim chests
@@ -1526,8 +1526,8 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Low latency mode** (*Mode faible latence*) — on by default · Stays as close to live as possible, like on Twitch. It may buffer a bit more on a slow connection. Applies to the next stream you open.
 - **Watch ad-free with my sub** (*Regarder sans pub avec mon abonnement*) — on by default · If you're subscribed to the channel (or have Turbo), the stream goes through your Twitch account: no ad breaks, just like on Twitch, and Twitch sees your account watching. Needs the web session. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
 - **Higher qualities (if the channel offers them)** (*Qualités supérieures (si la chaîne les propose)*) — off by default · 1440p and above, sometimes in HEVC or AV1, on channels using Enhanced Broadcasting; they go through your account (web session). Without a sub or Turbo, playback drops to 1080p without ads during Twitch ad breaks, then comes back. The row shows what this device can decode. Greyed out while “Watch ad-free with my sub” is off, and hidden while “No Twitch account” is on. Applies to the next stream you open.
-- **During ad breaks: another source or 360p** (*Pendant les pubs : autre source ou 360p*) 🧪 — on by default · When Twitch puts an ad break (or an ad at the start) into the live, the player first tries the other source in your quality (official Twitch, or Moldova if you already watch through official Twitch); if it has an ad too, Twitch’s preview stream (the “autoplay” player, 360p at most), which Twitch almost never fills with ads. It comes back to your source and quality when the break is over. If both have an ad, nothing changes: the ad is filtered out and its countdown shows. Main player only (not multi-live), not with Higher qualities through your account (they have their own switch) nor the vertical picture. Synced with your Twitch account (Sync my settings).
-- **Live source order** (*Ordre des sources du direct*) — default: Moldova (test), then Official Twitch (ads) (*Moldavie (test)*, *Twitch officiel (pubs)*) · Sources are tried in this order: if one doesn't answer, the next takes over. Reorder them with **Move up** / **Move down** (*Monter* / *Descendre*), or reset with **Default order** (*Ordre par défaut*). 🧪 The list can gain or lose a relay without an app update: the default order follows it, and an order you changed keeps its first source. Your own sources and proxies go first, and picking a source in the player's menu moves it to the top. No source blocks the channel's own ad breaks; if you're subscribed, use “Watch ad-free with my sub”.
+- **During ad breaks: another source or 360p** (*Pendant les pubs : autre source ou 360p*) — on by default · When Twitch puts an ad break (or an ad at the start) into the live, the player first tries the other source in your quality (official Twitch, or Moldova if you already watch through official Twitch); if it has an ad too, Twitch’s preview stream (the “autoplay” player, 360p at most), which Twitch almost never fills with ads. It comes back to your source and quality when the break is over. If both have an ad, nothing changes: the ad is filtered out and its countdown shows. Main player only (not multi-live), not with Higher qualities through your account (they have their own switch) nor the vertical picture. Synced with your Twitch account (Sync my settings).
+- **Live source order** (*Ordre des sources du direct*) — default: Moldova (test), then Official Twitch (ads) (*Moldavie (test)*, *Twitch officiel (pubs)*) · Sources are tried in this order: if one doesn't answer, the next takes over. Reorder them with **Move up** / **Move down** (*Monter* / *Descendre*), or reset with **Default order** (*Ordre par défaut*). The list can gain or lose a relay without an app update: the default order follows it, and an order you changed keeps its first source. Your own sources and proxies go first, and picking a source in the player's menu moves it to the top. No source blocks the channel's own ad breaks; if you're subscribed, use “Watch ad-free with my sub”.
 - **My source** (*Ma source*) — empty by default · Address of your own luminous-ttv server (https://…); it goes to the top of the source order. **Add a source** (*Ajouter une source*) adds more, up to 5.
 - **My proxy** (*Mon proxy*) — empty by default · Your own HTTP proxy (host:port, e.g. a TTV LOL PRO proxy), with an optional **Username** and **Password** (*Identifiant* / *Mot de passe*). The playback token and the stream's playlists go through it; the video itself still comes from Twitch. It goes to the top of the source order, and the next source takes over if it doesn't answer. **Test the proxy** (*Tester le proxy*) checks it. Pasting user:pass@host:port fills the three fields, and **Add a proxy** (*Ajouter un proxy*) adds more, up to 5. The password stays in the device's keychain, never in the backup.
 - **Preferred quality** (*Qualité préférée*) — default: Source (original) · The quality a live or VOD starts in: Source (original), 1080p, 720p, 480p, 360p, 160p or Audio only (*Source (originale)*, …, *Audio seul*). If it isn't offered, the closest one below is used. Picking a quality in the player replaces it.
@@ -2003,7 +2003,7 @@ If you **fork** the project and want your own backend, the Worker code and
 deployment notes are in [`worker/`](worker/); change `kAPIURL` in
 [`Sources/Constants.swift`](Sources/Constants.swift) to point at it.
 
-🧪 **Live source list**: at launch, then on coming back to the app (10 minutes
+**Live source list**: at launch, then on coming back to the app (10 minutes
 apart at least) and after a relay didn't answer,
 [`LiveSourceList`](Sources/Services/LiveSourceList.swift) reads
 `GET /api/sources` on the Worker — `{ v, sources: [{ id, url?, country?, name? }] }`,

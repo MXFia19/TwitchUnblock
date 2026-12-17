@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.80",
+          "buildVersion": "80",
+          "date": "2026-12-17T20:57:47Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-80/TwitchUnblockTV-0.1.80.ipa",
+          "size": 3111951,
+          "commit": "dccedf6134356acc933db82e63664e3fe5401d0d"
+        },
+        {
           "version": "0.1.74",
           "buildVersion": "74",
           "date": "2026-12-12T11:58:01Z",
@@ -79,10 +88,10 @@
           "commit": "31361aace31427663ca25a06adabd44206b8dd28"
         }
       ],
-      "version": "0.1.74",
-      "versionDate": "2026-12-12T11:58:01Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-74/TwitchUnblockTV.ipa",
-      "size": 3094784
+      "version": "0.1.80",
+      "versionDate": "2026-12-17T20:57:47Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-80/TwitchUnblockTV-0.1.80.ipa",
+      "size": 3111951
     }
   ]
 }

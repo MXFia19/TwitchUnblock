@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.5",
+          "buildVersion": "489",
+          "date": "2026-12-17T20:56:21Z",
+          "localizedDescription": "- Swipe up on the video to go full screen, like on YouTube. Swiping down still shrinks the player.\n- Ads: when Twitch chains several ad breaks, the app keeps switching to an ad-free stream instead of giving up for the rest of the live.\n- Settings: after an update, new and changed settings carry a “New” or “Changed” badge, and their page a dot in the menu, until you've seen them.\n- App icons: pick “Twitch”, the Twitch app's own icon, in Settings → General → Appearance.\n- The files on GitHub now have the version number in their name.\n- Downloaded VODs resume where you stopped, with a progress bar on their picture\n- Unlisted and deleted VODs resume where you stopped, with a progress bar on their card\n- New relays can now be added to the live sources without an app update\n- A live source order you never changed follows the recommended order; an order you changed keeps your first choice\n- The Bulgaria source is now called Moldova, since its relay runs in Chisinau; your source order is kept\n- The Bulgaria source's relay moved to a new server (now in Moldova, where Twitch places it correctly) and is reached at bg.twitchunblock.tech; lives no longer wait 8 s for the old one\n- When the Bulgaria relay doesn't answer, the app now leaves it aside for 30 minutes instead of waiting for it at every live\n- During an ad break, the player now first tries your other source (official Twitch or Bulgaria) in your quality, and only falls back to the 360p preview stream if that one has an ad too\n- The ad-break setting is now called \"During ad breaks: another source or 360p\"\n- Your own channel no longer shows a Follow button (Twitch doesn't let an account follow itself)\n- Opening a clip now says \"Loading clip...\" instead of \"Loading VOD...\"\n- The Playlists tab of a channel page now shows its playlists (Twitch refused the request, so it was always empty)\n- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/nightly-489/TwitchUnblock-1.7.5.ipa",
+          "size": 5447989,
+          "commit": "dccedf6134356acc933db82e63664e3fe5401d0d"
+        },
+        {
           "version": "1.7.4",
           "buildVersion": "478",
           "date": "2026-12-12T12:00:18Z",
@@ -213,10 +222,10 @@
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.4",
-      "versionDate": "2026-12-12T12:00:18Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/nightly-478/TwitchUnblock.ipa",
-      "size": 5404488
+      "version": "1.7.5",
+      "versionDate": "2026-12-17T20:56:21Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/nightly-489/TwitchUnblock-1.7.5.ipa",
+      "size": 5447989
     },
     {
       "name": "TU Test",

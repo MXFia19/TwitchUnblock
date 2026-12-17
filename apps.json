@@ -230,6 +230,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.119",
+          "buildVersion": "488",
+          "date": "2026-12-17T14:56:29Z",
+          "localizedDescription": "- Swipe up on the video to go full screen, like on YouTube. Swiping down still shrinks the player.\n- Ads: when Twitch chains several ad breaks, the app keeps switching to an ad-free stream instead of giving up for the rest of the live.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-488/TwitchUnblock-Test-1.7.119.ipa",
+          "size": 5448003,
+          "commit": "8527e2858171945752c72b5ffddd71a80596c7cb"
+        },
+        {
           "version": "1.7.118",
           "buildVersion": "487",
           "date": "2026-12-16T15:34:08Z",
@@ -309,25 +318,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-476/TwitchUnblock.ipa",
           "size": 5404500,
           "commit": "558c26e7ce72257e006ada6799aa80d9947805b3"
-        },
-        {
-          "version": "1.7.106",
-          "buildVersion": "475",
-          "date": "2026-12-11T11:56:52Z",
-          "localizedDescription": "- During an ad break, the live keeps going in 360p: the player switches to Twitch's preview stream, which almost never has ads, then comes back to your quality when the break is over (Settings → Player → During ad breaks: live in 360p, on by default).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-475/TwitchUnblock.ipa",
-          "size": 5400686,
-          "commit": "6bf87ddd5ff610e408bfe04b3aeeec0909ef5f42"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.118",
-      "versionDate": "2026-12-16T15:34:08Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-487/TwitchUnblock-Test-1.7.118.ipa",
-      "size": 5444551
+      "version": "1.7.119",
+      "versionDate": "2026-12-17T14:56:29Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-488/TwitchUnblock-Test-1.7.119.ipa",
+      "size": 5448003
     }
   ],
   "news": []

@@ -81,6 +81,9 @@ targets:
       # Mon proxy (source « proxy ») : getLive et completeLiveSourceOrder y
       # font appel ; jamais réglé sur la TV.
       - path: Sources/Services/LiveProxy.swift
+      # Sources du direct données par le Worker (kLiveSources).
+      - path: Sources/Services/LiveSourceRules.swift
+      - path: Sources/Services/LiveSourceList.swift
       - path: Sources/Services/TopLanguage.swift
       - path: Sources/Services/TwitchAPI.swift
       - path: Sources/Services/LivePlaylistLoader.swift

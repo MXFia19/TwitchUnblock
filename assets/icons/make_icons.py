@@ -140,6 +140,28 @@ def icon_neon():
     return finish(img)
 
 
+def icon_twitch():
+    """Twitch : l'icône de l'app Twitch, redessinée d'après son logo (celui
+    de la marque, sur une grille de 24) : fond violet, bulle noire, visage
+    blanc."""
+    unit = 716 / 24                         # hauteur du logo : 716 sur 1024
+    x0, y0 = SIZE / 2 - 12 * unit, 180
+
+    def p(x, y):
+        return ((x0 + x * unit) * SS, (y0 + y * unit) * SS)
+
+    img = solid((145, 70, 255))
+    d = ImageDraw.Draw(img)
+    a, b, c, e = 12 / 7, 48 / 7, 78 / 7, 144 / 7      # colonnes du logo
+    d.polygon([p(6, 0), p(a, 30 / 7), p(a, 138 / 7), p(b, 138 / 7), p(b, 24), p(c, 138 / 7),
+               p(102 / 7, 138 / 7), p(156 / 7, 12), p(156 / 7, 0)], fill=(0, 0, 0))
+    d.polygon([p(b, a), p(b, 102 / 7), p(75 / 7, 102 / 7), p(75 / 7, 123 / 7), p(96 / 7, 102 / 7),
+               p(120 / 7, 102 / 7), p(e, c), p(e, a)], fill=(255, 255, 255))
+    for x in (81 / 7, 114 / 7):
+        d.rectangle([p(x, 33 / 7), p(x + a, 69 / 7)], fill=(0, 0, 0))
+    return finish(img)
+
+
 def dark_variant(color):
     """iOS 18+ en sombre : logo seul, fond transparent (iOS pose le sien)."""
     body, _ = logo_mask()
@@ -198,6 +220,7 @@ if __name__ == '__main__':
         'Light':    icon_light,
         'Contrast': icon_contrast,
         'Neon':     icon_neon,
+        'Twitch':   icon_twitch,
     }
     for name, draw in styles.items():
         img = draw()

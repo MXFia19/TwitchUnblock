@@ -29,8 +29,8 @@ An open-source app for iPhone, iPad and Apple TV.
 
 #### 📺 Watching
 - **No subscription needed:** every live and every VOD, at full quality.
-- **Fewer ads:** the ad segments it recognizes are cut before playback, and during an ad break the live keeps going in 360p through Twitch’s preview stream. Subscribed or on Turbo? No ads at all, through your account.
-- **Live sources in your order:** the Bulgaria relay (test), official Twitch, or your own source or proxy.
+- **Fewer ads:** the ad segments it recognizes are cut before playback, and during an ad break the live keeps going on your other source, or in 360p through Twitch’s preview stream. Subscribed or on Turbo? No ads at all, through your account.
+- **Live sources in your order:** the Moldova relay (test), official Twitch, or your own source or proxy.
 - **A real player:** picture in picture, a mini player, background audio, AirPlay, sleep timer, speed from 0.25× to 2×, double-tap ±10 s, pinch to zoom.
 - **Rewind a live** (DVR), or stay close to the live edge with low latency.
 - **Multi-live:** up to four lives and VODs side by side.
@@ -54,7 +54,7 @@ An open-source app for iPhone, iPad and Apple TV.
 
 #### 🎨 Make it yours
 - **Themes:** 7 colours and 3 backgrounds, Liquid Glass on iOS 26, and tabs you can show, hide and reorder.
-- **Six app icons**, and **7 languages:** English, French, Spanish, Russian, Italian, Japanese and Traditional Chinese.
+- **Seven app icons**, and **7 languages:** English, French, Spanish, Russian, Italian, Japanese and Traditional Chinese.
 
 <p align="center">
   <img src="assets/icons/previews/Default.png" width="52" alt="Default icon">
@@ -63,6 +63,7 @@ An open-source app for iPhone, iPad and Apple TV.
   <img src="assets/icons/previews/Light.png" width="52" alt="Light icon">
   <img src="assets/icons/previews/Neon.png" width="52" alt="Neon icon">
   <img src="assets/icons/previews/Contrast.png" width="52" alt="Contrast icon">
+  <img src="assets/icons/previews/Twitch.png" width="52" alt="Twitch icon">
 </p>
 
 **Every feature, in detail:** [DOCUMENTATION.md](DOCUMENTATION.md#-features) · **every setting:** [Settings reference](DOCUMENTATION.md#-settings-reference)

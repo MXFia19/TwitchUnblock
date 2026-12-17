@@ -1827,6 +1827,8 @@ struct ImmersivePlayer: View {
     /// Glissé vers le bas pour réduire le lecteur : décidé au début du geste
     /// (nil tant qu'on ne sait pas si le doigt descend ou va de côté).
     @State private var pulling: Bool? = nil
+    /// Glissé vers le haut en cours : plein écran au doigt levé (canRise).
+    @State private var rising = false
     /// Vrai pendant le geste. Revient seul à faux quand le geste s'arrête,
     /// y compris interrompu (Centre de contrôle, appel) — cas où onEnded
     /// n'est jamais appelé et où le lecteur restait décalé.
@@ -2153,6 +2155,7 @@ struct ImmersivePlayer: View {
             if !active {
                 if pulling == true { onPull(0) }
                 pulling = nil
+                rising = false
                 PlayerPull.noteEnd()
                 pinch.drag = .zero
                 // Volume ou luminosité : la valeur atteinte reste.
@@ -3347,6 +3350,7 @@ struct ImmersivePlayer: View {
                 guard !dragging else {
                     if pulling == true { onPull(0) }
                     pulling = false
+                    rising = false
                     endSwipe()
                     return
                 }
@@ -3355,6 +3359,7 @@ struct ImmersivePlayer: View {
                 if pinching {
                     if pulling == true { onPull(0) }
                     pulling = false
+                    rising = false
                     endSwipe()
                     return
                 }
@@ -3363,6 +3368,7 @@ struct ImmersivePlayer: View {
                     // le premier point) : le lecteur reprend sa place, sinon il
                     // restait décalé vers le bas.
                     if pulling == true { onPull(0); pulling = false }
+                    rising = false
                     pan = clampedPan(CGSize(width: panBase.width + value.translation.width,
                                             height: panBase.height + value.translation.height))
                     return
@@ -3380,11 +3386,15 @@ struct ImmersivePlayer: View {
                     updateSwipe(value.translation)
                     return
                 }
-                // Taille normale : seul un geste qui part vers le bas compte ;
-                // un glissement de côté ne fait rien, comme avant.
+                // Taille normale : vers le bas, le lecteur se réduit ; vers le
+                // haut, l'image passe en plein écran au doigt levé ; un
+                // glissement de côté ne fait rien.
                 if pulling == nil {
                     pulling = PlayerPull.direction(for: value.translation)
+                    rising = pulling == false && canRise && PlayerPull.rises(value.translation)
                 }
+                // Parti d'un bouton : il ne fait rien au doigt levé.
+                if rising { PlayerPull.noteMove(-value.translation.height) }
                 if pulling == true {
                     let y = max(0, value.translation.height)
                     // Garde des boutons du lecteur (voir PlayerPull.guarded).
@@ -3395,6 +3405,7 @@ struct ImmersivePlayer: View {
             .onEnded { value in
                 defer {
                     pulling = nil
+                    rising = false
                     PlayerPull.noteEnd()
                 }
                 pinch.drag = .zero
@@ -3410,12 +3421,23 @@ struct ImmersivePlayer: View {
                     panBase = pan
                     return
                 }
+                if rising {
+                    if canRise, PlayerPull.risen(value.translation, predicted: value.predictedEndTranslation) {
+                        toggleOrientation()
+                        scheduleAutoHide()
+                    }
+                    return
+                }
                 guard pulling == true else { return }
                 let y = max(0, value.translation.height)
                 PlayerPull.noteMove(y)
                 onPullEnd(y, value.predictedEndTranslation.height)
             }
     }
+
+    /// Glissé vers le haut : plein écran, comme le bouton de rotation et là où
+    /// il sert — en portrait, image horizontale, iOS qui accepte de tourner.
+    private var canRise: Bool { !isLandscape && !verticalLayout && !rotationRefused }
 
     /// L'image agrandie ne laisse jamais apparaître de vide : le décalage est
     /// borné à ce qui dépasse de la boîte. `zoom` : celui qui va s'appliquer

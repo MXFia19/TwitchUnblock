@@ -31,7 +31,10 @@ jobs:
 
       - name: Version
         id: vars
-        run: echo "version=$(tr -d '[:space:]' < VERSION).${{ github.run_number }}" >> $GITHUB_OUTPUT
+        run: |
+          V="$(tr -d '[:space:]' < VERSION).${{ github.run_number }}"
+          echo "version=$V" >> $GITHUB_OUTPUT
+          echo "zip=TwitchUnblock-Mac-Test-$V.zip" >> $GITHUB_OUTPUT
 
       - name: Generate Xcode Project
         run: |
@@ -78,14 +81,14 @@ jobs:
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict "$APP" && echo "Signature ad hoc OK"
           lipo -info "$APP/Contents/MacOS/TwitchUnblock" || true
-          ditto -c -k --sequesterRsrc --keepParent "$APP" TwitchUnblock-Mac.zip
-          ls -la TwitchUnblock-Mac.zip
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "${{ steps.vars.outputs.zip }}"
+          ls -la "${{ steps.vars.outputs.zip }}"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: TwitchUnblock-Mac
-          path: TwitchUnblock-Mac.zip
+          path: ${{ steps.vars.outputs.zip }}
 
       - name: Publish test release
         env:
@@ -96,13 +99,13 @@ jobs:
           Experimental Mac version of the iPhone app (Mac Catalyst), version ${{ steps.vars.outputs.version }}, commit ${GITHUB_SHA::7}.
 
           It isn't signed by Apple (I don't have a developer account), so macOS blocks it the first time:
-          1. Unzip TwitchUnblock-Mac.zip and move TwitchUnblock.app to Applications.
+          1. Unzip ${{ steps.vars.outputs.zip }} and move TwitchUnblock.app to Applications.
           2. Right-click the app → Open → Open. On recent macOS: System Settings → Privacy & Security → Open Anyway.
           3. If macOS says the app is damaged, open Terminal and run: \`xattr -cr /Applications/TwitchUnblock.app\`
 
           macOS 13 or later. It's a test: tell me what works and what doesn't.
           EOF
-          gh release create "$TAG" TwitchUnblock-Mac.zip \
+          gh release create "$TAG" "${{ steps.vars.outputs.zip }}" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "TwitchUnblock Mac (test ${{ github.run_number }})" \
             --notes-file notes.md

@@ -5,7 +5,7 @@ Checks that need no Twitch account and no network. CI runs each one on its own w
 | Check | Run it | Workflow |
 |---|---|---|
 | VOD silence probe | `sh tools/test-vod-silence.sh` | `test-vod-silence.yml` |
-| Live playlists (parser, ad filtering) | `sh tools/test-live-playlists.sh` | `test-live-playlists.yml` |
+| Live playlists (parser, ad filtering), live source list rules | `sh tools/test-live-playlists.sh` | `test-live-playlists.yml` |
 | Native playback (AVPlayer, macOS) | manual | `test-native-playback.yml`: see [NativePlayback](NativePlayback/README.md) |
 | Playback geometry (iPhone simulator) | manual | `test-ios-playback.yml` |
 

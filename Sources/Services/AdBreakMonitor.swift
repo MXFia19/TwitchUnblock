@@ -211,7 +211,9 @@ enum AdHours {
         if raw.hasPrefix("account") { return "account" }
         // Ma source 2, Mon proxy 3… : sous « custom » et « proxy ».
         let id = statsLiveSource(raw)
-        return sources.contains(id) ? id : "other"
+        // « xro »… : un relais ajouté à distance (LiveSourceList).
+        let added = id.range(of: "^x[a-z]{2}[0-9]?$", options: .regularExpression) != nil
+        return added || sources.contains(id) ? id : "other"
     }
 
     private static func stamp(_ date: Date) -> String {

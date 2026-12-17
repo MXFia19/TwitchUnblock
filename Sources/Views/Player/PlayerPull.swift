@@ -29,6 +29,18 @@ final class PlayerPull: ObservableObject {
         return nil
     }
 
+    /// Glissé franc vers le haut, dès que `direction` a répondu « non » : en
+    /// portrait, il met l'image en plein écran (fb_mxo9ypyd).
+    static func rises(_ translation: CGSize) -> Bool {
+        translation.height < 0 && -translation.height > abs(translation.width)
+    }
+
+    /// Assez haut, ou assez vif, au doigt levé ? 50 points : l'image d'un
+    /// iPhone en portrait n'en fait qu'un peu plus de 200.
+    static func risen(_ translation: CGSize, predicted: CGSize) -> Bool {
+        rises(translation) && (translation.height < -50 || (translation.height < -20 && predicted.height < -150))
+    }
+
     /// Glissé à partir duquel on réduit : 15 % de la hauteur, entre 80 et
     /// 120 points (un iPhone en paysage n'a pas la place d'aller plus loin).
     static func threshold(for height: CGFloat) -> CGFloat {

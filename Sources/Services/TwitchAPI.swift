@@ -161,7 +161,7 @@ private func liveTokenQuery(_ login: String) -> String {
 /// l'identique. Mesuré la nuit du 10 au 11/12 (1 009 séances de 10 min par
 /// type) : embed 2,56 % du temps en pub, popout et 6 autres types 2,63 à
 /// 2,66 %, et aucune pause d'embed qui manque aux autres. Le Worker (source
-/// Twitch officielle du site, relais de Sofia) et l'app Android font de même.
+/// Twitch officielle du site, second relais) et l'app Android font de même.
 private func getAccessToken(id: String, isLive: Bool) async -> (value: String, signature: String)? {
     logger.debug("TOKEN", "Récupération token \(isLive ? "live" : "VOD") pour \"\(id)\"")
     let q = isLive
@@ -859,12 +859,14 @@ func getLive(channelName: String, webToken: String? = nil,
     for src in steps where found.links.isEmpty {
         onSource?(src)
         switch src {
-        case "bg":     found = await bulgariaLiveLinks(login: login)
         case "twitch": if let token { found = await usherLiveLinks(login: login, token: token, lowLatency: lowLatency, geo: geo) }
         default:
-            // Ma source n (« custom », « custom2 »…), Mon proxy n (« proxy »…),
-            // sinon une source du Worker.
-            if let slot = customSourceSlot(of: src) {
+            // Un relais de la liste (LiveSourceList : « bg »…), Ma source n
+            // (« custom », « custom2 »…), Mon proxy n (« proxy »…), sinon une
+            // source du Worker.
+            if let relay = LiveSourceList.relay(src) {
+                found = await relayLiveLinks(src, relay: relay, login: login)
+            } else if let slot = customSourceSlot(of: src) {
                 if let host = customSourceHost(slot) { found = await luminousLiveLinks(hosts: [host], login: login, lowLatency: lowLatency) }
             } else if let slot = LiveProxy.slot(of: src) {
                 found = await proxyLiveLinks(login: login, lowLatency: lowLatency, slot: slot)
@@ -1049,9 +1051,8 @@ private final class AccountPlaybackGate: @unchecked Sendable {
 /// Ordre des sources du direct : celui des réglages (« liveSourceOrder »),
 /// sinon la source préférée d'avant (« liveSource », celle que garde l'app
 /// Apple TV) en tête de l'ordre automatique (kLiveSources). Une source
-/// inconnue est ignorée, une oubliée ajoutée juste après celle qu'elle
-/// secourt, sinon à la fin (completeLiveSourceOrder) ; le Worker toujours en
-/// dernier.
+/// inconnue est ignorée, une oubliée ajoutée à sa place dans l'ordre
+/// automatique (completeLiveSourceOrder) ; le Worker toujours en dernier.
 func liveSourceSteps() -> [String] {
     let ud = UserDefaults.standard
     let saved = ud.stringArray(forKey: "liveSourceOrder") ?? [ud.string(forKey: "liveSource") ?? "auto"]
@@ -1097,14 +1098,18 @@ private func luminousLiveLinks(hosts: [String], login: String, lowLatency: Bool)
     return ([:], [:])
 }
 
-/// Source « Bulgarie » (bg, test) : le relais du VPS de Sofia
-/// (kBulgariaRelay) prend le jeton, la liste maîtresse et les playlists de la
-/// vidéo depuis la Bulgarie — ses liens passent par lui —, les segments
-/// restant en direct. Même réponse que /api/get-live du Worker ; 404 quand
-/// Twitch ne répond pas de là-bas : Twitch officiel, qui suit, prend le relais.
-private func bulgariaLiveLinks(login: String) async -> MasterPlaylist {
-    logger.info("LIVE", "Tentative relais Bulgarie…", kBulgariaRelay)
-    guard let url = URL(string: "\(kBulgariaRelay)/api/get-live?name=\(login)") else { return ([:], [:]) }
+/// Un de nos relais (source « bg », Moldavie, et ceux que le Worker ajoute à
+/// la liste, LiveSourceList) : il prend le jeton, la liste maîtresse et les
+/// playlists de la vidéo depuis son pays — ses liens passent par lui —, les
+/// segments restant en direct. Même réponse que /api/get-live du Worker ; 404
+/// quand Twitch ne répond pas de là-bas : la source suivante prend la suite.
+private func relayLiveLinks(_ id: String, relay: String, login: String) async -> MasterPlaylist {
+    if RelayDown.active(relay) {
+        logger.info("LIVE", "Relais écarté (sans réponse il y a peu)", relay)
+        return ([:], [:])
+    }
+    logger.info("LIVE", "Tentative relais…", relay)
+    guard let url = URL(string: "\(relay)/api/get-live?name=\(login)") else { return ([:], [:]) }
     do {
         // 8 s au plus, comme les autres sources : un relais muet ne fait pas
         // attendre Twitch officiel.
@@ -1112,15 +1117,22 @@ private func bulgariaLiveLinks(login: String) async -> MasterPlaylist {
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 200, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let links = json["links"] as? QualityLinks, !links.isEmpty {
-            logger.success("LIVE", "✅ Relais Bulgarie OK", "\(links.count) qualités")
+            RelayDown.clear(relay)
+            logger.success("LIVE", "✅ Relais OK", "\(links.count) qualités")
             return (links, workerVariants(json["variants"]))
         }
-        logger.warn("LIVE", "⚠️ Relais Bulgarie sans direct (\(code))", "source suivante…")
+        logger.warn("LIVE", "⚠️ Relais sans direct (\(code))", "source suivante…")
     } catch {
-        logger.error("LIVE", "❌ Erreur relais Bulgarie", error.localizedDescription)
+        logger.error("LIVE", "❌ Erreur relais", error.localizedDescription)
+        // Sans réponse : écarté 30 min, et liste des sources relue (il a pu
+        // être remplacé). Pas pour un direct quitté en route.
+        if !(error is CancellationError), (error as? URLError)?.code != .cancelled {
+            RelayDown.mark(relay)
+            Task { await LiveSourceList.refresh(force: true) }
+        }
         // Nom introuvable ou connexion refusée : souvent un filtre DNS (dit
         // une fois par lancement, MainTabView).
-        BulgariaRelayBlock.note(error)
+        RelayBlock.note(error, id: id, relay: relay)
     }
     return ([:], [:])
 }
@@ -1285,6 +1297,29 @@ func autoplayLive(login: String, lowLatency: Bool) async -> MasterPlaylist? {
     guard master.variants.values.contains(where: { $0.height > 0 }) else { return nil }
     logger.info("PUB", "Flux autoplay de Twitch", "\(master.links.count) qualités")
     return master
+}
+
+/// Autre source du direct pour une pause pub (MainTabView.startAdBackup),
+/// dans toutes ses qualités : Twitch officiel (jeton « embed » demandé depuis
+/// l'appareil) si la source en cours en est une autre, sinon le premier
+/// relais de l'ordre (source « bg »…). Une nouvelle séance : Twitch coud ses pubs par séance, et une pause
+/// sur une source manque souvent à l'autre (fb_mxj2xmid). nil : rien de
+/// joignable à temps.
+func alternateLive(login: String, current: String?, lowLatency: Bool) async -> (master: MasterPlaylist, source: String)? {
+    let login = login.lowercased()
+    guard login.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }), !login.isEmpty else { return nil }
+    if current == "twitch" {
+        for id in liveSourceSteps() {
+            guard let relay = LiveSourceList.relay(id), !RelayDown.active(relay) else { continue }
+            let found = await relayLiveLinks(id, relay: relay, login: login)
+            return found.links.isEmpty ? nil : (master: found, source: id)
+        }
+        return nil
+    }
+    guard let token = await getAccessToken(id: login, isLive: true) else { return nil }
+    let found = await usherLiveLinks(login: login, token: token, lowLatency: lowLatency, timeout: 5)
+    if found.links.isEmpty { return nil }
+    return (master: found, source: "twitch")
 }
 
 // MARK: – Lives verticaux (Dual Format)
@@ -3562,7 +3597,7 @@ func getCollections(login: String) async -> [PlaylistData] {
       items(first: 50) { totalCount edges { node { ... on Video {
         id title lengthSeconds createdAt previewThumbnailURL(width: 320, height: 180)
       } } } }
-    } } } }
+    } } } } }
     """
     guard let d = await gqlRequest(q, ["l": login.lowercased()]),
           let user = d["user"] as? [String: Any],

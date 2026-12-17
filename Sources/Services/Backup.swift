@@ -178,7 +178,7 @@ enum Backup {
             "shareUsage": store.shareUsage,
             "vodSpeed": store.vodSpeed,
             "qualityPref": store.preferredQuality,
-            "liveSourceOrder": store.liveSourceOrder,
+            "liveSourceOrder": store.savedLiveSourceOrder,
             // Même nom que dans la sauvegarde du site.
             "customSource": store.customSource.isEmpty ? (NSNull() as Any) : (store.customSource as Any),
             // Mon proxy (propre aux apps, nommé comme Ma source) : jamais le
@@ -567,7 +567,7 @@ enum Backup {
             ok("customProxies")
         }
         if let v = s["liveSourceOrder"] as? [String], v.contains(where: { kLiveSources.contains($0) }) {
-            store.liveSourceOrder = completeLiveSourceOrder(v)
+            store.setSavedLiveSourceOrder(v)
             ok("liveSourceOrder")
         }
         bool("multiChat") { store.multiLiveChat = $0 }

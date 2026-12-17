@@ -544,8 +544,7 @@ struct SettingsView: View {
                     }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(store.t(section.titleKey))
-                        .font(.tCardTitle).foregroundColor(.tText)
+                    SettingsMenuTitle(page: section, dot: SettingsNews.any(on: section))
                     Text(store.t(section.subtitleKey))
                         .font(.tMeta).foregroundColor(.tMuted)
                         // Grand texte (réglage d'iOS) : sur plusieurs lignes
@@ -1087,8 +1086,8 @@ struct SettingsView: View {
     @ViewBuilder private var appIconRow: some View {
         let blocked = appIconBlocked ?? AppIconChoice.blocked
         VStack(alignment: .leading, spacing: 8) {
-            Text(store.t("app_icon"))
-                .font(.tCardTitle).foregroundColor(blocked ? Color.tMuted : Color.tText)
+            SettingTitle(text: store.t("app_icon"), news: blocked ? nil : .appIcon,
+                         color: blocked ? Color.tMuted : Color.tText)
             if blocked {
                 Text(appIconBlockedReason)
                     .font(.tMeta).foregroundColor(.tMuted)
@@ -1096,7 +1095,7 @@ struct SettingsView: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
-                        ForEach(AppIconChoice.allCases) { choice in
+                        ForEach(AppIconChoice.offered) { choice in
                             let on = appIcon == choice
                             Button {
                                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -1760,7 +1759,7 @@ struct SettingsView: View {
             // Pauses pub de Twitch : le flux d'aperçu (« autoplay », 360p) le
             // temps de la pause (MainTabView.startAdBackup). Sans compte aussi.
             toggleRow(store.t("ad_backup"), store.t("ad_backup_sub"),
-                      $store.adBackup, log: "Direct en 360p pendant les pubs")
+                      $store.adBackup, log: "Direct en 360p pendant les pubs", news: .adBackup)
             Divider().background(Color.tBorder)
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.t("live_source_order"))
@@ -2869,12 +2868,11 @@ struct SettingsView: View {
 
     @ViewBuilder
     private func toggleRow(_ title: String, _ sub: String,
-                           _ isOn: Binding<Bool>, log: String) -> some View {
+                           _ isOn: Binding<Bool>, log: String,
+                           news: SettingsNews? = nil) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.tCardTitle)
-                    .foregroundColor(.tText)
+                SettingTitle(text: title, news: news)
                 Text(sub)
                     .font(.tMeta)
                     .foregroundColor(.tMuted)

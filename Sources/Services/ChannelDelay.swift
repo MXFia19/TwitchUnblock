@@ -4,7 +4,7 @@ import Foundation
 //  Ce que le lecteur explique d'un direct, comme le site (player.js :
 //  channelDelay ; main.js : sourceOnly, relais bloqués) : le délai que la
 //  chaîne ajoute elle-même, une chaîne sans autre qualité que la Source, et
-//  la source Bulgarie bloquée par le réseau. Partagé avec l'Apple TV
+//  un relais du direct bloqué par le réseau. Partagé avec l'Apple TV
 //  (project.yml).
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -43,20 +43,40 @@ func isSourceOnly(_ keys: [String]) -> Bool {
     keys.filter { !isAudioQuality($0) && $0.lowercased() != "auto" }.count == 1
 }
 
-/// Relais de Sofia (source « bg ») refusé par le réseau : nom introuvable ou
+/// Relais du direct (LiveSourceList) refusé par le réseau : nom introuvable ou
 /// connexion refusée d'emblée. C'est souvent un filtre DNS (NextDNS, AdGuard,
-/// Pi-hole…) qui bloque sslip.io avec les autres noms de « DNS dynamique » —
+/// Pi-hole…) qui bloque les noms de « DNS dynamique » ou les domaines récents —
 /// sur le site, hippxrr (19/11). Le direct passe alors par la source
 /// suivante sans un mot : dit une fois par lancement (MainTabView).
-enum BulgariaRelayBlock {
-    static let blocked = Notification.Name("tuBulgariaRelayBlocked")
+enum RelayBlock {
+    static let blocked = Notification.Name("tuRelayBlocked")
     private static var told = false
 
-    static func note(_ error: Error) {
+    /// `id` : la source ; `relay` : son adresse, à autoriser dans le filtre.
+    static func note(_ error: Error, id: String, relay: String) {
         guard let code = (error as? URLError)?.code,
               [.cannotFindHost, .dnsLookupFailed, .cannotConnectToHost].contains(code), !told else { return }
         told = true
-        logger.warn("LIVE", "Relais Bulgarie refusé par le réseau (filtre DNS ?)", "\(code.rawValue)")
-        NotificationCenter.default.post(name: blocked, object: nil)
+        let host = URL(string: relay)?.host ?? relay
+        logger.warn("LIVE", "Relais refusé par le réseau (filtre DNS ?)", "\(host) · \(code.rawValue)")
+        NotificationCenter.default.post(name: blocked, object: nil, userInfo: ["id": id, "host": host])
     }
+}
+
+/// Relais du direct sans réponse : délai dépassé, connexion
+/// impossible. Écarté 30 min, comme sur le site (api.js, isDown) : sinon
+/// chaque direct l'attendait 8 s avant la source suivante (le VPS de Sofia a
+/// disparu le 2026-12-15). Un direct trouvé le remet en jeu ; « pas de
+/// direct » (404) ne compte pas comme une panne. Par adresse : un relais
+/// remplacé à distance repart de zéro.
+enum RelayDown {
+    private static let lock = NSLock()
+    private static var until: [String: Date] = [:]
+
+    static func active(_ relay: String) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return (until[relay] ?? .distantPast) > Date()
+    }
+    static func mark(_ relay: String) { lock.lock(); until[relay] = Date().addingTimeInterval(30 * 60); lock.unlock() }
+    static func clear(_ relay: String) { lock.lock(); until[relay] = nil; lock.unlock() }
 }

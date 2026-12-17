@@ -193,6 +193,13 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// Chaîne du compte connecté : pas de bouton Suivre (Twitch refuse de se
+    /// suivre soi-même, « service error » dans le journal de fb_mxjlla9z).
+    func isOwnChannel(_ login: String) -> Bool {
+        guard let me = twitchLogin?.lowercased(), !me.isEmpty else { return false }
+        return me == login.lowercased()
+    }
+
     // MARK: – Points
     /// Réclamer automatiquement les coffres bonus dès qu'ils sont disponibles.
     @Published var autoClaimChest: Bool = true {
@@ -334,10 +341,31 @@ final class AppStore: ObservableObject {
         }
     }
 
-    /// Ordre des sources du direct (« bg », « twitch », « custom », « proxy ») :
+    /// Ordre des sources du direct (« bg », « twitch », « custom », « proxy »…) :
     /// getLive les essaie l'une après l'autre (liveSourceSteps, même clé).
+    /// Enregistré par LiveSourceRules.toSave, et seulement quand on le change :
+    /// la liste du Worker peut couper une source, puis la remettre.
     @Published var liveSourceOrder: [String] = kLiveSources {
-        didSet { UserDefaults.standard.set(liveSourceOrder, forKey: "liveSourceOrder") }
+        didSet {
+            guard !readingLiveSources else { return }
+            UserDefaults.standard.set(LiveSourceRules.toSave(liveSourceOrder, ids: kLiveSources), forKey: "liveSourceOrder")
+        }
+    }
+    private var readingLiveSources = false
+    /// Ordre tel qu'enregistré (sauvegarde, synchro des réglages).
+    var savedLiveSourceOrder: [String] {
+        UserDefaults.standard.stringArray(forKey: "liveSourceOrder") ?? LiveSourceRules.toSave(liveSourceOrder, ids: kLiveSources)
+    }
+    /// Ordre venu d'une sauvegarde ou de la synchro : gardé tel quel.
+    func setSavedLiveSourceOrder(_ saved: [String]) {
+        UserDefaults.standard.set(Array(saved.prefix(24)), forKey: "liveSourceOrder")
+        reloadLiveSources()
+    }
+    /// Liste du Worker changée (LiveSourceList.changed) : ordre recalculé.
+    func reloadLiveSources() {
+        readingLiveSources = true
+        liveSourceOrder = liveSourceSteps().filter { $0 != "worker" }
+        readingLiveSources = false
     }
 
     /// « Ma source » 1 à 5 (index 0 : la 1re, « custom ») : adresses de
@@ -386,7 +414,7 @@ final class AppStore: ObservableObject {
     func liveSourceName(_ id: String) -> String {
         if let n = customSourceSlot(of: id), n > 1 { return "\(t("src_custom")) \(n)" }
         if let n = LiveProxy.slot(of: id), n > 1 { return "\(t("src_proxy")) \(n)" }
-        return t("src_\(id)")
+        return LiveSourceList.name(id, lang: lang) ?? t("src_\(id)")
     }
 
     /// Mon proxy n changé : en tête de l'ordre à l'ajout ou au changement
@@ -1044,6 +1072,13 @@ final class AppStore: ObservableObject {
 
     // MARK: – VOD Progress
     @Published private(set) var vodProgress: [String: Double] = [:]
+    /// VODs non listées (reconstruites) et parties téléchargées : leurs
+    /// positions restent sur cet appareil. À part de `vodProgress`, que la
+    /// synchro envoie au compte.
+    @Published private var recoveredProgress =
+        UserDefaults.standard.dictionary(forKey: AppStore.recoveredProgressKey) as? [String: Double] ?? [:]
+    private static let recoveredProgressKey = "recovered_progress"
+    private static let recoveredPrefix = "recovered-"
 
     // MARK: – Filtres du chat
     @Published var chatHideBots = false {
@@ -1222,13 +1257,12 @@ final class AppStore: ObservableObject {
         immersivePlayer    = ud.object(forKey: "cfg_immersive")   as? Bool ?? true
         liveActivity       = PlayerActivity.enabled
         // Ordre des sources ; avant lui, une seule source préférée
-        // (« liveSource »), mise en tête. Réécrit pour getLive.
+        // (« liveSource »), mise en tête.
         customSources      = kCustomSourceSlots.map { customSourceBase(ud.string(forKey: customSourceKey($0)) ?? "") ?? "" }
         let proxies        = LiveProxy.slots.map { LiveProxy.normalized(ud.string(forKey: LiveProxy.addressKey($0)) ?? "") ?? "" }
         liveProxies        = proxies
         liveProxyUsers     = LiveProxy.slots.map { proxies[$0 - 1].isEmpty ? "" : (ud.string(forKey: LiveProxy.userKey($0)) ?? "") }
         liveSourceOrder    = liveSourceSteps().filter { $0 != "worker" }
-        ud.set(liveSourceOrder, forKey: "liveSourceOrder")
         subAdFree          = ud.object(forKey: "cfg_sub_adfree") as? Bool ?? true
         adBackup           = ud.object(forKey: "cfg_ad_backup") as? Bool ?? true
         spatialAudio       = ud.string(forKey: SpatialAudio.key) == "off" ? "off" : "auto"
@@ -1508,6 +1542,8 @@ final class AppStore: ObservableObject {
         history = []
         searchHistory = []
         vodProgress = [:]
+        recoveredProgress = [:]
+        UserDefaults.standard.removeObject(forKey: Self.recoveredProgressKey)
         progressChanged()
         sendDeletion()
     }
@@ -1534,7 +1570,31 @@ final class AppStore: ObservableObject {
     }
 
     // MARK: – VOD progress
-    func getVodProgress(_ vodId: String) -> Double { vodProgress[vodId] ?? 0 }
+    func getVodProgress(_ vodId: String) -> Double {
+        (vodId.hasPrefix(Self.recoveredPrefix) ? recoveredProgress[vodId] : vodProgress[vodId]) ?? 0
+    }
+
+    /// Téléchargement supprimé : sa position à lui (une partie de VOD) aussi.
+    func forgetDownloadProgress(_ id: String) {
+        guard recoveredProgress.removeValue(forKey: Self.recoveredKey("offline-\(id)")) != nil else { return }
+        UserDefaults.standard.set(recoveredProgress, forKey: Self.recoveredProgressKey)
+    }
+
+    /// Clé de reprise d'une VOD non listée, pour get/setVodProgress.
+    static func recoveredKey(_ streamID: String) -> String { recoveredPrefix + streamID }
+
+    private func setRecoveredProgress(_ key: String, time: Double) {
+        if let old = recoveredProgress[key], abs(time - old) < 5 { return }
+        recoveredProgress[key] = time
+        // 100 au plus : la diffusion la plus ancienne part, jamais celle-ci.
+        // Les téléchargements (sans numéro) partent avec leur fichier.
+        if recoveredProgress.count > 100 {
+            let number = { (k: String) -> Int in Int(k.dropFirst(Self.recoveredPrefix.count)) ?? .max }
+            let others = recoveredProgress.keys.filter { $0 != key }
+            if let oldest = others.min(by: { number($0) < number($1) }) { recoveredProgress[oldest] = nil }
+        }
+        UserDefaults.standard.set(recoveredProgress, forKey: Self.recoveredProgressKey)
+    }
 
     func setVodProgress(_ vodId: String, time: Double) {
         // Le lecteur appelle ceci toutes les 0,5 s : chaque appel réencodait
@@ -1542,6 +1602,7 @@ final class AppStore: ObservableObject {
         // redessinait l'interface). Écart de 5 s minimum, sauf saut (reprise
         // DVR, retour au début).
         guard time.isFinite, time >= 0 else { return }
+        if vodId.hasPrefix(Self.recoveredPrefix) { return setRecoveredProgress(vodId, time: time) }
         if let old = vodProgress[vodId], abs(time - old) < 5 { return }
         vodProgress[vodId] = time
         // Borné aux 500 VODs les plus récentes (identifiants croissants).

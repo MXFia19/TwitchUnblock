@@ -680,7 +680,7 @@ struct SearchView: View {
             // (« Chaînes suivies ») dès qu'elle est en live.
             // Avec une session web, c'est un vrai suivi Twitch ; sans, il reste
             // sur cet appareil.
-            if !channelName.isEmpty, let on = follow.isFollowing {
+            if !channelName.isEmpty, !store.isOwnChannel(channelName), let on = follow.isFollowing {
                 let local = store.twitchWebToken == nil
                 HStack(spacing: TSpace.sm) {
                     Button {
@@ -847,7 +847,10 @@ struct SearchView: View {
                                         Task { await loadMoreVods() }
                                     }
                                 case .unlisted(let s):
+                                    let saved = store.getVodProgress(AppStore.recoveredKey(s.streamID))
+                                    let progress = s.duration > 0 ? saved / Double(s.duration) : 0
                                     UnlistedVodCardView(stream: s,
+                                                        progress: progress,
                                                         resolving: resolvingID == s.streamID,
                                                         gone: goneIDs.contains(s.streamID)) {
                                         // Une seule à la fois : la tâche gardée est
@@ -1248,7 +1251,8 @@ struct SearchView: View {
             onRecovered(RecoveredVod(
                 streamID: s.streamID,
                 title: s.title.isEmpty ? s.login : s.title,
-                streamer: s.login, links: links))
+                streamer: s.login, links: links,
+                resumeKey: AppStore.recoveredKey(s.streamID)))
         } else {
             goneIDs.insert(s.streamID)
         }

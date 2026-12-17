@@ -180,7 +180,7 @@ struct ChatView: View {
                 // Bouton Suivre / Ne plus suivre. Juste sous la vidéo en
                 // portrait, à portée de pouce : ne plus suivre se confirme
                 // (sur Twitch avec la session web, et les notifications avec).
-                if store.showFollowButton, let following = follow.isFollowing {
+                if store.showFollowButton, !store.isOwnChannel(channelName), let following = follow.isFollowing {
                     Button {
                         if follow.isFollowing == true {
                             confirmUnfollow = true

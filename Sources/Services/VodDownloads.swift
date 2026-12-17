@@ -69,8 +69,22 @@ struct VodDownload: Identifiable, Codable, Equatable {
     /// un téléchargement d'avant) : « 1080p60 (Source) » dans « Mes VODs ».
     var height: Int? = nil
     var fps: Double? = nil
+    /// VOD entière, pas une partie (inconnu pour un téléchargement d'avant).
+    var whole: Bool? = nil
 
     var duration: Double { max(0, end - start) }
+
+    /// Clé de reprise (AppStore.getVodProgress). Entière : la position est
+    /// celle de la VOD en ligne. Une partie garde la sienne, sur cet appareil :
+    /// son temps n'est pas celui de la VOD, dont elle effacerait la position.
+    var resumeKey: String {
+        if whole == true {
+            if VodDownloads.hasChat(vodId) { return vodId }
+            // VOD non listée : « r » et sa diffusion (MainTabView.downloadContext).
+            if vodId.hasPrefix("r") { return AppStore.recoveredKey(String(vodId.dropFirst())) }
+        }
+        return AppStore.recoveredKey("offline-\(id)")
+    }
     var progress: Double { total > 0 ? min(1, Double(done) / Double(total)) : 0 }
     /// Pour qualityText : la qualité téléchargée, si sa hauteur est connue.
     var variants: [String: VariantInfo] {
@@ -295,7 +309,7 @@ final class VodDownloads: ObservableObject {
 
     // MARK: Actions
     func start(_ ctx: VodDownloadContext, quality: String, start: Double, end: Double,
-               restoreAudio: Bool, withChat: Bool) {
+               whole: Bool, restoreAudio: Bool, withChat: Bool) {
         guard let playlist = ctx.links[quality] else { return }
         let safeQuality = quality.filter { $0.isLetter || $0.isNumber }
         let id = "\(ctx.vodId)_\(Int(start))_\(Int(end))_\(safeQuality)"
@@ -305,6 +319,7 @@ final class VodDownloads: ObservableObject {
                                   restoreAudio: restoreAudio, start: start, end: end, created: Date())
             // Une VOD supprimée retrouvée n'a plus de chat.
             new.withChat = withChat && Self.hasChat(ctx.vodId)
+            new.whole = whole
             new.height = ctx.variants[quality]?.height
             // Finie seulement : JSONEncoder refuse NaN et l'infini (« FRAME-RATE=nan »
             // se lit avec Double(…)), et la liste des téléchargements ne
@@ -475,7 +490,8 @@ final class VodDownloads: ObservableObject {
         guard item.state == .done, let base = await OfflineServer.shared.baseURL() else { return nil }
         let url = base.appendingPathComponent(item.id).appendingPathComponent("index.m3u8")
         return RecoveredVod(streamID: "offline-\(item.id)", title: item.title,
-                            streamer: item.streamer, links: [item.quality: url.absoluteString])
+                            streamer: item.streamer, links: [item.quality: url.absoluteString],
+                            resumeKey: item.resumeKey)
     }
 
     // MARK: Préparation

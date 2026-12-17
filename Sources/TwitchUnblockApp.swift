@@ -28,6 +28,11 @@ struct TwitchUnblockApp: App {
                 .task { await UpdateChecker.shared.checkIfDue(atLaunch: true) }
                 // Annonce du développeur en cours ?
                 .task { await AnnouncementService.shared.refresh(force: true) }
+                // Sources du direct : relais ajoutés ou coupés à distance.
+                .onReceive(NotificationCenter.default.publisher(for: LiveSourceList.changed)) { _ in
+                    store.reloadLiveSources()
+                }
+                .task { await LiveSourceList.refresh() }
                 // Sondage en cours ?
                 .task { await PollService.shared.refresh(force: true) }
                 // Réponses aux retours envoyés depuis l'app (pastille, bandeau),
@@ -93,6 +98,7 @@ struct TwitchUnblockApp: App {
                         // au prochain réveil pour un live déjà découvert ici.
                         Task { await LiveNotifier.check(notify: false) }
                         Task { await AnnouncementService.shared.refresh() }
+                        Task { await LiveSourceList.refresh() }
                         Task { await PollService.shared.refresh() }
                         Task { await FeedbackStore.shared.refresh() }
                         FeedbackStore.shared.startForegroundChecks()

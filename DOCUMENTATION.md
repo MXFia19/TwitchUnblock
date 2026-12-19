@@ -1410,7 +1410,7 @@ This page is hidden, like Drops and Channel points, while “No Twitch account�
 
 #### Language
 
-- **App language** (*Langue de l'app*) — default: English · The app's language: Français, English, Español, Русский, Italiano, 日本語 or 繁體中文 (the tour at first launch asks too). Russian, Italian, Japanese and Traditional Chinese are translated with AI and come with a **Report a translation mistake** (*Signaler une erreur de traduction*) button.
+- **App language** (*Langue de l'app*) — default: English · The app's language: Français, English, Español, Русский, Italiano, 日本語, 繁體中文 or العربية 🧪 (Arabic: text only, the layout stays left to right; the tour at first launch asks too). Russian, Italian, Japanese and Traditional Chinese are translated with AI and come with a **Report a translation mistake** (*Signaler une erreur de traduction*) button.
 - **Top streams** (*Top des lives*) — default: Device (your device's language) · Streamer language used by Top streams on Home and by Discover. Pick a language or keep your device's. Synced with your Twitch account (Sync my settings).
 - **Streams as a list** (*Lives en liste*) — off by default · Shows live streams in a list like on Twitch (thumbnail on the left) instead of a grid, on Home, in categories and in search. The grid/list button on Home switches it too.
 - **Recent Streamers** (*Streamers récents*) — on by default · Shortcuts in Search to the channels you opened last. Turned off, opened channels are no longer remembered. Synced with your Twitch account (Sync my settings).
@@ -1662,7 +1662,7 @@ The Apple TV app keeps all its settings in the **Account** tab (*Compte*), the l
 
 #### Settings (Account tab → Settings)
 
-- **Language** (*Langue*) — the Apple TV's language (English if the app doesn't have it) · The app's language: Français, English, Español, Русский, Italiano, 日本語 or 繁體中文. It changes at once.
+- **Language** (*Langue*) — the Apple TV's language (English if the app doesn't have it) · The app's language: Français, English, Español, Русский, Italiano, 日本語, 繁體中文 or العربية 🧪. It changes at once.
 - **Live source** (*Source du direct*) — Automatic · Where lives come from: *Automatic* (today the Moldova relay first, then official Twitch), *Moldova (test)* (a TwitchUnblock relay in Chisinau first) or *Official Twitch (ads)* (Twitch's own stream first, which can carry ads). When the first one doesn't answer, the next ones are tried, the TwitchUnblock server last; the player's **Live source** menu changes this setting too.
 - **Preferred quality** (*Qualité préférée*) — Source (original) · The quality lives, VODs and clips start in, or the closest one below when a stream doesn't have it: Source (original), 1080p, 720p, 480p, 360p, 160p or *Audio only* (sound alone). Picking a quality in the player's **Quality** menu replaces it; in multi-live, a lower choice also caps every tile.
 - **Spatial audio (headphones)** (*Audio spatial (écouteurs)*) — Off · Off keeps the sound in stereo, as in the Twitch app; On lets tvOS spatialize it in AirPods or headphones (a large-room effect). Applies from the next video.
@@ -1860,8 +1860,8 @@ publishes a stable `tv-N` release, with the iPhone app):
 * Account's settings move one row at a time with the remote, land on the
   ticked option (tvOS 17 or later; on tvOS 16, the nearest one), and always
   lead back up to the tab bar.
-* Account → Settings → **Language**: seven languages (Français, English,
-  Español, Русский, Italiano, 日本語, 繁體中文); the Apple TV's own language at
+* Account → Settings → **Language**: eight languages (Français, English,
+  Español, Русский, Italiano, 日本語, 繁體中文, العربية 🧪); the Apple TV's own language at
   first, English when it isn't one of them.
 * In Following, moving down from the tab bar lands on the first card of the
   first row (top left), not on the one that happens to sit under the tab.

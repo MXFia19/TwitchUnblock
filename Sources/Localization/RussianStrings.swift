@@ -284,6 +284,7 @@ let kRussianStrings: [String: String] = [
     "credits_contrib_it": "Перевод на итальянский",
     "credits_contrib_ja": "Перевод на японский",
     "credits_contrib_zhHant": "Перевод на традиционный китайский",
+    "credits_contrib_ar": "Перевод на арабский",
     "credits_contrib_swipe": "Более отзывчивый свайп вниз в плеере",
     "credits_contrib_ads": "Фильтрация рекламы в трансляциях",
     "update_title": "Доступно обновление",

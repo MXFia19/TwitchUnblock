@@ -2103,7 +2103,7 @@ Settings → About):
 * [Domenico-lel](https://github.com/Domenico-lel) — Italian translation
 * [kinboy56](https://github.com/kinboy56) — Japanese translation
 * [trend0522](https://github.com/trend0522) — Traditional Chinese translation
-* [ipapplus](https://github.com/ipapplus) — Arabic translation (🧪, not yet listed in the app)
+* [ipapplus](https://github.com/ipapplus) — Arabic translation (🧪)
 * [dwojc6](https://github.com/dwojc6) — more responsive swipe-down on the player
 * [ihavenoface](https://github.com/ihavenoface) — ad filtering on lives
 

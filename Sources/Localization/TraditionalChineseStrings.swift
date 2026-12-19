@@ -305,6 +305,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "credits_contrib_it": "義大利文翻譯",
     "credits_contrib_ja": "日文翻譯",
     "credits_contrib_zhHant": "繁體中文翻譯",
+    "credits_contrib_ar": "阿拉伯文翻譯",
     "credits_contrib_swipe": "播放器下滑手勢更靈敏",
     "credits_contrib_ads": "直播廣告過濾",
     "update_title": "有可用更新",

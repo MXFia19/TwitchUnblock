@@ -325,6 +325,7 @@ let kArabicStrings: [String: String] = [
     "credits_contrib_it": "الترجمة الإيطالية",
     "credits_contrib_ja": "الترجمة اليابانية",
     "credits_contrib_zhHant": "الترجمة الصينية التقليدية",
+    "credits_contrib_ar": "الترجمة العربية",
     "credits_contrib_swipe": "تحسين استجابة السحب لأسفل في المشغل",
     "credits_contrib_ads": "تصفية الإعلانات في عمليات البث المباشر",
     "update_title": "يتوفر تحديث",

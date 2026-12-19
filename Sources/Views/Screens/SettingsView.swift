@@ -3003,7 +3003,7 @@ struct SettingsView: View {
 // MARK: – Contributeurs
 /// Personnes qui ont contribué à l'app sur GitHub, dans Réglages → À propos.
 /// Pour en ajouter une : une ligne dans `all`, et la clé de son apport dans
-/// les sept langues (Constants.swift et Localization/). Le pseudo GitHub ne se
+/// les huit langues (Constants.swift et Localization/). Le pseudo GitHub ne se
 /// traduit pas ; il donne aussi l'adresse de son profil.
 struct Contributor: Identifiable, Sendable {
     let login: String
@@ -3017,6 +3017,7 @@ struct Contributor: Identifiable, Sendable {
         Contributor(login: "Domenico-lel", contributionKey: "credits_contrib_it"),
         Contributor(login: "kinboy56", contributionKey: "credits_contrib_ja"),
         Contributor(login: "trend0522", contributionKey: "credits_contrib_zhHant"),
+        Contributor(login: "ipapplus", contributionKey: "credits_contrib_ar"),
         Contributor(login: "dwojc6", contributionKey: "credits_contrib_swipe"),
         Contributor(login: "ihavenoface", contributionKey: "credits_contrib_ads"),
     ]

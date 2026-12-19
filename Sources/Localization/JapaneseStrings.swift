@@ -327,6 +327,7 @@ let kJapaneseStrings: [String: String] = [
     "credits_contrib_it": "イタリア語翻訳",
     "credits_contrib_ja": "日本語翻訳",
     "credits_contrib_zhHant": "繁体字中国語の翻訳",
+    "credits_contrib_ar": "アラビア語翻訳",
     "credits_contrib_swipe": "プレーヤーの下スワイプをより軽快に",
     "credits_contrib_ads": "ライブ配信の広告フィルタリング",
     "update_title": "アップデートがあります",

@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.125",
+          "buildVersion": "495",
+          "date": "2026-12-19T15:11:31Z",
+          "localizedDescription": "- Discover → Following: the same feed with only the channels you follow that are live.\n- A live channel's page plays a muted preview over its thumbnail, like on Twitch (Settings → Player to turn it off).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-495/TwitchUnblock-Test-1.7.125.ipa",
+          "size": 5508518,
+          "commit": "1542f85045b6c53d17fd3fc5a67f34025ff39050"
+        },
+        {
           "version": "1.7.124",
           "buildVersion": "494",
           "date": "2026-12-19T14:38:59Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-461/TwitchUnblock.ipa",
           "size": 5141300,
           "commit": "0a33e46c2b76ae19fabd38745748c0b18e7c03e6"
-        },
-        {
-          "version": "1.7.89",
-          "buildVersion": "460",
-          "date": "2026-12-05T14:14:24Z",
-          "localizedDescription": "- Chat of an offline channel: when the channel goes live, a banner tells you, with a Watch button that starts the live.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-460/TwitchUnblock.ipa",
-          "size": 5137700,
-          "commit": "25802bee43842ccc7702b9a78822b6068e1eae96"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.124",
-      "versionDate": "2026-12-19T14:38:59Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-494/TwitchUnblock-Test-1.7.124.ipa",
-      "size": 5493353
+      "version": "1.7.125",
+      "versionDate": "2026-12-19T15:11:31Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-495/TwitchUnblock-Test-1.7.125.ipa",
+      "size": 5508518
     }
   ],
   "news": []

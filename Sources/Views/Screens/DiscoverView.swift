@@ -38,11 +38,13 @@ final class DiscoverFeed: ObservableObject {
     }
 
     enum Preview: Equatable { case loading, ready, failed }
-    enum Mode: Hashable { case live, clips }
+    /// Lives du top, lives des chaînes suivies (fb_mxui8m4x) ou clips.
+    enum Mode: Hashable { case live, following, clips }
 
     /// Mode affiché, et page affichée dans chacun.
     @Published var mode = Mode.live
     @Published var liveIndex = 0
+    @Published var followIndex = 0
     @Published var clipIndex = 0
     /// Écrans du fil affichés (deux le temps d'un changement de thème) : à 0,
     /// un chargement fini après la sortie de l'onglet ne relance aucun aperçu.
@@ -54,6 +56,11 @@ final class DiscoverFeed: ObservableObject {
     @Published private(set) var livesFailed = false
     @Published private(set) var clipsLoaded = false
     @Published private(set) var clipsFailed = false
+    /// Chaînes suivies en direct (compte Twitch et cet appareil).
+    @Published private(set) var followed: [TwitchStream] = []
+    @Published private(set) var followedLoaded = false
+    @Published private(set) var followedFailed = false
+    private var followedAt = Date.distantPast
     /// État de l'aperçu, par page (« live:<login> », « clip:<slug> »).
     @Published private(set) var preview: [String: Preview] = [:]
     /// Photo des chaînes, connue une fois leur live résolu.
@@ -152,6 +159,39 @@ final class DiscoverFeed: ObservableObject {
         return list.filter { seen.insert($0.userLogin.lowercased()).inserted }
     }
 
+    // MARK: Lives des chaînes suivies
+    /// Chaînes suivies en direct, sur le compte Twitch et sur cet appareil,
+    /// les plus regardées d'abord, comme l'onglet Suivis de Twitch. Relues
+    /// après 2 min (retour sur la page) ; `force` : tout de suite. La page
+    /// affichée garde sa chaîne si elle est toujours en direct.
+    func loadFollowed(store: AppStore, force: Bool = false) async {
+        guard force || followed.isEmpty || Date().timeIntervalSince(followedAt) > 120 else { return }
+        followedFailed = false
+        if force || store.accountFollowLogins.isEmpty || store.twitchToken == nil {
+            await store.loadAccountFollowLogins()
+        }
+        var seen = Set<String>()
+        let logins = (store.accountFollowLogins + store.localFollows)
+            .map { $0.lowercased() }
+            .filter { seen.insert($0).inserted }
+        guard !logins.isEmpty else {
+            followed = []
+            followedLoaded = true
+            followedAt = Date()
+            return
+        }
+        guard let list = await getLiveStreamsGQL(logins: logins) else {
+            followedFailed = followed.isEmpty
+            followedLoaded = true
+            return
+        }
+        let current = followed.indices.contains(followIndex) ? followed[followIndex].userLogin.lowercased() : nil
+        followed = unique(list).sorted { $0.viewerCount > $1.viewerCount }
+        followIndex = current.flatMap { c in followed.firstIndex { $0.userLogin.lowercased() == c } } ?? 0
+        followedLoaded = true
+        followedAt = Date()
+    }
+
     // MARK: Clips du moment
     /// Clips les plus vus des dernières 24 h des chaînes du top. `force` :
     /// relus même déjà chargés (Réessayer).
@@ -183,19 +223,44 @@ final class DiscoverFeed: ObservableObject {
     /// mobiles).
     func show(live s: TwitchStream) {
         let login = s.userLogin.lowercased()
-        start("live:" + login, loop: false, avatarFor: login) {
-            let data = await getLive(channelName: login)
-            guard let links = data.links, !links.isEmpty else { return (nil, data.avatar) }
-            let pref = NetworkStatus.shared.isCellular ? "160" : "360"
-            let key = preferredQualityKey(Array(links.keys), pref: pref, variants: data.variants)
-            return (links[key].flatMap { URL(string: $0) }, data.avatar)
-        }
+        start("live:" + login, loop: false, avatarFor: login) { await Self.previewURL(login) }
+    }
+
+    /// Adresse de l'aperçu d'un live, et la photo de la chaîne.
+    private static func previewURL(_ login: String) async -> (URL?, String?) {
+        let data = await getLive(channelName: login)
+        guard let links = data.links, !links.isEmpty else { return (nil, data.avatar) }
+        let pref = NetworkStatus.shared.isCellular ? "160" : "360"
+        let key = preferredQualityKey(Array(links.keys), pref: pref, variants: data.variants)
+        return (links[key].flatMap { URL(string: $0) }, data.avatar)
+    }
+
+    // MARK: Aperçu sur la page d'une chaîne
+    /// Page d'une chaîne en direct (fb_mxui8m4x) : le même lecteur et le même
+    /// son que le fil, sous la clé « channel:<login> ». L'adresse trouvée
+    /// pour sa page de Découvrir resservit.
+    func show(channel login: String) {
+        let l = login.lowercased()
+        start("channel:" + l, loop: false, avatarFor: nil, cache: "live:" + l) { await Self.previewURL(l) }
+    }
+
+    /// Page de la chaîne fermée, ou aperçu plus permis : rien n'est arrêté
+    /// si une autre page joue déjà (fil de Découvrir revenu à l'écran).
+    func stop(channel login: String) {
+        if playing == "channel:" + login.lowercased() { stop() }
+    }
+
+    /// Aperçus du fil arrêtés, sauf celui de la page d'une chaîne, ouverte
+    /// dans une feuille par-dessus l'onglet (l'onglet n'est alors plus actif).
+    func stopFeed() {
+        if playing?.hasPrefix("channel:") != true { stop() }
     }
 
     /// Aperçu de la page affichée, à la demande (▶︎, lecture automatique coupée).
     func showCurrent() {
         switch mode {
         case .live:  if lives.indices.contains(liveIndex) { show(live: lives[liveIndex]) }
+        case .following: if followed.indices.contains(followIndex) { show(live: followed[followIndex]) }
         case .clips: if clips.indices.contains(clipIndex) { show(clip: clips[clipIndex]) }
         }
     }
@@ -209,8 +274,9 @@ final class DiscoverFeed: ObservableObject {
         }
     }
 
-    private func start(_ key: String, loop: Bool, avatarFor login: String?,
+    private func start(_ key: String, loop: Bool, avatarFor login: String?, cache: String? = nil,
                        resolve: @escaping () async -> (URL?, String?)) {
+        let cacheKey = cache ?? key
         // Un lecteur est ouvert : rien ne repart dessous.
         guard !DiscoverGate.shared.blocked else { return }
         guard playing != key else {
@@ -222,8 +288,8 @@ final class DiscoverFeed: ObservableObject {
         applyAudio()
         player.pause()
         player.replaceCurrentItem(with: nil)
-        if let r = resolved[key], Date().timeIntervalSince(r.at) < 300 {
-            attach(r.url, key: key, loop: loop)
+        if let r = resolved[cacheKey], Date().timeIntervalSince(r.at) < 300 {
+            attach(r.url, key: key, cacheKey: cacheKey, loop: loop)
             return
         }
         preview[key] = .loading
@@ -236,12 +302,12 @@ final class DiscoverFeed: ObservableObject {
                 self.preview[key] = .failed
                 return
             }
-            self.resolved[key] = (url, Date())
-            self.attach(url, key: key, loop: loop)
+            self.resolved[cacheKey] = (url, Date())
+            self.attach(url, key: key, cacheKey: cacheKey, loop: loop)
         }
     }
 
-    private func attach(_ url: URL, key: String, loop: Bool) {
+    private func attach(_ url: URL, key: String, cacheKey: String, loop: Bool) {
         guard !DiscoverGate.shared.blocked else { return }
         let item = AVPlayerItem(url: url)
         item.preferredForwardBufferDuration = 2
@@ -268,7 +334,7 @@ final class DiscoverFeed: ObservableObject {
                 self.statusWatch = nil
                 self.preview[key] = .failed
                 // Adresse oubliée : revenir sur la page la cherche à nouveau.
-                self.resolved[key] = nil
+                self.resolved[cacheKey] = nil
                 self.player.replaceCurrentItem(with: nil)
                 if self.playing == key { self.playing = nil }
             }
@@ -349,7 +415,11 @@ struct DiscoverView: View {
         ZStack(alignment: .top) {
             Color.black
             GeometryReader { geo in
-                if feed.mode == .live { livePages(geo.size) } else { clipPages(geo.size) }
+                switch feed.mode {
+                case .live: livePages(geo.size)
+                case .following: followedPages(geo.size)
+                case .clips: clipPages(geo.size)
+                }
             }
             picker.padding(.top, 10)
         }
@@ -364,11 +434,22 @@ struct DiscoverView: View {
             }
             feed.removeHidden(keep: store.showsStream, keepChannel: store.showsChannel)
             if feed.mode == .clips { await feed.loadClips() }
+            if feed.mode == .following { await feed.loadFollowed(store: store) }
             refresh()
         }
         .onChange(of: feed.mode) { m in
             Task {
                 if m == .clips { await feed.loadClips() }
+                if m == .following { await feed.loadFollowed(store: store) }
+                refresh()
+            }
+        }
+        .onChange(of: feed.followIndex) { _ in refresh() }
+        // Compte connecté, changé ou déconnecté : les suivies sont relues.
+        .onChange(of: store.twitchToken) { _ in
+            guard feed.mode == .following else { return }
+            Task {
+                await feed.loadFollowed(store: store, force: true)
                 refresh()
             }
         }
@@ -383,7 +464,11 @@ struct DiscoverView: View {
         .onReceive(NotificationCenter.default.publisher(for: .tuTabReselected)) { note in
             guard (note.object as? MainTabView.TabName) == .discover else { return }
             withAnimation {
-                if feed.mode == .live { feed.liveIndex = 0 } else { feed.clipIndex = 0 }
+                switch feed.mode {
+                case .live: feed.liveIndex = 0
+                case .following: feed.followIndex = 0
+                case .clips: feed.clipIndex = 0
+                }
             }
         }
         // Chaîne ou catégorie masquée (menu ⋯ d'une page) : elle quitte le
@@ -399,13 +484,13 @@ struct DiscoverView: View {
         }
         .onDisappear {
             feed.screens = max(0, feed.screens - 1)
-            feed.stop()
+            feed.stopFeed()
         }
     }
 
     /// Top relu depuis sa première page, puis les clips si c'est leur mode.
     private func loadTop() async {
-        feed.stop()
+        feed.stopFeed()
         await feed.loadLives(lang: lang, keep: store.showsStream)
         feed.liveIndex = 0
         feed.clipIndex = 0
@@ -418,12 +503,16 @@ struct DiscoverView: View {
     private func refresh() {
         // Lecture automatique coupée (Réglages) : rien ne part seul, et un
         // aperçu lancé à la main s'arrête en changeant de page.
-        guard canPlay, feed.screens > 0, store.discoverAutoplay else { feed.stop(); return }
+        // L'aperçu de la page d'une chaîne, ouverte par-dessus l'onglet,
+        // continue (stopFeed).
+        guard canPlay, feed.screens > 0, store.discoverAutoplay else { feed.stopFeed(); return }
         switch feed.mode {
         case .live:
-            if feed.lives.indices.contains(feed.liveIndex) { feed.show(live: feed.lives[feed.liveIndex]) } else { feed.stop() }
+            if feed.lives.indices.contains(feed.liveIndex) { feed.show(live: feed.lives[feed.liveIndex]) } else { feed.stopFeed() }
+        case .following:
+            if feed.followed.indices.contains(feed.followIndex) { feed.show(live: feed.followed[feed.followIndex]) } else { feed.stopFeed() }
         case .clips:
-            if feed.clips.indices.contains(feed.clipIndex) { feed.show(clip: feed.clips[feed.clipIndex]) } else { feed.stop() }
+            if feed.clips.indices.contains(feed.clipIndex) { feed.show(clip: feed.clips[feed.clipIndex]) } else { feed.stopFeed() }
         }
     }
 
@@ -442,6 +531,28 @@ struct DiscoverView: View {
                     feed.stop()
                     onPlayLive(login)
                 }, onChannel: { openChannel(feed.lives[i].userLogin) })
+            }
+        }
+    }
+
+    /// Chaînes suivies en direct, page par page comme le top.
+    @ViewBuilder
+    private func followedPages(_ size: CGSize) -> some View {
+        if feed.followed.isEmpty {
+            status(loaded: feed.followedLoaded, failed: feed.followedFailed, empty: "discover_following_empty") {
+                Task {
+                    await feed.loadFollowed(store: store, force: true)
+                    refresh()
+                }
+            }
+        } else {
+            VerticalPager(count: feed.followed.count, index: $feed.followIndex, size: size) { i in
+                DiscoverLivePage(stream: feed.followed[i], isCurrent: i == feed.followIndex, bottomInset: bottomInset,
+                                 feed: feed, onOpen: {
+                    let login = feed.followed[i].userLogin
+                    feed.stop()
+                    onPlayLive(login)
+                }, onChannel: { openChannel(feed.followed[i].userLogin) })
             }
         }
     }
@@ -480,12 +591,13 @@ struct DiscoverView: View {
     }
 
     /// Chargement, échec (avec Réessayer) ou fil vide.
-    private func status(loaded: Bool, failed: Bool, retry: @escaping () -> Void) -> some View {
+    private func status(loaded: Bool, failed: Bool, empty: String = "discover_empty",
+                        retry: @escaping () -> Void) -> some View {
         VStack(spacing: 14) {
             if !loaded {
                 ProgressView().tint(.white)
             } else {
-                Text(store.t(failed ? "err_network" : "discover_empty"))
+                Text(store.t(failed ? "err_network" : empty))
                     .font(.tSystem(size: 15)).foregroundColor(.tMuted)
                     .multilineTextAlignment(.center)
                 Button(store.t("retry"), action: retry)
@@ -500,6 +612,7 @@ struct DiscoverView: View {
     private var picker: some View {
         HStack(spacing: 4) {
             pickerButton(.live, store.t("discover_live"))
+            pickerButton(.following, store.t("discover_following"))
             pickerButton(.clips, store.t("discover_clips"))
         }
         .padding(4)
@@ -932,6 +1045,62 @@ private struct DiscoverFollowButton: View {
                 follow.loadLocal(login: login, store: store)
             }
         }
+    }
+}
+
+// MARK: – Aperçu sur la page d'une chaîne
+/// Chaîne en direct : son aperçu muet par-dessus la miniature de sa page,
+/// comme sur Twitch (fb_mxui8m4x). Même lecteur et même bouton du son que
+/// Découvrir (DiscoverFeed.show(channel:)) ; rien sous un lecteur ouvert,
+/// hors premier plan, ni le réglage coupé (Réglages → Lecteur).
+struct ChannelLivePreview: View {
+    let login: String
+    @ObservedObject private var feed = DiscoverFeed.shared
+    @ObservedObject private var gate = DiscoverGate.shared
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var shown = false
+
+    private var key: String { "channel:" + login.lowercased() }
+    private var canPlay: Bool { shown && store.channelLivePreview && scenePhase == .active && !gate.blocked }
+
+    var body: some View {
+        Color.clear
+            .overlay {
+                if feed.playing == key { DiscoverVideoLayer(player: feed.player) }
+            }
+            .overlay {
+                if feed.playing == key, feed.preview[key] == .loading { ProgressView().tint(.white) }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if feed.playing == key, feed.preview[key] == .ready {
+                    Button {
+                        feed.toggleSound()
+                    } label: {
+                        Image(systemName: feed.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                            .font(.system(size: 13, weight: .bold)).foregroundColor(.white)
+                            .frame(width: 32, height: 32)
+                            .background(Color.black.opacity(0.55)).clipShape(Circle())
+                            .padding(8)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(store.t(feed.muted ? "discover_unmute" : "discover_mute"))
+                }
+            }
+            .onAppear {
+                shown = true
+                update()
+            }
+            .onDisappear {
+                shown = false
+                feed.stop(channel: login)
+            }
+            .onChange(of: canPlay) { _ in update() }
+    }
+
+    private func update() {
+        if canPlay { feed.show(channel: login) } else { feed.stop(channel: login) }
     }
 }
 

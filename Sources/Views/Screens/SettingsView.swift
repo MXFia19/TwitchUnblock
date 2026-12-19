@@ -1681,6 +1681,10 @@ struct SettingsView: View {
         toggleRow(store.t("discover_autoplay"), store.t("discover_autoplay_sub"),
                   $store.discoverAutoplay, log: "Lecture automatique dans Découvrir")
             .padding(.top, 8)
+        // Page d'une chaîne en direct : aperçu muet (fb_mxui8m4x).
+        toggleRow(store.t("channel_live_preview"), store.t("channel_live_preview_sub"),
+                  $store.channelLivePreview, log: "Aperçu du direct sur la page d'une chaîne")
+            .padding(.top, 8)
     }
 
     /// Écran verrouillé ou autre app, sans PiP : la lecture continue, passe au

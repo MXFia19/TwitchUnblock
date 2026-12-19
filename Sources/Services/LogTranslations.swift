@@ -140,6 +140,7 @@ enum LogTranslator {
         "Alertes de mise à jour": ["Update alerts", "Avisos de actualización", "Уведомления об обновлениях"],
         "alphabétique": ["alphabetical", "alfabético", "по алфавиту"],
         "Ancien build installé sous le numéro de la dernière version": ["Old build installed under the latest version's number", "Compilación antigua instalada con el número de la última versión", "Старая сборка установлена под номером последней версии"],
+        "Aperçu du direct sur la page d'une chaîne": ["Live preview on a channel page", "Vista previa del directo en la página de un canal", "Превью эфира на странице канала"],
         "appel en cours : reprise à la fin de l'interruption": ["call in progress: resuming when the interruption ends", "llamada en curso: se reanudará al terminar la interrupción", "идёт звонок: продолжение после окончания прерывания"],
         "Appui long : lecture en 2×": ["Press and hold: playing at 2×", "Pulsación larga: reproducción a 2×", "Долгое нажатие: воспроизведение в 2×"],
         "Arrêt brutal de l'app pendant la session précédente (plantage probable)": ["The app stopped abruptly during the previous session (probably a crash)", "La app se detuvo de golpe durante la sesión anterior (probablemente un fallo)", "Приложение внезапно остановилось во время прошлого сеанса (вероятно, сбой)"],

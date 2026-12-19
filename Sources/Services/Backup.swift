@@ -229,6 +229,7 @@ enum Backup {
             "ios_playerSwipes": store.playerSwipes,
             "ios_showLiveMiniPlayer": store.showLiveMiniPlayer,
             "ios_discoverAutoplay": store.discoverAutoplay,
+            "ios_channelLivePreview": store.channelLivePreview,
             "ios_spatialAudio": store.spatialAudio,
             "ios_restoreMuted": store.restoreMutedAudio,
             "ios_chatFontSize": store.chatFontSize,
@@ -618,6 +619,7 @@ enum Backup {
         bool("ios_playerSwipes") { store.playerSwipes = $0 }
         bool("ios_showLiveMiniPlayer") { store.showLiveMiniPlayer = $0 }
         bool("ios_discoverAutoplay") { store.discoverAutoplay = $0 }
+        bool("ios_channelLivePreview") { store.channelLivePreview = $0 }
         if let v = s["ios_spatialAudio"] as? String, ["auto", "off"].contains(v) {
             store.spatialAudio = v
             ok("ios_spatialAudio")

@@ -376,7 +376,8 @@ private let translations: [Lang: [String: String]] = [
     .fr: [
         "title": "Regarder Twitch sans Sub",
         "tab_home": "Accueil", "tab_search": "Recherche", "tab_library": "Mes VODs",
-        "tab_discover": "Découvrir", "discover_live": "Live", "discover_clips": "Clips",
+        "tab_discover": "Découvrir", "discover_live": "Live", "discover_clips": "Clips", "discover_following": "Suivies", "discover_following_empty": "Aucune chaîne suivie n'est en direct pour l'instant.",
+        "channel_live_preview": "Aperçu du direct sur la page d'une chaîne", "channel_live_preview_sub": "Une chaîne en direct joue un aperçu muet à la place de sa miniature, comme sur Twitch (160p en données mobiles).",
         "discover_empty": "Rien à découvrir pour l'instant.", "discover_no_preview": "Aperçu indisponible",
         "discover_tap": "Ouvrir le lecteur",
         "discover_unmute": "Activer le son", "discover_mute": "Couper le son",
@@ -1347,7 +1348,8 @@ private let translations: [Lang: [String: String]] = [
     .en: [
         "title": "Watch Twitch No Sub",
         "tab_home": "Home", "tab_search": "Search", "tab_library": "My VODs",
-        "tab_discover": "Discover", "discover_live": "Live", "discover_clips": "Clips",
+        "tab_discover": "Discover", "discover_live": "Live", "discover_clips": "Clips", "discover_following": "Following", "discover_following_empty": "None of the channels you follow is live right now.",
+        "channel_live_preview": "Live preview on a channel page", "channel_live_preview_sub": "A live channel plays a muted preview instead of its thumbnail, like on Twitch (160p on mobile data).",
         "discover_empty": "Nothing to discover right now.", "discover_no_preview": "Preview unavailable",
         "discover_tap": "Open the player",
         "discover_unmute": "Turn sound on", "discover_mute": "Mute",
@@ -2318,7 +2320,8 @@ private let translations: [Lang: [String: String]] = [
     .es: [
         "title": "Ver Twitch sin Sub",
         "tab_home": "Inicio", "tab_search": "Buscar", "tab_library": "Mis VODs",
-        "tab_discover": "Descubrir", "discover_live": "Directos", "discover_clips": "Clips",
+        "tab_discover": "Descubrir", "discover_live": "Directos", "discover_clips": "Clips", "discover_following": "Seguidos", "discover_following_empty": "Ninguno de los canales que sigues está en directo ahora.",
+        "channel_live_preview": "Vista previa del directo en la página de un canal", "channel_live_preview_sub": "Un canal en directo reproduce una vista previa sin sonido en lugar de su miniatura, como en Twitch (160p con datos móviles).",
         "discover_empty": "Nada que descubrir por ahora.", "discover_no_preview": "Vista previa no disponible",
         "discover_tap": "Abrir el reproductor",
         "discover_unmute": "Activar el sonido", "discover_mute": "Silenciar",

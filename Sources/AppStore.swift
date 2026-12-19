@@ -1033,6 +1033,12 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(discoverAutoplay, forKey: "cfg_discover_autoplay") }
     }
 
+    /// Page d'une chaîne en direct : aperçu muet du direct à la place de sa
+    /// miniature, comme sur Twitch (fb_mxui8m4x).
+    @Published var channelLivePreview: Bool = UserDefaults.standard.object(forKey: "cfg_channel_live_preview") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(channelLivePreview, forKey: "cfg_channel_live_preview") }
+    }
+
     // MARK: – Débogage (section temporaire)
     /// Afficher la latence du direct par-dessus le lecteur.
     @Published var showLatency: Bool = false {
@@ -1290,6 +1296,7 @@ final class AppStore: ObservableObject {
         playerSwipes       = ud.object(forKey: "cfg_player_swipes") as? Bool ?? false
         showLiveMiniPlayer = ud.object(forKey: "cfg_show_live_mini_player") as? Bool ?? true
         discoverAutoplay   = ud.object(forKey: "cfg_discover_autoplay") as? Bool ?? true
+        channelLivePreview = ud.object(forKey: "cfg_channel_live_preview") as? Bool ?? true
         // Ramenées dans les bornes des curseurs : un import d'avant pouvait
         // les en sortir.
         chatFontSize       = Self.clamped(ud.object(forKey: "cfg_chat_font")    as? Double ?? 13, to: Self.chatFontRange)

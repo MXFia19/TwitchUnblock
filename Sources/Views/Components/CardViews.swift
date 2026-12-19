@@ -621,15 +621,19 @@ struct ChannelHeroView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: TSpace.md) {
 
-            // Aperçu du direct
+            // Aperçu du direct : la miniature, et le direct muet par-dessus
+            // (ChannelLivePreview) ; un toucher l'ouvre, comme Regarder.
             if isOnline, let thumb = thumbnailURL, !thumb.isEmpty {
                 ZStack(alignment: .topLeading) {
                     Thumbnail(url: thumb
                         .replacingOccurrences(of: "{width}", with: "440")
                         .replacingOccurrences(of: "{height}", with: "248"))
+                        .overlay(ChannelLivePreview(login: login))
                     TLiveBadge().padding(TSpace.sm)
                 }
                 .cornerRadius(TRadius.control)
+                .contentShape(Rectangle())
+                .onTapGesture { onWatchLive?() }
             }
 
             HStack(alignment: .top, spacing: TSpace.md) {

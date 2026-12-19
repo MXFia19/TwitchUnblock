@@ -930,6 +930,14 @@ iPhone apps.
   Discover** (on by default, kept in the backup; also in the Android app):
   off, a page only shows its picture, with ▶︎ to start its preview on demand
   (it stops when you swipe to another page); a tap still opens the live.
+  **Following** (between Live and Clips) is the same feed with only the
+  channels you follow that are live (Twitch account and this device), most
+  watched first; it reloads after 2 minutes, or with Retry when none is live. 🧪
+* 📺 **Live preview on a channel page** — a live channel's page plays a muted
+  preview of the live over its thumbnail, like on Twitch (360p, 160p on mobile
+  data; same speaker button as Discover); a tap on it opens the live. Nothing
+  plays under an open player or in the background. Settings → Player → **Live
+  preview on a channel page** (on by default, kept in the backup) turns it off. 🧪
 * 🏠 **Home** — your followed channels that are live (up to 300 at once), top
   streams (in your top streams language — Settings → General → Top streams,
   your device's by default — or worldwide; without an account, **Load more**
@@ -1552,6 +1560,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Preferred quality** (*Qualité préférée*) — default: Source (original) · The quality a live or VOD starts in: Source (original), 1080p, 720p, 480p, 360p, 160p or Audio only (*Source (originale)*, …, *Audio seul*). If it isn't offered, the closest one below is used. Picking a quality in the player replaces it.
 - **Quality on mobile data** (*Qualité en données mobiles*) — default: Auto (follows speed) · On mobile data, lives and VODs start in this quality: **Auto** (*Auto (selon le débit)*), **Same as Wi-Fi** (*Comme en Wi-Fi*), 720p, 480p, 360p or Audio only. Auto follows your connection speed, so the picture no longer freezes when the network weakens.
 - **Autoplay in Discover** (*Lecture automatique dans Découvrir*) — on by default · The Discover page on screen plays a muted preview. Turned off, each page shows just the picture, with ▶︎ to start the preview; a tap still opens the live.
+- **Live preview on a channel page** (*Aperçu du direct sur la page d'une chaîne*) — on by default · A live channel's page plays a muted preview instead of its thumbnail, like on Twitch (160p on mobile data). Turned off, just the thumbnail. 🧪
 - **Fill the screen (landscape)** (*Remplir l'écran (paysage)*) — off by default · In landscape, zooms the picture to the edges and crops some of the top and bottom. Turned off, the whole picture shows with even bars on the sides. No effect in portrait.
 - **Restore muted sound** (*Rétablir le son des passages coupés*) — on by default · Twitch mutes VOD parts with copyrighted music. For a day or two after the stream the original is still available, and the app puts it back when it can. No effect over AirPlay.
 - **Download on Wi-Fi only** (*Télécharger en Wi-Fi seulement*) — off by default · Nothing downloads over cellular data: a download waits for Wi-Fi, then resumes on its own. It's the same switch as in the download sheet.

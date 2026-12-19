@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.121",
+          "buildVersion": "491",
+          "date": "2026-12-19T13:03:26Z",
+          "localizedDescription": "- Settings → About: the Arabic translator is now listed among the contributors.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-491/TwitchUnblock-Test-1.7.121.ipa",
+          "size": 5487502,
+          "commit": "6d171117e33eb6868ae70f65fb2e44d03b04003a"
+        },
+        {
           "version": "1.7.120",
           "buildVersion": "490",
           "date": "2026-12-19T12:46:36Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-481/TwitchUnblock.ipa",
           "size": 5411103,
           "commit": "fb73e676d665421b52bbca399fa07a3a1b2bb1ab"
-        },
-        {
-          "version": "1.7.110",
-          "buildVersion": "479",
-          "date": "2026-12-12T18:39:30Z",
-          "localizedDescription": "- Opening a clip now says \"Loading clip...\" instead of \"Loading VOD...\"\n- The Playlists tab of a channel page now shows its playlists (Twitch refused the request, so it was always empty)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
-          "size": 5404622,
-          "commit": "cde17758cf2d7c05a41249202b4fa86ceee473c1"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.120",
-      "versionDate": "2026-12-19T12:46:36Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-490/TwitchUnblock-Test-1.7.120.ipa",
-      "size": 5487450
+      "version": "1.7.121",
+      "versionDate": "2026-12-19T13:03:26Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-491/TwitchUnblock-Test-1.7.121.ipa",
+      "size": 5487502
     }
   ],
   "news": []

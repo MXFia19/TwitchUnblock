@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.123",
+          "buildVersion": "493",
+          "date": "2026-12-19T13:43:07Z",
+          "localizedDescription": "- Settings → Chat → Turn off chat: video only. The chat and its button disappear, and double-tapping no longer brings it back.\n- VODs: when Twitch stitches ads into a VOD (seen in some countries), the app now removes them and plays the VOD without them.\n- Clips play again in every quality: Twitch changed where clip files live.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-493/TwitchUnblock-Test-1.7.123.ipa",
+          "size": 5493711,
+          "commit": "3375ebc5319ce7ba2ac6ae5161c6452db919bca4"
+        },
+        {
           "version": "1.7.122",
           "buildVersion": "492",
           "date": "2026-12-19T13:36:04Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-459/TwitchUnblock.ipa",
           "size": 5131713,
           "commit": "5fdd3e49fc6aac16629eb0805733c05641dc99c9"
-        },
-        {
-          "version": "1.7.87",
-          "buildVersion": "458",
-          "date": "2026-12-05T12:48:17Z",
-          "localizedDescription": "- Settings → About: a \"Support me on Ko-fi\" link under the Discord one.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-458/TwitchUnblock.ipa",
-          "size": 5126843,
-          "commit": "86e55f300877c4a4d13a034bf954334da7ceb1ed"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.122",
-      "versionDate": "2026-12-19T13:36:04Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-492/TwitchUnblock-Test-1.7.122.ipa",
-      "size": 5492746
+      "version": "1.7.123",
+      "versionDate": "2026-12-19T13:43:07Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-493/TwitchUnblock-Test-1.7.123.ipa",
+      "size": 5493711
     }
   ],
   "news": []

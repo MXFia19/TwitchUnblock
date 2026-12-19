@@ -1256,12 +1256,13 @@ iPhone apps.
   → About with “No Twitch account”). **Refresh** shows how many use the app
   today, over 7 days and over 30 days, how often they came back (1 day only,
   2 to 6 days, 7 to 29 days, 30 days and up) and the split by version.
-* 🌍 **Seven languages** — English (default), French, Spanish, Russian,
-  Italian, Japanese and Traditional Chinese (Taiwan), on the iPhone and the
-  Apple TV (where the default is the Apple TV's own language, English when
-  it isn't one of the seven). The Russian translation was made with AI; the Italian one was
+* 🌍 **Eight languages** — English (default), French, Spanish, Russian,
+  Italian, Japanese, Traditional Chinese (Taiwan) and Arabic 🧪, on the iPhone
+  and the Apple TV (where the default is the Apple TV's own language, English
+  when it isn't one of the eight). The Russian translation was made with AI; the Italian one was
   contributed by Domenico-lel, the Japanese one by kinboy56 and the
-  Traditional Chinese one by trend0522 (both made with AI), newer texts
+  Traditional Chinese one by trend0522 (both made with AI), the Arabic one
+  by ipapplus (🧪, the layout stays left to right for now), newer texts
   translated with AI. For these four, the iPhone app says so next to the
   language picker, with a button to report a mistake.
   On the iPhone, Settings → General → **App language** opens the list on its own page, like iOS's settings.
@@ -2102,6 +2103,7 @@ Settings → About):
 * [Domenico-lel](https://github.com/Domenico-lel) — Italian translation
 * [kinboy56](https://github.com/kinboy56) — Japanese translation
 * [trend0522](https://github.com/trend0522) — Traditional Chinese translation
+* [ipapplus](https://github.com/ipapplus) — Arabic translation (🧪, not yet listed in the app)
 * [dwojc6](https://github.com/dwojc6) — more responsive swipe-down on the player
 * [ihavenoface](https://github.com/ihavenoface) — ad filtering on lives
 

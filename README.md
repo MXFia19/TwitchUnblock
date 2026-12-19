@@ -102,7 +102,7 @@ Signing, version numbers and the backend are explained in [DOCUMENTATION.md](DOC
 ## 🙌 Contributors
 
 [Domenico-lel](https://github.com/Domenico-lel) (Italian) · [kinboy56](https://github.com/kinboy56) (Japanese) ·
-[trend0522](https://github.com/trend0522) (Traditional Chinese) · [dwojc6](https://github.com/dwojc6) (swipe-down on the player) ·
+[trend0522](https://github.com/trend0522) (Traditional Chinese) · [ipapplus](https://github.com/ipapplus) (Arabic 🧪) · [dwojc6](https://github.com/dwojc6) (swipe-down on the player) ·
 [ihavenoface](https://github.com/ihavenoface) (live ad filtering) · [everyone on GitHub](https://github.com/MXFia19/TwitchUnblock/graphs/contributors)
 
 ---

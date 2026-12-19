@@ -310,21 +310,21 @@ extension Color {
 
 // MARK: – Language
 enum Lang: String, CaseIterable, Identifiable {
-    case fr, en, es, ru, it, ja
+    case fr, en, es, ru, it, ja, ar
     /// Code de locale explicite : `rawValue` sert d'identifiant à
     /// `Locale(identifier:)` (formats de date) et au site (« zh-Hant »).
     case zhHant = "zh-Hant"
     var id: String { rawValue }
     var flag: String {
         switch self {
-        case .fr: "🇫🇷"; case .en: "🇬🇧"; case .es: "🇪🇸"; case .ru: "🇷🇺"; case .it: "🇮🇹"; case .ja: "🇯🇵"
+        case .fr: "🇫🇷"; case .en: "🇬🇧"; case .es: "🇪🇸"; case .ru: "🇷🇺"; case .it: "🇮🇹"; case .ja: "🇯🇵"; case .ar: "🇸🇦"
         case .zhHant: "🇹🇼"
         }
     }
     var label: String {
         switch self {
         case .fr: "Français"; case .en: "English"; case .es: "Español"; case .ru: "Русский"
-        case .it: "Italiano"; case .ja: "日本語"; case .zhHant: "繁體中文"
+        case .it: "Italiano"; case .ja: "日本語"; case .ar: "العربية"; case .zhHant: "繁體中文"
         }
     }
     /// Traduite avec l'IA, sans relecture : on le dit à côté du choix de
@@ -3287,6 +3287,8 @@ private let translations: [Lang: [String: String]] = [
     .ja: kJapaneseStrings,
     // Chinois traditionnel (Taïwan) : Localization/TraditionalChineseStrings.swift.
     .zhHant: kTraditionalChineseStrings,
+    // Arabe : dans son propre fichier (Localization/ArabicStrings.swift).
+    .ar: kArabicStrings,
 ]
 
 /// Une clé absente d'une langue retombe sur l'anglais, puis sur la clé
@@ -3308,6 +3310,11 @@ func translatePlural(_ key: String, _ n: Int, _ lang: Lang, abbreviated: Bool = 
         form = d == 1 && h != 11 ? "one"
             : (2...4).contains(d) && !(12...14).contains(h) ? "few" : "many"
     case .fr: form = abs(n) < 2 ? "one" : "other"
+    case .ar:
+        let h = abs(n) % 100
+        form = abs(n) == 1 ? "one"
+            : (3...10).contains(h) ? "few"
+            : (11...99).contains(h) ? "many" : "other"
     default:  form = abs(n) == 1 ? "one" : "other"
     }
     return translations[lang]?["\(key)_\(form)"] ?? translate(key, lang)

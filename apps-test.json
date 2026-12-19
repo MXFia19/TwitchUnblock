@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.122",
+          "buildVersion": "492",
+          "date": "2026-12-19T13:36:04Z",
+          "localizedDescription": "- VODs: when Twitch stitches ads into a VOD (seen in some countries), the app now removes them and plays the VOD without them.\n- Clips play again in every quality: Twitch changed where clip files live.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-492/TwitchUnblock-Test-1.7.122.ipa",
+          "size": 5492746,
+          "commit": "1aff97745bcb6a4a3cae5557fdbf7c78da2c3f7f"
+        },
+        {
           "version": "1.7.121",
           "buildVersion": "491",
           "date": "2026-12-19T13:03:26Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-458/TwitchUnblock.ipa",
           "size": 5126843,
           "commit": "86e55f300877c4a4d13a034bf954334da7ceb1ed"
-        },
-        {
-          "version": "1.7.86",
-          "buildVersion": "457",
-          "date": "2026-12-05T12:08:11Z",
-          "localizedDescription": "- Picture in Picture: the player now fades out where it is while the picture flies into the window, instead of sliding down as a big black box.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-457/TwitchUnblock.ipa",
-          "size": 5126566,
-          "commit": "ce3a676fe29841c0d6216d98bbb8f43e872730de"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.121",
-      "versionDate": "2026-12-19T13:03:26Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-491/TwitchUnblock-Test-1.7.121.ipa",
-      "size": 5487502
+      "version": "1.7.122",
+      "versionDate": "2026-12-19T13:36:04Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-492/TwitchUnblock-Test-1.7.122.ipa",
+      "size": 5492746
     }
   ],
   "news": []

@@ -196,6 +196,48 @@ struct TwitchAdPlaylist {
         return out.joined(separator: "\n")
     }
 
+    /// VOD : segments de pub retirés pour de bon (fb_mxsa8iie : des pubs
+    /// cousues dans chaque VOD, vu au Japon). Une VOD n'a pas de bord à
+    /// attendre : sans eux, la lecture va de l'émission à l'émission, et les
+    /// minutes du chat, des chapitres et de la reprise restent celles de la
+    /// VOD. Leurs DATERANGE partent aussi (plus de son coupé ni de compte à
+    /// rebours). Un #EXT-X-MAP ou #EXT-X-KEY qui ne sert qu'à des pubs part
+    /// avec elles ; deux #EXT-X-DISCONTINUITY de suite n'en font plus qu'une.
+    /// nil si aucun segment n'est reconnu comme pub.
+    func removingAds() -> String? {
+        let ads = Set(segments.filter(\.ad).map(\.line))
+        guard !ads.isEmpty, ads.count < segments.count else { return nil }
+        let perSegment = ["#EXTINF:", "#EXT-X-BYTERANGE:", "#EXT-X-PROGRAM-DATE-TIME:", "#EXT-X-GAP", "#EXT-X-BITRATE:"]
+        var drop = Set<Int>()
+        var previous = -1
+        for segment in segments {
+            if ads.contains(segment.line) {
+                drop.insert(segment.line)
+                for i in (previous + 1)..<segment.line where perSegment.contains(where: { lines[i].hasPrefix($0) }) {
+                    drop.insert(i)
+                }
+            }
+            previous = segment.line
+        }
+        for (i, line) in lines.enumerated() where line.hasPrefix("#EXT-X-DATERANGE:") {
+            if Self.isAd(className: Self.attribute(line, "CLASS"), id: Self.attribute(line, "ID")) { drop.insert(i) }
+        }
+        for tag in ["#EXT-X-MAP:", "#EXT-X-KEY:"] {
+            let at = lines.indices.filter { lines[$0].hasPrefix(tag) }
+            for (n, start) in at.enumerated() {
+                let end = n + 1 < at.count ? at[n + 1] : lines.count
+                let scoped = segments.filter { $0.line > start && $0.line < end }
+                if !scoped.isEmpty, scoped.allSatisfy({ ads.contains($0.line) }) { drop.insert(start) }
+            }
+        }
+        var out: [String] = []
+        for (i, line) in lines.enumerated() where !drop.contains(i) {
+            if line == "#EXT-X-DISCONTINUITY", out.last == "#EXT-X-DISCONTINUITY" { continue }
+            out.append(line)
+        }
+        return out.joined(separator: "\n")
+    }
+
     func adWait(window: TimeInterval) -> TimeInterval {
         guard let edge = segments.last?.end else {
             // A title still identifies an ad without timestamps. Never claim

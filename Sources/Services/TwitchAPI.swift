@@ -3630,13 +3630,22 @@ func getClip(slug: String) async -> ClipPlayback? {
       title broadcaster { login displayName } video { id } videoOffsetSeconds
       playbackAccessToken(params: { platform: "web", playerType: "site", playerBackend: "mediaplayer" }) { signature value }
       videoQualities { quality frameRate sourceURL }
+      assets { type videoQualities { quality frameRate sourceURL } }
     } }
     """
     guard let d = await gqlRequest(q, ["s": slug]),
           let c = d["clip"] as? [String: Any],
           let tok = c["playbackAccessToken"] as? [String: Any],
-          let sig = tok["signature"] as? String, let value = tok["value"] as? String,
-          let qualities = c["videoQualities"] as? [[String: Any]] else { return nil }
+          let sig = tok["signature"] as? String, let value = tok["value"] as? String else { return nil }
+    // Depuis décembre 2026, `videoQualities` ne donne plus qu'une adresse
+    // commune à toutes les qualités, sans « .mp4 » (…/landscape, servie en
+    // binary/octet-stream). Les fichiers par qualité (…/h264/1080/index.mp4)
+    // sont dans `assets` : l'original (SOURCE) d'abord, sinon la version
+    // recadrée, sinon l'ancienne liste.
+    let assets = c["assets"] as? [[String: Any]] ?? []
+    let ordered = assets.filter { $0["type"] as? String == "SOURCE" } + assets
+    guard let qualities = ordered.lazy.compactMap({ $0["videoQualities"] as? [[String: Any]] }).first(where: { !$0.isEmpty })
+            ?? c["videoQualities"] as? [[String: Any]] else { return nil }
     var allowed = CharacterSet.urlQueryAllowed
     allowed.remove(charactersIn: "&+=?#")
     let token = value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value

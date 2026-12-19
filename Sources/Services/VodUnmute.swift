@@ -77,6 +77,24 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
         links.mapValues { wrapped(unwrap($0), mutedScheme) }
     }
 
+    /// Pubs cousues dans cette VOD ? (fb_mxsa8iie : à chaque VOD, vu au
+    /// Japon ; jamais vu depuis la France.) Une lecture de la playlist de la
+    /// Source, 4 s au plus. Seulement si des segments sont reconnus (titre
+    /// « Amazon », ou dans une pause datée) : la VOD passe alors par ce
+    /// chargeur (`wrapMuted`), qui les retire ; sinon la lecture reste
+    /// directe, comme avant (AirPlay compris).
+    static func hasAds(_ links: QualityLinks) async -> Bool {
+        guard let link = links["Source"] ?? links.first(where: { !$0.value.contains("/audio_only/") })?.value,
+              let url = URL(string: unwrap(link)), url.scheme == "https",
+              let (data, resp) = try? await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: 4)),
+              (resp as? HTTPURLResponse)?.statusCode == 200 else { return false }
+        let text = String(decoding: data, as: UTF8.self)
+        guard text.contains("stitched-ad") || text.contains("Amazon") else { return false }
+        let found = TwitchAdPlaylist(text).segments.contains(where: \.ad)
+        logger.info("PUB", found ? "VOD avec des pubs : lue par l'app, pubs retirées" : "VOD : pubs annoncées, segments non reconnus")
+        return found
+    }
+
     /// Adresse emballée ; un chemin sans .m3u8 (Worker : `/api/proxy?url=…`
     /// pour toutes les qualités) reçoit le marqueur de LivePlaylistRewriter,
     /// retiré par `unwrap` : une adresse maison au même chemin, sans
@@ -330,7 +348,12 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
     /// Adresses rendues absolues (la base n'est plus celle du CDN), passages
     /// coupés remplacés par leur original quand le CDN l'a encore.
     /// Avec l'annonce à faire (nil : rien de coupé).
-    private func rewrite(_ text: String, base: URL, probe: Bool) async -> (String, Outcome?) {
+    private func rewrite(_ raw: String, base: URL, probe: Bool) async -> (String, Outcome?) {
+        // Pubs cousues dans la VOD (TwitchAdPlaylist.removingAds) : retirées.
+        let ads = TwitchAdPlaylist(raw)
+        let adCount = ads.segments.filter(\.ad).count
+        let text = ads.removingAds() ?? raw
+        if adCount > 0 { logger.info("PUB", "VOD : segments de pub retirés", "\(adCount)") }
         var lines = text.components(separatedBy: "\n")
         struct Muted { let index: Int; let original: URL; let start: Double; let duration: Double }
         var muted: [Muted] = []

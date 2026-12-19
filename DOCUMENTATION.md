@@ -133,7 +133,9 @@ iPhone apps.
 * ✂️ **Clips: full VOD and download** — ⋯ → **Watch in the VOD** opens the
   original VOD at the moment you're watching in the clip; ⋯ → **Download the
   clip** saves the MP4 in the quality being played, through iOS's share sheet
-  (Save Video, Files, AirDrop…).
+  (Save Video, Files, AirDrop…). Since December 2026, Twitch gives clips one
+  address for every quality, without “.mp4”: the app takes the per-quality
+  files from the clip's `assets` (the original first), on Android too. 🧪
 * 🎞 **Mini player** — the shrunk player (swipe down, or the back arrow)
   shows the video in small at the bottom, with play/pause and ✕; tap it to
   bring the player back full size. It's the same picture and sound as the
@@ -494,6 +496,14 @@ iPhone apps.
   now often deletes the original sound within hours: when one the app was
   about to play is refused, the VOD starts again at the same place with that
   VOD’s muted parts kept silent (Apple TV too).
+* 🚫 **Ads stitched into VODs** — a viewer in Japan got ads in every VOD
+  (`twitch-stitched-ad` in the VOD's playlist; none seen from France). When
+  a VOD opens, the app reads its Source playlist once (4 s at most): if it
+  finds ad segments (an “Amazon” title, or a segment inside a dated ad
+  break), the VOD goes through the app's own loader, which removes them for
+  good — with their date ranges, and an init map or key used only by them —
+  so the VOD's minutes (chat, chapters, resume) stay right. Otherwise the VOD
+  still plays directly, AirPlay included. Apple TV too. 🧪
 * 🔕 **VODs with no sound on Twitch** — some channels record only an empty
   audio track in their VODs (most likely OBS's VOD track turned on with no
   source on it): silent from start to end, on twitch.tv too, with nothing to

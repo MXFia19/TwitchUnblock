@@ -234,7 +234,14 @@ final class TVPlayerModel: ObservableObject {
             TVUsage.count("vod")
             // VOD récente avec des passages coupés : le son d'origine est
             // peut-être encore sur le CDN (VodUnmuteLoader).
-            links = VodUnmuteLoader.worthTrying(markers) ? VodUnmuteLoader.wrap(data.links) : data.links
+            // Pubs cousues dans la VOD : lue par le chargeur, qui les retire.
+            if VodUnmuteLoader.worthTrying(markers) {
+                links = VodUnmuteLoader.wrap(data.links)
+            } else if await VodUnmuteLoader.hasAds(data.links) {
+                links = VodUnmuteLoader.wrapMuted(data.links)
+            } else {
+                links = data.links
+            }
             variants = data.variants
             // VOD dont la piste audio est vide chez Twitch : dit par l'avis du
             // haut (12 s : pas de croix à la télécommande), comme sur l'iPhone.

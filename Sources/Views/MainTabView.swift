@@ -2774,7 +2774,10 @@ struct MainTabView: View {
                     // VOD récente avec des passages coupés : le son d'origine
                     // est peut-être encore sur le CDN (VodUnmuteLoader).
                     let unmute = store.restoreMutedAudio && VodUnmuteLoader.worthTrying(markers)
-                    let links = unmute ? VodUnmuteLoader.wrap(data.links) : data.links
+                    // Pubs cousues dans la VOD : lue par le chargeur, qui les retire.
+                    var ads = false
+                    if !unmute { ads = await VodUnmuteLoader.hasAds(data.links) }
+                    let links = unmute ? VodUnmuteLoader.wrap(data.links) : ads ? VodUnmuteLoader.wrapMuted(data.links) : data.links
                     await MainActor.run {
                         guard gen == loadGeneration else { return }
                         vodChapters     = markers.chapters

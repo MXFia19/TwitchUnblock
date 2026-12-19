@@ -223,6 +223,21 @@ enum LivePlaylistTests {
         let rounded = AdBreak(id: "a", start: clock, end: clock.addingTimeInterval(30))
         expect(rounded.merged(with: AdBreak(id: "b", start: clock.addingTimeInterval(30.5), end: clock.addingTimeInterval(60)))?.id == "a", "Rounded dates keep back-to-back ads in one break")
         expect(rounded.merged(with: AdBreak(id: "b", start: clock.addingTimeInterval(40), end: clock.addingTimeInterval(60))) == nil, "A real pause separates breaks")
+        // VOD : pubs cousues retirées pour de bon (removingAds).
+        let vod = header + ad + "\n" + media + "#EXT-X-ENDLIST\n"
+        let cleanVod = TwitchAdPlaylist(vod).removingAds() ?? ""
+        expect(TwitchAdPlaylist(cleanVod).segments.map(\.title) == ["live", "live"], "VOD: ad segments are removed")
+        expect(!cleanVod.contains("ad-101") && !cleanVod.contains("ad-102"), "VOD: no ad URI left")
+        expect(!cleanVod.contains("init-ad.mp4"), "VOD: an init map used only by ads goes too")
+        expect(cleanVod.contains("init-live.mp4") && cleanVod.contains("init-live-2.mp4"), "VOD: content init maps stay")
+        expect(!cleanVod.contains("twitch-stitched-ad"), "VOD: ad date ranges go too")
+        expect(!cleanVod.contains("#EXT-X-DISCONTINUITY\n#EXT-X-DISCONTINUITY"), "VOD: back-to-back discontinuities are merged")
+        expect(cleanVod.contains("#EXT-X-ENDLIST") && cleanVod.contains("#EXT-X-MEDIA-SEQUENCE:100"), "VOD: header and end stay")
+        expect(TwitchAdPlaylist(cleanVod).removingAds() == nil, "VOD: nothing left to remove")
+        expect(TwitchAdPlaylist(header + "#EXTINF:2,live\nlive.ts\n#EXT-X-ENDLIST\n").removingAds() == nil, "VOD: a clean playlist is left alone")
+        let titledVod = header + "#EXTINF:2,Amazon|123\npre-1.ts\n#EXT-X-DISCONTINUITY\n#EXTINF:2,\nvod-1.ts\n#EXTINF:2,\nvod-2.ts\n#EXT-X-ENDLIST\n"
+        expect(TwitchAdPlaylist(TwitchAdPlaylist(titledVod).removingAds() ?? "").segments.count == 2, "VOD: undated titled preroll is removed")
+        expect(TwitchAdPlaylist(header + "#EXTINF:2,Amazon\nonly-ad.ts\n").removingAds() == nil, "VOD: never return a playlist without segments")
         print("Passed \(checks) live playlist checks")
     }
 }

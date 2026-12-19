@@ -152,7 +152,15 @@ struct VodDownloadPlan: Codable {
         guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return (nil, false) }
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { return (nil, true) }
         let text = String(decoding: data, as: UTF8.self)
-        return (text.hasPrefix("#EXTM3U") ? text : nil, true)
+        guard text.hasPrefix("#EXTM3U") else { return (nil, true) }
+        // Pubs cousues dans la VOD (certains pays) : hors du fichier, comme à la
+        // lecture (TwitchAdPlaylist.removingAds). La durée affichée et les
+        // instants de début et de fin restent ceux de la VOD sans pub, celle
+        // que montre le lecteur.
+        guard text.contains("stitched-ad") || text.contains("Amazon"),
+              let clean = TwitchAdPlaylist(text).removingAds() else { return (text, true) }
+        logger.info("PUB", "VOD : segments de pub retirés", "téléchargement")
+        return (clean, true)
     }
 
     /// Segments qui recouvrent [start, end] (toute la VOD si end ≤ start).

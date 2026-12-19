@@ -804,6 +804,7 @@ enum LogTranslator {
         "Tags masqués": ["Hidden tags", "Etiquetas ocultas", "Скрытые теги"],
         "taille du système": ["system size", "tamaño del sistema", "системный размер"],
         "Taille du texte": ["Text size", "Tamaño del texto", "Размер текста"],
+        "téléchargement": ["download", "descarga", "загрузка"],
         "Téléchargement du clip impossible": ["Couldn't download the clip", "No se pudo descargar el clip", "Не удалось скачать клип"],
         "Téléchargement du clip…": ["Downloading the clip…", "Descargando el clip…", "Загрузка клипа…"],
         "Téléchargement interrompu": ["Download interrupted", "Descarga interrumpida", "Загрузка прервана"],

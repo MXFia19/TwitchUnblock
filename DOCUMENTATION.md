@@ -503,7 +503,9 @@ iPhone apps.
   break), the VOD goes through the app's own loader, which removes them for
   good — with their date ranges, and an init map or key used only by them —
   so the VOD's minutes (chat, chapters, resume) stay right. Otherwise the VOD
-  still plays directly, AirPlay included. Apple TV too. 🧪
+  still plays directly, AirPlay included. Apple TV too, and downloads: the
+  file has no ads, and its length and start/end times are those of the VOD
+  without ads, as the player shows it. 🧪
 * 🔕 **VODs with no sound on Twitch** — some channels record only an empty
   audio track in their VODs (most likely OBS's VOD track turned on with no
   source on it): silent from start to end, on twitch.tv too, with nothing to

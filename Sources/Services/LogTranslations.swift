@@ -227,6 +227,7 @@ enum LogTranslator {
         "Chargement terminé (": ["Loading done (", "Carga terminada (", "Загрузка завершена ("],
         "Chargement VODs de \"": ["Loading VODs of \"", "Cargando VODs de \"", "Загрузка записей \""],
         "chargés": ["loaded", "cargados", "загружено"],
+        "Chat coupé": ["Chat turned off", "Chat desactivado", "Чат отключён"],
         "Chat dans le multi-live": ["Chat in multi-live", "Chat en el multi-live", "Чат в мульти-просмотре"],
         "Chat déplacé au doigt": ["Chat moved by dragging", "Chat movido arrastrando", "Чат перемещён перетаскиванием"],
         "Chat du téléchargement gardé en partie": ["Download chat partly kept", "Chat de la descarga conservado en parte", "Чат загрузки сохранён частично"],

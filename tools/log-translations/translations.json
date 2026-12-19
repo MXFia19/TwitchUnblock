@@ -1,4 +1,5 @@
 {
+  "Chat coupé": ["Chat turned off", "Chat desactivado", "Чат отключён"],
   "autre flux de secours": ["other fallback stream", "otro flujo de respaldo", "другой резервный поток"],
   "Pub sur le flux de secours aussi": ["Ad on the fallback stream too", "Anuncio también en el flujo de respaldo", "Реклама и на резервном потоке"],
   "VOD : pubs annoncées, segments non reconnus": ["VOD: ads announced, segments not recognized", "VOD: anuncios anunciados, segmentos no reconocidos", "VOD: реклама объявлена, сегменты не распознаны"],

@@ -3121,6 +3121,8 @@ struct ImmersivePlayer: View {
 
     /// Direct en paysage : chat affiché ou masqué, et le nouvel état annoncé.
     private func toggleChatVisibility() {
+        // Chat coupé dans les réglages : le double-tap ne le rouvre pas.
+        guard !store.chatOff else { return }
         let mode = onToggleChatVisibility()
         flash(store.t(mode.labelKey))
     }
@@ -3152,8 +3154,11 @@ struct ImmersivePlayer: View {
         case "chat":
             // En paysage seulement : colonne → superposé → replié, en boucle.
             // Un libellé apparaît brièvement, sinon trois icônes muettes ne
-            // disent pas dans quel état on vient d'entrer.
-            if isLandscape {
+            // disent pas dans quel état on vient d'entrer. Chat coupé dans
+            // les réglages : pas de bouton.
+            if store.chatOff {
+                EmptyView()
+            } else if isLandscape {
                 overlayButton(icon: chatMode.icon) {
                     onToggleChat()
                     flash(store.t(chatMode.next.labelKey))

@@ -589,6 +589,8 @@ let kItalianStrings: [String: String] = [
     "cfg_kbd_suggest_sub": "Parole suggerite sopra la tastiera e correzione automatica di iOS. Disattivali se iOS continua a correggere le emote.",
     "cfg_return_sends": "Invio manda il messaggio",
     "cfg_return_sends_sub": "Altrimenti il tasto Invio nasconde la tastiera e il pulsante ➤ invia.",
+    "cfg_chat_off": "Disattiva la chat",
+    "cfg_chat_off_sub": "Solo video: la chat e il suo pulsante spariscono, e il doppio tocco non la riapre più.",
     "cfg_chat_input": "Mostra la casella di invio",
     "cfg_chat_input_sub": "Campo, emote e pulsante Invia sotto la chat. Nascosta, per chi legge soltanto: lo spazio torna ai messaggi, in diretta e in orizzontale; i punti e il menu ⋯ restano in basso a destra della chat.",
     "cfg_chat_sync": "Chat sincronizzata con il video",

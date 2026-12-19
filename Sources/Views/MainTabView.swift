@@ -916,6 +916,10 @@ struct MainTabView: View {
                   !closingPlayer else { return }
             startDropsHeartbeat(channel: channel)
         }
+        // Chat coupé pendant le mode « chat seul » : retour à la vidéo.
+        .onChange(of: store.chatOff) { off in
+            if off { chatOnly = false }
+        }
         // Qualités supérieures : lecture reprise sur la source sans pub, dont
         // le retour au compte s'était arrêté avec la pause (scheduleHQReturn).
         .onChange(of: playerPlaying) { playing in
@@ -1253,7 +1257,11 @@ struct MainTabView: View {
     private func playerBody(links: QualityLinks, size: CGSize, landscape: Bool, insets: EdgeInsets) -> some View {
         // Le mode « chat seul » n'a pas de colonne vidéo : il reste empilé.
         let split  = landscape && !chatOnly
-        let mode   = store.landscapeChat
+        // « Couper le chat » : vidéo seule. En paysage, comme replié ; en
+        // portrait, l'image prend tout l'écran (centrée) au lieu de 16:9 en
+        // haut avec le chat dessous.
+        let chatOff = store.chatOff && !chatOnly
+        let mode   = chatOff ? LandscapeChat.hidden : store.landscapeChat
         // Image verticale d'un direct (Dual Format), en portrait, lecteur
         // maison : comme « Affichage vertical » dans l'app de Twitch, l'image
         // prend toute la hauteur et le chat se pose sur son bas (ou se masque).
@@ -1273,9 +1281,9 @@ struct MainTabView: View {
         // verticale avec le lecteur d'Apple : 9:16, 62 % de l'écran au plus.
         // Paysage, et image verticale avec le lecteur maison : libre, l'image
         // prend toute la hauteur.
-        let videoHeight: CGFloat? = split || verticalOverlay ? nil
+        let videoHeight: CGFloat? = split || verticalOverlay || chatOff ? nil
             : verticalOn ? min(size.width * 16 / 9, size.height * 0.62) : size.width * 9 / 16
-        let videoMaxHeight: CGFloat? = split || verticalOverlay ? CGFloat.infinity : nil
+        let videoMaxHeight: CGFloat? = split || verticalOverlay || chatOff ? CGFloat.infinity : nil
         // Chat posé sur le bas de l'image verticale : 40 % de la hauteur, là
         // où l'app de Twitch met le sien (le streamer laisse ce bas libre).
         let verticalChatHeight: CGFloat? = verticalOverlay ? max(size.height * 0.4, 220) : nil
@@ -1342,7 +1350,7 @@ struct MainTabView: View {
             let gap = (width - min(width, height * 16 / 9)) / 2
             return gap >= (notchOnTrailing ? insets.trailing : insets.leading)
         }()
-        let chatVisible = verticalOverlay ? !verticalChatHidden : (!split || mode != .hidden)
+        let chatVisible = !chatOff && (verticalOverlay ? !verticalChatHidden : (!split || mode != .hidden))
         let overlaying  = (split && mode == .overlay) || verticalOverlay
         // Le décor ne tient que dans le chat plein cadre ; la transparence ne
         // sert qu'au calque. Le reste (tailles) vient des réglages.
@@ -1403,7 +1411,10 @@ struct MainTabView: View {
             // Calé du côté de l'image : élargi par la marge reprise, centré
             // il débordait à moitié sur l'image, et la poignée tombait sur
             // le texte des messages.
-            chatPane(style: chatStyle)
+            // Chat coupé : pas de vue du tout (ni connexion). Les modificateurs
+            // d'un Group s'appliquent à chacun de ses enfants : vide, il ne
+            // prend aucune place dans la pile.
+            Group { if !chatOff { chatPane(style: chatStyle) } }
                 // Posé sur l'image : de la place en haut pour sa poignée.
                 .padding(.top, chatHandleRoom)
                 .padding(.trailing, rightReclaim > 0 ? 16 : 0)
@@ -1572,7 +1583,9 @@ struct MainTabView: View {
                 info: overlayInfo,
                 onChannel: playerChannelLogin.map { l in { store.openChannelPage(l) } },
                 sleepLabel: sleepTimer.isActive ? sleepTimer.label : nil,
-                chatMode: verticalLayout ? (verticalChatHidden ? .hidden : .overlay) : store.landscapeChat,
+                // Chat coupé : toujours « replié » pour le lecteur.
+                chatMode: store.chatOff && !chatOnly ? .hidden
+                    : verticalLayout ? (verticalChatHidden ? .hidden : .overlay) : store.landscapeChat,
                 isLandscape: landscape,
                 controlsInset: controlsInset,
                 controlsOnLeft: controlsOnLeft,
@@ -1619,8 +1632,12 @@ struct MainTabView: View {
                 onClose:  { stopPlayer() },
                 onMenu:   { showPlayerMenu = true },
                 onRefresh: { reloadCurrent() },
-                onToggleChat: { withAnimation { store.landscapeChat = store.landscapeChat.next } },
+                onToggleChat: {
+                    guard !store.chatOff else { return }
+                    withAnimation { store.landscapeChat = store.landscapeChat.next }
+                },
                 onToggleChatVisibility: {
+                    guard !store.chatOff else { return .hidden }
                     // Image verticale : chat posé sur l'image, ou masqué.
                     guard verticalLayout else { return withAnimation { store.toggleLandscapeChatVisibility() } }
                     let hidden = !verticalChatHidden

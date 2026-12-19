@@ -897,6 +897,12 @@ iPhone apps.
 * 🕒 **Timestamps** (same card, on by default) — the time in front of each
   message: turn it off to hide it. **Time format**: 12 h or 24 h, Auto
   follows the device, or pick one (the log follows it too).
+* 📺 **Turn off chat** (Settings → Chat, off by default) — video only, asked
+  for on Discord: the chat isn't loaded at all, its button leaves the player
+  and double-tapping no longer brings it back, so it can't reopen by
+  mistake. In portrait the video takes the whole screen, centred; in
+  landscape it plays as with the chat folded. Kept on this device only (not
+  in the backup or Sync my settings), like on the website. 🧪
 * 🙈 **Hide the message box** (Settings → Chat → Show the message box, on by
   default) — for those who only read: the room goes to the messages, in
   portrait, landscape and multi-live; channel points and the chat's ⋯ menu
@@ -1556,6 +1562,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 
 #### Chat behaviour
 
+- **Turn off chat** (*Couper le chat*) — off by default · Video only: no chat, no chat button, and double-tapping doesn't bring it back. In portrait the video fills the screen. This device only. 🧪
 - **Show the message box** (*Afficher la zone d'envoi*) — on by default · The text field, emotes and Send button under the chat. Hidden, for those who only read, the messages get the room, live and in landscape; points and the ⋯ menu stay at the bottom right of the chat. Synced with your Twitch account (Sync my settings).
 - **Load recent messages** (*Charger les messages récents*) — on by default · Twitch sends nothing from before you join, so the app fetches the recent lines from recent-messages.robotty.de, a third-party service. Synced with your Twitch account (Sync my settings).
 - **Autocomplete** (*Autocomplétion*) — on by default · Suggests emotes and names while you type. Synced with your Twitch account (Sync my settings).

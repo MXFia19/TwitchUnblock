@@ -686,6 +686,13 @@ final class AppStore: ObservableObject {
     @Published var chatShowInput: Bool = true {
         didSet { UserDefaults.standard.set(chatShowInput, forKey: "cfg_chat_input") }
     }
+    /// « Couper le chat » (carte du 17/12) : vidéo seule. Le chat n'est plus
+    /// créé (pas de connexion), son bouton et le double-tap qui le rouvre
+    /// disparaissent, pour ne jamais le rouvrir par erreur. Propre à
+    /// l'appareil, comme sur le site (hors de la sauvegarde partagée).
+    @Published var chatOff: Bool = false {
+        didSet { UserDefaults.standard.set(chatOff, forKey: "cfg_chat_off") }
+    }
 
     /// Construit la présentation du chat : les réglages de l'utilisateur pour la
     /// taille, la disposition en cours pour le décor et la transparence.
@@ -1299,6 +1306,7 @@ final class AppStore: ObservableObject {
         chatReturnSends = ud.object(forKey: "cfg_chat_return_sends") as? Bool ?? false
         chatShowDeleted    = ud.object(forKey: "cfg_chat_deleted")      as? Bool ?? false
         chatShowInput      = ud.object(forKey: "cfg_chat_input")        as? Bool ?? true
+        chatOff            = ud.bool(forKey: "cfg_chat_off")
         shareUsage         = ud.object(forKey: "cfg_share_usage") as? Bool ?? true
         updateAlerts       = ud.object(forKey: Self.updateAlertsKey) as? Bool ?? true
         syncSettings       = ud.object(forKey: "cfg_sync_settings") as? Bool ?? true

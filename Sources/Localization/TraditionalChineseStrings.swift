@@ -1313,6 +1313,8 @@ let kTraditionalChineseStrings: [String: String] = [
     "hidden_emotes_empty": "沒有。在聊天室長按表情符號，或開啟它的資訊卡 →「隱藏這個表情符號」：它會顯示為輸入的文字。",
     "hidden_emotes_sub": "在聊天室（直播、VOD、多直播）中會顯示為輸入的文字，並跟著你的帳號同步，網站也包括在內。",
     "hidden_emotes_clear": "全部重新顯示",
+    "cfg_chat_off": "關閉聊天室",
+    "cfg_chat_off_sub": "只看影片：聊天室和它的按鈕都會隱藏，點兩下也不會再打開。",
     "cfg_chat_input": "顯示訊息輸入框",
     "cfg_chat_input_sub": "聊天室下方的文字欄、表情符號與傳送按鈕。隱藏後適合只看不發言的人：直播和橫向畫面時，空間會留給訊息；點數和 ⋯ 選單會留在聊天室右下角。",
     "multi_volume": "音量",

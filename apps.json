@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.120",
+          "buildVersion": "490",
+          "date": "2026-12-19T12:46:36Z",
+          "localizedDescription": "- The app is now available in Arabic: pick العربية in Settings → General → App language. For now, the layout stays left to right.\n- Apple TV app: Arabic too, in Account → Settings → Language.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-490/TwitchUnblock-Test-1.7.120.ipa",
+          "size": 5487450,
+          "commit": "e554ae8b801830c8ec76cc11ce54251c5df7ab42"
+        },
+        {
           "version": "1.7.119",
           "buildVersion": "488",
           "date": "2026-12-17T14:56:29Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
           "size": 5404622,
           "commit": "cde17758cf2d7c05a41249202b4fa86ceee473c1"
-        },
-        {
-          "version": "1.7.109",
-          "buildVersion": "476",
-          "date": "2026-12-12T10:29:30Z",
-          "localizedDescription": "- Top streams: filter by tag, like in a category. The Tag button next to the language keeps only the streams carrying every tag you pick, also with Load more.\n- iOS 17: after swiping the player down to the mini bar, the app no longer stops responding to touches.\n- VOD chat: when you scroll up to read older messages, the chat no longer slides down by itself as new messages arrive.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-476/TwitchUnblock.ipa",
-          "size": 5404500,
-          "commit": "558c26e7ce72257e006ada6799aa80d9947805b3"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.119",
-      "versionDate": "2026-12-17T14:56:29Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-488/TwitchUnblock-Test-1.7.119.ipa",
-      "size": 5448003
+      "version": "1.7.120",
+      "versionDate": "2026-12-19T12:46:36Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-490/TwitchUnblock-Test-1.7.120.ipa",
+      "size": 5487450
     }
   ],
   "news": []

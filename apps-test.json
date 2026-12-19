@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.121",
+          "buildVersion": "491",
+          "date": "2026-12-19T13:03:26Z",
+          "localizedDescription": "- Settings → About: the Arabic translator is now listed among the contributors.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-491/TwitchUnblock-Test-1.7.121.ipa",
+          "size": 5487502,
+          "commit": "6d171117e33eb6868ae70f65fb2e44d03b04003a"
+        },
+        {
           "version": "1.7.120",
           "buildVersion": "490",
           "date": "2026-12-19T12:46:36Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-457/TwitchUnblock.ipa",
           "size": 5126566,
           "commit": "ce3a676fe29841c0d6216d98bbb8f43e872730de"
-        },
-        {
-          "version": "1.7.85",
-          "buildVersion": "456",
-          "date": "2026-12-05T11:10:56Z",
-          "localizedDescription": "- Chat: alternating line background (Settings → Chat, off by default), every other line tinted in gray or a color, synced with the website and Android\n- Update alert: \"Later\" now keeps that version quiet for 3 days, and a new \"Update alerts\" setting (Settings → About) turns the alert off",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-456/TwitchUnblock.ipa",
-          "size": 5121951,
-          "commit": "390b5b041902f8b28f57ca7f7313ff8df82913d6"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.120",
-      "versionDate": "2026-12-19T12:46:36Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-490/TwitchUnblock-Test-1.7.120.ipa",
-      "size": 5487450
+      "version": "1.7.121",
+      "versionDate": "2026-12-19T13:03:26Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-491/TwitchUnblock-Test-1.7.121.ipa",
+      "size": 5487502
     }
   ],
   "news": []

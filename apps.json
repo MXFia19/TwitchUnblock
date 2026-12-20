@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.129",
+          "buildVersion": "498",
+          "date": "2026-12-20T12:01:02Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-498/TwitchUnblock-Test-1.7.129.ipa",
+          "size": 5535054,
+          "commit": "52a4a6a4d90c3270e7271171d179c32c5339c93e"
+        },
+        {
           "version": "1.7.127",
           "buildVersion": "497",
           "date": "2026-12-20T10:19:47Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-488/TwitchUnblock-Test-1.7.119.ipa",
           "size": 5448003,
           "commit": "8527e2858171945752c72b5ffddd71a80596c7cb"
-        },
-        {
-          "version": "1.7.118",
-          "buildVersion": "487",
-          "date": "2026-12-16T15:34:08Z",
-          "localizedDescription": "- Settings: after an update, new and changed settings carry a “New” or “Changed” badge, and their page a dot in the menu, until you've seen them.\n- App icons: pick “Twitch”, the Twitch app's own icon, in Settings → General → Appearance.\n- The files on GitHub now have the version number in their name.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-487/TwitchUnblock-Test-1.7.118.ipa",
-          "size": 5444551,
-          "commit": "14a505997bf1220d2fbc352a4b4b1b115cb80a70"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.127",
-      "versionDate": "2026-12-20T10:19:47Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-497/TwitchUnblock-Test-1.7.127.ipa",
-      "size": 5524666
+      "version": "1.7.129",
+      "versionDate": "2026-12-20T12:01:02Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-498/TwitchUnblock-Test-1.7.129.ipa",
+      "size": 5535054
     }
   ],
   "news": []

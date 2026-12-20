@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.127",
+          "buildVersion": "497",
+          "date": "2026-12-20T10:19:47Z",
+          "localizedDescription": "- Fixed the app sometimes closing about a minute after locking the screen while a stream played (less work in the background, and ad breaks no longer hand the sound over to other apps). The app now notes in its log when iOS closed it in the background.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-497/TwitchUnblock-Test-1.7.127.ipa",
+          "size": 5524666,
+          "commit": "66dd49c249a20c2f8a026cec79a96fdfe0b8058d"
+        },
+        {
           "version": "1.7.126",
           "buildVersion": "496",
           "date": "2026-12-20T10:03:19Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-463/TwitchUnblock.ipa",
           "size": 5149440,
           "commit": "db908d348970a2686f905b3cb64e47492026bd05"
-        },
-        {
-          "version": "1.7.91",
-          "buildVersion": "462",
-          "date": "2026-12-05T20:13:48Z",
-          "localizedDescription": "- Scrolling up in the chat now reliably pauses it until you tap Follow or scroll back down, instead of jumping back to the newest messages.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-462/TwitchUnblock.ipa",
-          "size": 5143704,
-          "commit": "86c973ea36a3710acf3fbeed0217f71bf54f00de"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.126",
-      "versionDate": "2026-12-20T10:03:19Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-496/TwitchUnblock-Test-1.7.126.ipa",
-      "size": 5515966
+      "version": "1.7.127",
+      "versionDate": "2026-12-20T10:19:47Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-497/TwitchUnblock-Test-1.7.127.ipa",
+      "size": 5524666
     }
   ],
   "news": []

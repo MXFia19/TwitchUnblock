@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.129",
+          "buildVersion": "498",
+          "date": "2026-12-20T12:01:02Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-498/TwitchUnblock-Test-1.7.129.ipa",
+          "size": 5535054,
+          "commit": "52a4a6a4d90c3270e7271171d179c32c5339c93e"
+        },
+        {
           "version": "1.7.127",
           "buildVersion": "497",
           "date": "2026-12-20T10:19:47Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-464/TwitchUnblock.ipa",
           "size": 5150185,
           "commit": "ca0f49c8804496701d9d09e5db96a12d6342d69b"
-        },
-        {
-          "version": "1.7.92",
-          "buildVersion": "463",
-          "date": "2026-12-06T00:57:17Z",
-          "localizedDescription": "- Settings → General → Hidden channels and categories always opens its list, so hidden tags can be seen and edited even when no channel or category is hidden, and the card now counts hidden tags.\n- The settings backup file now includes Background playback.\n- Clearing the hidden chat users now asks you to confirm.\n- On a Mac, the volume and brightness swipe and Live Activity settings are hidden, since they did nothing there.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-463/TwitchUnblock.ipa",
-          "size": 5149440,
-          "commit": "db908d348970a2686f905b3cb64e47492026bd05"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.127",
-      "versionDate": "2026-12-20T10:19:47Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-497/TwitchUnblock-Test-1.7.127.ipa",
-      "size": 5524666
+      "version": "1.7.129",
+      "versionDate": "2026-12-20T12:01:02Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-498/TwitchUnblock-Test-1.7.129.ipa",
+      "size": 5535054
     }
   ],
   "news": []

@@ -1,4 +1,13 @@
 {
+  "· encore en vie": ["· still alive", "· aún activa", "· ещё работало"],
+  "· rien noté depuis : fermée par iOS (ou balayée dans le sélecteur d'apps)": ["· nothing logged since: closed by iOS (or swiped away in the app switcher)", "· nada registrado desde entonces: cerrada por iOS (o descartada en el selector de apps)", "· с тех пор ничего не записано: закрыто iOS (или смахнуто в переключателе приложений)"],
+  "App fermée en arrière-plan pendant la lecture (session précédente)": ["App closed in the background during playback (previous session)", "App cerrada en segundo plano durante la reproducción (sesión anterior)", "Приложение закрыто в фоне во время воспроизведения (прошлый сеанс)"],
+  "Arrêt relevé par iOS": ["Termination reported by iOS", "Cierre registrado por iOS", "Завершение, зафиксированное iOS"],
+  "Fermetures en arrière-plan relevées par iOS": ["Background terminations reported by iOS", "Cierres en segundo plano registrados por iOS", "Завершения в фоне, зафиксированные iOS"],
+  "passée en arrière-plan le": ["moved to the background on", "pasó a segundo plano el", "ушло в фон"],
+  "s après": ["s later", "s después", "с спустя"],
+  "s de processeur en": ["s of CPU in", "s de procesador en", "с процессорного времени за"],
+  "Trop de processeur relevé par iOS": ["Excessive CPU use reported by iOS", "Uso excesivo de procesador registrado por iOS", "Чрезмерная нагрузка на процессор, зафиксированная iOS"],
   "Aperçu du direct sur la page d'une chaîne": ["Live preview on a channel page", "Vista previa del directo en la página de un canal", "Превью эфира на странице канала"],
   "téléchargement": ["download", "descarga", "загрузка"],
   "Chat coupé": ["Chat turned off", "Chat desactivado", "Чат отключён"],

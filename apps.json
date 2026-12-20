@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.127",
+          "buildVersion": "497",
+          "date": "2026-12-20T10:19:47Z",
+          "localizedDescription": "- Fixed the app sometimes closing about a minute after locking the screen while a stream played (less work in the background, and ad breaks no longer hand the sound over to other apps). The app now notes in its log when iOS closed it in the background.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-497/TwitchUnblock-Test-1.7.127.ipa",
+          "size": 5524666,
+          "commit": "66dd49c249a20c2f8a026cec79a96fdfe0b8058d"
+        },
+        {
           "version": "1.7.126",
           "buildVersion": "496",
           "date": "2026-12-20T10:03:19Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-487/TwitchUnblock-Test-1.7.118.ipa",
           "size": 5444551,
           "commit": "14a505997bf1220d2fbc352a4b4b1b115cb80a70"
-        },
-        {
-          "version": "1.7.117",
-          "buildVersion": "486",
-          "date": "2026-12-16T13:52:58Z",
-          "localizedDescription": "- Downloaded VODs resume where you stopped, with a progress bar on their picture",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-486/TwitchUnblock.ipa",
-          "size": 5427397,
-          "commit": "584c7ab19d5f28baf987b95ed4e7872685cd83b5"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.126",
-      "versionDate": "2026-12-20T10:03:19Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-496/TwitchUnblock-Test-1.7.126.ipa",
-      "size": 5515966
+      "version": "1.7.127",
+      "versionDate": "2026-12-20T10:19:47Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-497/TwitchUnblock-Test-1.7.127.ipa",
+      "size": 5524666
     }
   ],
   "news": []

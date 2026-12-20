@@ -17,7 +17,9 @@ import CallKit
 //  reprendre.
 //
 //  Son coupé (« vrai muet », retour du 08/12) : quand toutes les sources qui
-//  tiennent la session sont muettes, elle passe en `mixWithOthers`. Un film
+//  tiennent la session sont muettes, elle passe en `mixWithOthers`. Coupé
+//  par la personne seulement : pas pendant une pause pub (fb_mxtgzor5), où
+//  l'app doit rester celle qui joue (voir ImmersivePlayer, mutedObs). Un film
 //  lancé dans une autre app joue alors avec son pendant qu'un direct muet
 //  tourne en PiP : ni l'un ni l'autre ne s'arrête. Le son remis, la session
 //  repasse à l'app et coupe celui des autres, comme toute vidéo.
@@ -53,6 +55,10 @@ final class PlaybackAudio {
     private var silent = Set<String>()
     /// Catégorie posée avec `mixWithOthers`.
     private var mixing = false
+    /// Un lecteur tient la session : copie de `!owners.isEmpty`, écrite sur
+    /// `queue`, lisible d'ailleurs sans attendre (ExitDiagnostics, au passage
+    /// en arrière-plan : jamais de `queue.sync` sur le fil principal).
+    private(set) var hasOwners = false
 
     private init() {}
 
@@ -131,6 +137,7 @@ final class PlaybackAudio {
     func claim(_ owner: String) {
         queue.async { [self] in
             owners.insert(owner)
+            hasOwners = true
             generation += 1
             quiet = false
             wakeOthersPending = false
@@ -159,6 +166,7 @@ final class PlaybackAudio {
     func release(_ owner: String, notifyOthers: Bool = true) {
         queue.async { [self] in
             guard owners.remove(owner) != nil else { return }
+            hasOwners = !owners.isEmpty
             if !notifyOthers { quiet = true }
             // Plus aucun détenteur de cette source : son état muet est oublié.
             let source = Self.source(of: owner)

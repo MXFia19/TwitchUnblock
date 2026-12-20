@@ -1000,6 +1000,10 @@ struct ChatView: View {
 
     private func checkBottomShown(height: CGFloat) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            // Arrière-plan (écran verrouillé, autre app) : rien n'est dessiné,
+            // la liste n'a pas de bas à montrer ; la reconstruire usait le
+            // processeur pour rien (fb_mxtgzor5).
+            guard UIApplication.shared.applicationState == .active else { return }
             guard autoScroll, !userScrolling, height > 40 else { return }
             // Taille qui change encore, ou changée depuis l'appel : jugée une
             // fois stable (une seule vérification reportée à la fois).

@@ -12,6 +12,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         // marquée (date, version), et les erreurs du lecteur y arrivent.
         logger.sessionStart()
         PlaybackDiagnostics.start()
+        // Fermeture en arrière-plan pendant la lecture : notée au lancement
+        // suivant, avec la raison donnée par iOS quand il la donne.
+        ExitDiagnostics.shared.start()
         // Wi-Fi ou données mobiles : qualité de départ et avance du direct.
         NetworkStatus.start()
         // Catégorie seulement : la session n'est activée qu'à l'ouverture d'un

@@ -425,8 +425,12 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // Son coupé par le bouton ou par la pause pub : l'icône suit.
         mutedObs = player.observe(\.isMuted, options: [.initial, .new]) { [weak self] p, _ in
             let value = p.isMuted
-            // Muet : les autres apps gardent leur son (voir PlaybackAudio).
-            PlaybackAudio.shared.setSilent("player", value)
+            // Muet par la personne : les autres apps gardent leur son (voir
+            // PlaybackAudio). Pas pendant une pause pub : la session mélangée,
+            // iOS ne voyait plus l'app comme celle qui joue, pouvait la
+            // suspendre en arrière-plan puis la fermer (fb_mxtgzor5), et
+            // l'écran verrouillé passait à une autre app.
+            PlaybackAudio.shared.setSilent("player", value && self?.adBreaks.mutesAd != true)
             DispatchQueue.main.async { if self?.muted != value { self?.muted = value } }
         }
         setupRemoteCommands()

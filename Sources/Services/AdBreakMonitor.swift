@@ -267,6 +267,9 @@ final class AdBreakWatcher: ObservableObject {
     private var counted: [String] = []
     /// Son coupé par nous, sur cet élément.
     private var mutedByUs = false
+    /// Son coupé par la pause pub en ce moment (pas par la personne) : lu par
+    /// le lecteur quand `isMuted` change (posé avant, voir tick).
+    var mutesAd: Bool { mutedByUs }
     private weak var mutedItem: AVPlayerItem?
     /// Pause où le son a été rendu (par quelqu'un d'autre, ou par le minuteur
     /// de secours) : on ne le recoupe pas.
@@ -344,9 +347,11 @@ final class AdBreakWatcher: ObservableObject {
         if mutedByUs {
             if !player.isMuted { mutedByUs = false; mutedItem = nil; spared = brk.id }
         } else if !player.isMuted, spared != brk.id {
-            player.isMuted = true
+            // Avant `isMuted` : l'observateur du lecteur, appelé aussitôt,
+            // doit déjà savoir que c'est la pub qui coupe le son.
             mutedByUs = true
             mutedItem = item
+            player.isMuted = true
         }
     }
 

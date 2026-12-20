@@ -1620,7 +1620,12 @@ struct MainTabView: View {
                     // l'instant qu'on venait d'y viser — d'où un retour au
                     // début de l'enregistrement.
                     guard !switchingSource else { return }
-                    vodPlaybackTime = time
+                    // En arrière-plan, rien n'est affiché : redessiner l'écran
+                    // toutes les 0,5 s usait le processeur (fb_mxtgzor5).
+                    // Tenu à 5 s près ; la progression, elle, est gardée.
+                    if UIApplication.shared.applicationState != .background || abs(time - vodPlaybackTime) >= 5 {
+                        vodPlaybackTime = time
+                    }
                     if let id = resumeId { store.setVodProgress(id, time: time) }
                 },
                 onLatency: { updateLatency($0) },

@@ -55,7 +55,9 @@ iPhone apps.
   other apps: a movie playing with sound in another app keeps going while a
   muted live plays in picture in picture (multi-live with every tile muted
   too); unmuted, the sound comes back to the app, which stops theirs like any
-  video. On iPhone the app stays in portrait;
+  video. 🧪 Only when you mute it yourself: the sound cut during an ad break
+  keeps the app as the one playing, so iOS doesn't pause or close it in the
+  background. On iPhone the app stays in portrait;
   landscape is for the player opened full size and multi-live, and closing
   or shrinking the player in landscape brings the app back to portrait. The
   player (and multi-live) picks its landscape layout from the whole window,

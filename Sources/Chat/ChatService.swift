@@ -231,10 +231,47 @@ final class ChatService: NSObject, ObservableObject {
 
     private func insert(_ message: ChatMessage) { insert([message]) }
 
+    /// App en arrière-plan : les messages s'accumulent ici (les plus récents,
+    /// `maxMessages` au plus) au lieu d'être publiés. Chaque publication
+    /// refaisait le calcul et la mise en page de toute la liste, que personne
+    /// ne voit, plusieurs fois par seconde dans un chat rapide ; iOS ferme une
+    /// app qui use trop de processeur en arrière-plan (fb_mxtgzor5). Rendus
+    /// en un seul lot au retour au premier plan.
+    private var inBackground = false
+    private var backgroundBatch: [ChatMessage] = []
+    private var lifecycleSubs: [AnyCancellable] = []
+
+    private func observeLifecycle() {
+        guard lifecycleSubs.isEmpty else { return }
+        let nc = NotificationCenter.default
+        lifecycleSubs = [
+            nc.publisher(for: UIApplication.didEnterBackgroundNotification)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in Task { @MainActor [weak self] in self?.inBackground = true } },
+            nc.publisher(for: UIApplication.willEnterForegroundNotification)
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in Task { @MainActor [weak self] in self?.leaveBackground() } },
+        ]
+        inBackground = UIApplication.shared.applicationState == .background
+    }
+
+    private func leaveBackground() {
+        inBackground = false
+        guard !backgroundBatch.isEmpty else { return }
+        let batch = backgroundBatch
+        backgroundBatch = []
+        insert(batch)
+    }
+
     /// Ajoute des messages en tête de liste (le plus récent en premier), en un
     /// seul changement : une seule mise à jour de l'affichage, même quand la
     /// file de la synchro en rend une rafale.
     private func insert(_ batch: [ChatMessage]) {
+        if inBackground {
+            backgroundBatch.append(contentsOf: batch)
+            if backgroundBatch.count > maxMessages { backgroundBatch.removeFirst(backgroundBatch.count - maxMessages) }
+            return
+        }
         var list = messages
         var added = false
         // Fond alterné : chaque ligne visible prend l'inverse de la précédente.
@@ -313,6 +350,7 @@ final class ChatService: NSObject, ObservableObject {
 
     func connect(channel: String, token: String? = nil, login: String? = nil) {
         observeLateEmotes()
+        observeLifecycle()
         // Même chaîne (reconnexion, autre compte) : les messages encore en
         // attente du délai et la modération retenue restent.
         disconnect(keepPending: channel.lowercased() == channelName)

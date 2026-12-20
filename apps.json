@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.126",
+          "buildVersion": "496",
+          "date": "2026-12-20T10:03:19Z",
+          "localizedDescription": "- Settings → Player: new Audio compressor that evens out loud peaks and quiet parts, like FrankerFaceZ's (iOS 27 or later).",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-496/TwitchUnblock-Test-1.7.126.ipa",
+          "size": 5515966,
+          "commit": "bdd877abe9c1c16e17c04a4031971782e19b2f52"
+        },
+        {
           "version": "1.7.125",
           "buildVersion": "495",
           "date": "2026-12-19T15:11:31Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-486/TwitchUnblock.ipa",
           "size": 5427397,
           "commit": "584c7ab19d5f28baf987b95ed4e7872685cd83b5"
-        },
-        {
-          "version": "1.7.116",
-          "buildVersion": "485",
-          "date": "2026-12-16T12:59:10Z",
-          "localizedDescription": "- Unlisted and deleted VODs resume where you stopped, with a progress bar on their card",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-485/TwitchUnblock.ipa",
-          "size": 5423931,
-          "commit": "76634b3013d10115dd2271d2ddf2942dd130fe67"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.125",
-      "versionDate": "2026-12-19T15:11:31Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-495/TwitchUnblock-Test-1.7.125.ipa",
-      "size": 5508518
+      "version": "1.7.126",
+      "versionDate": "2026-12-20T10:03:19Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-496/TwitchUnblock-Test-1.7.126.ipa",
+      "size": 5515966
     }
   ],
   "news": []

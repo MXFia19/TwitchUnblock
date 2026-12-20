@@ -550,8 +550,10 @@ private func workerJSON(_ path: String) async -> [String: Any]? {
         }
         for b in unreachable { health.markDown(b, until: Date().addingTimeInterval(30 * 60)) }
         if base != bases.first { logger.info("WORKER", "Réponse d'un autre Worker", base) }
-        guard code == 200 else { return nil }
-        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard code == 200, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        // Jeton de séance du proxy (`tu`, `tuExp`), s'il en donne un.
+        ProxyToken.note(json, from: base)
+        return json
     }
     return nil
 }
@@ -585,9 +587,11 @@ func playableMutedLinks(_ links: QualityLinks) async -> QualityLinks {
     return out
 }
 
+/// Jeton de séance du serveur ajouté (`tu`, ProxyToken) s'il est connu ;
+/// sinon l'adresse part sans, comme avant.
 private func proxiedPlaylistURL(_ url: String, base: String) -> String {
     let enc = url.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? url
-    return "\(base)/api/proxy?url=\(enc)&isVod=false"
+    return ProxyToken.stamp("\(base)/api/proxy?url=\(enc)&isVod=false")
 }
 
 /// Worker (principal, puis secours) qui sert vraiment cette playlist ; nil si
@@ -598,8 +602,13 @@ private func workingProxyBase(for url: String) async -> String? {
     let health = WorkerHealth.shared
     let ordered = bases.filter { !health.isDown($0) } + bases.filter { health.isDown($0) }
     for base in ordered {
+        // Jeton de séance demandé s'il manque (4 s au plus), avant l'essai
+        // et les adresses de playableMutedLinks.
+        await ProxyToken.ensure(base: base)
         guard let u = URL(string: proxiedPlaylistURL(url, base: base)),
               let (data, resp) = try? await URLSession.shared.tracedData(from: u) else { continue }
+        // Jeton refusé (clé changée, expiré) : oublié, redemandé la prochaine fois.
+        ProxyToken.noteRefusal(resp, for: u)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 429 || (502...504).contains(code) {
             let quota = String(data: data, encoding: .utf8)?.contains("1027") == true
@@ -1115,8 +1124,11 @@ private func relayLiveLinks(_ id: String, relay: String, login: String) async ->
         // attendre Twitch officiel.
         let (data, resp) = try await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: 8))
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if code == 200, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let links = json["links"] as? QualityLinks, !links.isEmpty {
+        let json = code == 200 ? (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] : nil
+        // Jeton de séance du proxy (`tu`, `tuExp`) : ses liens le portent
+        // déjà, gardé pour les adresses que l'app fabrique (ProxyToken).
+        if let json { ProxyToken.note(json, from: relay) }
+        if let json, let links = json["links"] as? QualityLinks, !links.isEmpty {
             RelayDown.clear(relay)
             logger.success("LIVE", "✅ Relais OK", "\(links.count) qualités")
             return (links, workerVariants(json["variants"]))

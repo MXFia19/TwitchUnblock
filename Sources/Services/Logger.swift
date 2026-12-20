@@ -461,12 +461,12 @@ final class AtomicFlag {
 
 /// Jetons, signatures et en-têtes d'autorisation retirés d'une ligne du
 /// journal avant qu'elle ne parte avec un signalement (le Worker refait ce
-/// tri) : paramètres d'adresse (`token`, `sig` d'usher, `auth`…) et
-/// « OAuth … » / « Bearer … ».
+/// tri) : paramètres d'adresse (`token`, `sig` d'usher, `auth`, `tu` : jeton
+/// de séance du proxy…) et « OAuth … » / « Bearer … ».
 enum LogScrub {
     static func clean(_ line: String) -> String {
         line
-            .replacingOccurrences(of: #"([?&;](?:token|sig|signature|auth|access_token|oauth_token|refresh_token|client_secret|password|pwd|apikey|api_key)=)[^&\s"']+"#,
+            .replacingOccurrences(of: #"([?&;](?:token|sig|signature|auth|access_token|oauth_token|refresh_token|client_secret|password|pwd|apikey|api_key|tu)=)[^&\s"']+"#,
                                   with: "$1…", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: #"\b(OAuth|Bearer)\s+[A-Za-z0-9._~+/-]{8,}=*"#,
                                   with: "$1 …", options: [.regularExpression, .caseInsensitive])

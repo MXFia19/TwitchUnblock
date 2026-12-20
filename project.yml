@@ -86,6 +86,9 @@ targets:
       - path: Sources/Services/LiveSourceRules.swift
       - path: Sources/Services/LiveSourceList.swift
       - path: Sources/Services/TopLanguage.swift
+      # Jeton de séance du proxy (« tu ») : TwitchAPI le garde et l'ajoute
+      # aux adresses /api/proxy qu'il fabrique.
+      - path: Sources/Services/ProxyToken.swift
       - path: Sources/Services/TwitchAPI.swift
       - path: Sources/Services/LivePlaylistLoader.swift
       - path: Sources/Services/TwitchAdPlaylist.swift

@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.130",
+          "buildVersion": "499",
+          "date": "2026-12-20T12:07:17Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-499/TwitchUnblock-Test-1.7.130.ipa",
+          "size": 5535054,
+          "commit": "71e2f733e4685c9b5137ff026a918f80a7ab9b08"
+        },
+        {
           "version": "1.7.129",
           "buildVersion": "498",
           "date": "2026-12-20T12:01:02Z",
@@ -318,24 +327,15 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-490/TwitchUnblock-Test-1.7.120.ipa",
           "size": 5487450,
           "commit": "e554ae8b801830c8ec76cc11ce54251c5df7ab42"
-        },
-        {
-          "version": "1.7.119",
-          "buildVersion": "488",
-          "date": "2026-12-17T14:56:29Z",
-          "localizedDescription": "- Swipe up on the video to go full screen, like on YouTube. Swiping down still shrinks the player.\n- Ads: when Twitch chains several ad breaks, the app keeps switching to an ad-free stream instead of giving up for the rest of the live.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-488/TwitchUnblock-Test-1.7.119.ipa",
-          "size": 5448003,
-          "commit": "8527e2858171945752c72b5ffddd71a80596c7cb"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.129",
-      "versionDate": "2026-12-20T12:01:02Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-498/TwitchUnblock-Test-1.7.129.ipa",
+      "version": "1.7.130",
+      "versionDate": "2026-12-20T12:07:17Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-499/TwitchUnblock-Test-1.7.130.ipa",
       "size": 5535054
     }
   ],

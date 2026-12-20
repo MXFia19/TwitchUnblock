@@ -978,6 +978,8 @@ let kJapaneseStrings: [String: String] = [
     "spatial_audio_sub": "「オフ」にすると、空間オーディオとそのヘッドトラッキングもアプリ内でオフになります。iOS では、アプリから「固定」を選ぶことはできません。コントロールセンター → 音量を長押し → 空間オーディオ、または全アプリについて AirPods のアクセシビリティ設定で「iPhone に追従」をオフにしてください。",
     "spatial_auto": "自動",
     "spatial_off": "オフ",
+    "audio_comp": "オーディオコンプレッサー",
+    "audio_comp_sub": "FrankerFaceZ のように、大きな音と静かな部分の差をならします。",
     "bg_playback": "バックグラウンド再生",
     "bg_playback_sub": "画面ロック中や他のアプリ使用中（PiPなし）：再生を続ける、音声のみ（データ節約）にする、または一時停止します。",
     "bg_playback_continue": "続ける",

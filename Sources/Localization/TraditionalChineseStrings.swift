@@ -945,6 +945,8 @@ let kTraditionalChineseStrings: [String: String] = [
     "spatial_audio_sub": "「關閉」會在這個 App 中停用空間音訊與頭部追蹤。iOS 不允許 App 選擇「固定」：請到控制中心 → 長按音量 → 空間音訊，或在 AirPods 輔助使用設定中為所有 App 關閉「跟隨 iPhone」。",
     "spatial_auto": "自動",
     "spatial_off": "關閉",
+    "audio_comp": "音訊壓縮器",
+    "audio_comp_sub": "像 FrankerFaceZ 的一樣，拉平過大的聲音與安靜的段落。",
     "bg_playback": "背景播放",
     "bg_playback_sub": "螢幕鎖定或切換到其他 App（未使用子母畫面）時：繼續播放、改為僅音訊（較省流量）或暫停。",
     "bg_playback_continue": "繼續",

@@ -1599,6 +1599,12 @@ struct SettingsView: View {
                           $store.multiLiveChat, log: "Chat dans le multi-live")
                 Divider().background(Color.tBorder)
                 spatialAudioRow
+                // iOS 27 et plus, pas sur Mac (voir AudioCompressor).
+                if AudioCompressor.isSupported {
+                    Divider().background(Color.tBorder)
+                    toggleRow(store.t("audio_comp"), store.t("audio_comp_sub"),
+                              $store.audioCompressor, log: "Compresseur audio")
+                }
                 // Pas sur Mac (PlayerActivity.supported) : il n'y fait rien.
                 if PlayerActivity.supported {
                     if #available(iOS 16.2, *) {

@@ -981,6 +981,8 @@ let kItalianStrings: [String: String] = [
     "spatial_audio_sub": "“Disattivato” disabilita nell’app l’audio spaziale e il rilevamento della testa. iOS non permette all’app di scegliere “Fisso”: Centro di Controllo → tieni premuto il volume → Audio spaziale. Per tutte le app, disattiva “Segui iPhone” nelle impostazioni di accessibilità degli AirPods.",
     "spatial_auto": "Automatico",
     "spatial_off": "Disattivato",
+    "audio_comp": "Compressore audio",
+    "audio_comp_sub": "Uniforma i suoni forti e i passaggi tranquilli, come quello di FrankerFaceZ.",
     "bg_playback": "Riproduzione in background",
     "bg_playback_sub": "Schermo bloccato o altra app, senza PiP: la riproduzione continua, passa al solo audio (meno dati) o va in pausa.",
     "bg_playback_continue": "Continua",

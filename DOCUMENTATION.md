@@ -482,6 +482,10 @@ iPhone apps.
 * 🎧 **Spatial audio (AirPods)** — turn it off in the app, head tracking
   included (Settings → Player). iOS doesn't let apps pick "Fixed" or "Head
   Tracked": that choice stays in Control Center.
+* 🧪 🎚️ **Audio compressor** — evens out loud peaks and quiet parts, like
+  FrankerFaceZ's (Settings → Player). iOS 27 or later: Apple only lets apps
+  process the sound of a stream from that version. Not with AirPlay video, where
+  the TV plays the stream itself.
 * 🧭 **VOD chapters** — game changes marked on the progress bar; tap the current
   chapter to jump to another (the list opens on the current one).
 * 🔇 **Muted parts** — passages Twitch muted for copyrighted music show in orange
@@ -1566,6 +1570,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Download on Wi-Fi only** (*Télécharger en Wi-Fi seulement*) — off by default · Nothing downloads over cellular data: a download waits for Wi-Fi, then resumes on its own. It's the same switch as in the download sheet.
 - **Chat in multi-live** (*Chat dans le multi-live*) — on by default · The chat of the video you hear (replayed for a VOD), next to the mosaic, or below it on an iPhone in portrait. Its tabs show another video's chat. The mosaic's chat button switches it too.
 - **Spatial audio (AirPods)** (*Audio spatial (AirPods)*) — default: Automatic · **Off** (*Désactivé*) turns spatial audio, and with it head tracking, off in the app. iOS doesn't let an app pick “Fixed”: use Control Center → touch and hold the volume → Spatial Audio, or turn off “Follow iPhone” in the AirPods Accessibility settings for every app.
+- 🧪 **Audio compressor** (*Compresseur audio*) — off by default · Evens out loud peaks and quiet parts, like FrankerFaceZ's (same settings as on the website and Android). Only shown on iOS 27 or later, and not in the Mac app: before iOS 27, Apple doesn't let an app process the sound of a stream. Not applied with AirPlay video, where the TV plays the stream itself.
 - **Live Activity** (*Activité en direct*) — on by default · Shows what's playing (channel, title, playback) on the Lock Screen and in the Dynamic Island. Turned off, it goes away right away. iOS 16.2 or later. It does nothing on a Mac, where it's hidden from the Mac app's next build.
 - **Show latency** (*Afficher la latence*) — off by default · A player badge showing how far behind live you are, in seconds.
 

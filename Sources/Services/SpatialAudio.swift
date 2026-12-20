@@ -26,6 +26,7 @@ enum SpatialAudio {
 }
 
 extension Notification.Name {
-    /// Réglage « Audio spatial » changé : les lecteurs recréent leur élément.
+    /// Réglage « Audio spatial » changé, ou « Compresseur audio » allumé
+    /// (iPhone) : les lecteurs recréent leur élément.
     static let tuSpatialAudioChanged = Notification.Name("TUSpatialAudioChanged")
 }

@@ -159,6 +159,10 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
         }
         // Réglage « Audio spatial » : tous les lecteurs passent par ici.
         SpatialAudio.apply(to: item)
+        #if os(iOS)
+        // Réglage « Compresseur audio » (iOS 27 et plus), de même.
+        AudioCompressor.apply(to: item)
+        #endif
         keepPitch(item)
         // Pauses pub cousues par Twitch dans un direct (AdBreakMonitor) ; une
         // VOD n'en annonce pas, le collecteur n'y fait rien.

@@ -537,6 +537,19 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// Compresseur audio (iOS 27 et plus, voir AudioCompressor).
+    @Published var audioCompressor: Bool = false {
+        didSet {
+            UserDefaults.standard.set(audioCompressor, forKey: AudioCompressor.key)
+            AudioCompressor.enabled = audioCompressor
+            // Allumé : les lecteurs recréent leur élément pour y poser le
+            // compresseur. Coupé, celui déjà posé laisse passer le son tel quel.
+            if audioCompressor && !oldValue {
+                NotificationCenter.default.post(name: .tuSpatialAudioChanged, object: nil)
+            }
+        }
+    }
+
     /// Recadrer la vidéo pour remplir l'écran, au lieu de laisser des bandes
     /// noires. Coupe le haut et le bas : du 16:9 dans un écran de téléphone en
     /// paysage (≈2.16) ne peut pas à la fois tout montrer et tout remplir.
@@ -1279,6 +1292,7 @@ final class AppStore: ObservableObject {
         subAdFree          = ud.object(forKey: "cfg_sub_adfree") as? Bool ?? true
         adBackup           = ud.object(forKey: "cfg_ad_backup") as? Bool ?? true
         spatialAudio       = ud.string(forKey: SpatialAudio.key) == "off" ? "off" : "auto"
+        audioCompressor    = AudioCompressor.isSupported && ud.bool(forKey: AudioCompressor.key)
         dropsProgress      = ud.object(forKey: "cfg_drops_progress")  as? Bool ?? true
         autoClaimDrops     = ud.object(forKey: "cfg_drops_autoclaim") as? Bool ?? true
         dropsNotify        = ud.object(forKey: "cfg_drops_notify")    as? Bool ?? true

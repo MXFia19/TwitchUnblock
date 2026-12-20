@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.83",
+          "buildVersion": "83",
+          "date": "2026-12-20T12:04:26Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-83/TwitchUnblockTV-Test-0.1.83.ipa",
+          "size": 3176117,
+          "commit": "52a4a6a4d90c3270e7271171d179c32c5339c93e"
+        },
+        {
           "version": "0.1.82",
           "buildVersion": "82",
           "date": "2026-12-19T13:39:00Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-60/TwitchUnblockTV.ipa",
           "size": 3003144,
           "commit": "ef5204c11434f271803a3df598b51e81ea9b1faf"
-        },
-        {
-          "version": "0.1.59",
-          "buildVersion": "59",
-          "date": "2026-11-29T17:16:30Z",
-          "localizedDescription": "- A live or VOD stopped by an error now starts again on its own, and when the network comes back. The multi-live uses your preferred quality, and Top and categories say when they couldn't load.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-59/TwitchUnblockTV.ipa",
-          "size": 2996270,
-          "commit": "e70cef0a814ec0cf33464ca02c2a1dc5481566f4"
         }
       ],
-      "version": "0.1.82",
-      "versionDate": "2026-12-19T13:39:00Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-82/TwitchUnblockTV-Test-0.1.82.ipa",
-      "size": 3159477
+      "version": "0.1.83",
+      "versionDate": "2026-12-20T12:04:26Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-83/TwitchUnblockTV-Test-0.1.83.ipa",
+      "size": 3176117
     }
   ]
 }

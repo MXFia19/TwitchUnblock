@@ -78,6 +78,9 @@ enum AudioCompressor {
     }
 }
 
+// Pas sur Mac : le réglage n'y est pas proposé (isSupported), et le pont
+// vers les tampons audio n'y existe pas.
+#if !targetEnvironment(macCatalyst)
 /// État d'un compresseur posé sur un élément. `process` tourne sur le fil
 /// audio, en temps réel : aucune allocation ni verrou, tampons préparés par
 /// `prepare`. PCM flottant 32 bits (format par défaut d'un tap), entrelacé
@@ -197,3 +200,4 @@ private final class CompressorTapState {
         return curve(x) - x + 16.5
     }
 }
+#endif

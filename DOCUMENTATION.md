@@ -1975,10 +1975,14 @@ A Mac version of the iPhone app, built with **Mac Catalyst** (macOS 13 or
 later). It's a first try: some iPhone features may be missing or behave
 differently (no Live Activities, for instance).
 
-- It's built separately (`build-mac.yml`), by hand from the Actions tab or when
-  `project.yml` changes on the test branch. A failure there blocks neither the
+- It's built separately (`build-mac.yml`). A failure there blocks neither the
   iPhone nor the Apple TV builds.
-- Each build is a pre-release `mac-test-N` with `TwitchUnblock-Mac-Test-<version>.zip`.
+- 🧪 It's compiled on every push to the test branch that changes `Sources/`,
+  `Shared/`, `Info.plist`, `project.yml` or `build-mac.yml`, so an error that
+  only affects the Mac shows up right away. These builds publish nothing: the
+  app is only kept in the run's artifacts.
+- 🧪 Started by hand from the Actions tab, a build also publishes a pre-release
+  `mac-test-N` with `TwitchUnblock-Mac-Test-<version>.zip`.
 - There's no Apple developer account behind it, so the app is only signed
   "ad hoc" and macOS blocks it the first time:
   1. unzip it and move `TwitchUnblock.app` to Applications;

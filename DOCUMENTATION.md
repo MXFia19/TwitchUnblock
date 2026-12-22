@@ -2093,7 +2093,9 @@ until midnight UTC.
 the last `tu`/`tuExp` (24 h) of the Worker and relay answers, whose links already
 carry it, and adds `&tu=` only to the `/api/proxy?url=…` addresses the app builds
 itself (VODs with muted parts), for our servers only; none known: one
-`GET /api/token` (4 s), else the address goes without, as before.
+`GET /api/token` (4 s), else the address goes without, as before. A redirect to
+another server isn't followed when the address can carry the token, and a token
+that arrives through one isn't kept (`tools/test-proxy-token.sh`).
 
 ### TestFlight
 

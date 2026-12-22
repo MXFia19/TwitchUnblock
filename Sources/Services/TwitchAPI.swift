@@ -524,7 +524,7 @@ private func workerJSON(_ path: String) async -> [String: Any]? {
 
     for base in ordered {
         guard let url = URL(string: base + path) else { continue }
-        let data: Data, code: Int
+        let data: Data, code: Int, answered: URL?
         do {
             // 20 s au plus sans réponse (au lieu de 60) : dernier recours du
             // direct et des VODs, il essaie lui-même ses sources, mais un
@@ -532,6 +532,7 @@ private func workerJSON(_ path: String) async -> [String: Any]? {
             let (d, resp) = try await URLSession.shared.tracedData(for: URLRequest(url: url, timeoutInterval: 20))
             data = d
             code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            answered = resp.url
         } catch {
             // Injoignable : panne du Worker, ou réseau de l'appareil. On ne le
             // met de côté que si un autre Worker répond ensuite.
@@ -552,7 +553,7 @@ private func workerJSON(_ path: String) async -> [String: Any]? {
         if base != bases.first { logger.info("WORKER", "Réponse d'un autre Worker", base) }
         guard code == 200, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         // Jeton de séance du proxy (`tu`, `tuExp`), s'il en donne un.
-        ProxyToken.note(json, from: base)
+        ProxyToken.note(json, from: base, answered: answered)
         return json
     }
     return nil
@@ -606,7 +607,7 @@ private func workingProxyBase(for url: String) async -> String? {
         // et les adresses de playableMutedLinks.
         await ProxyToken.ensure(base: base)
         guard let u = URL(string: proxiedPlaylistURL(url, base: base)),
-              let (data, resp) = try? await URLSession.shared.tracedData(from: u) else { continue }
+              let (data, resp) = try? await ProxyToken.data(for: URLRequest(url: u)) else { continue }
         // Jeton refusé (clé changée, expiré) : oublié, redemandé la prochaine fois.
         ProxyToken.noteRefusal(resp, for: u)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
@@ -617,6 +618,8 @@ private func workingProxyBase(for url: String) async -> String? {
             }
             continue
         }
+        // Il renvoie vers un autre serveur (ProxyToken ne suit pas) : le suivant.
+        if (300..<400).contains(code) { continue }
         // Le Worker répond sans playlist : un autre ferait pareil.
         return code == 200 && String(decoding: data.prefix(7), as: UTF8.self) == "#EXTM3U" ? base : nil
     }
@@ -1127,7 +1130,7 @@ private func relayLiveLinks(_ id: String, relay: String, login: String) async ->
         let json = code == 200 ? (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] : nil
         // Jeton de séance du proxy (`tu`, `tuExp`) : ses liens le portent
         // déjà, gardé pour les adresses que l'app fabrique (ProxyToken).
-        if let json { ProxyToken.note(json, from: relay) }
+        if let json { ProxyToken.note(json, from: relay, answered: resp.url) }
         if let json, let links = json["links"] as? QualityLinks, !links.isEmpty {
             RelayDown.clear(relay)
             logger.success("LIVE", "✅ Relais OK", "\(links.count) qualités")

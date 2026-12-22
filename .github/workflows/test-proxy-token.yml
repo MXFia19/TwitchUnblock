@@ -1,0 +1,27 @@
+name: Proxy token tests
+
+on:
+  pull_request:
+    paths:
+      - 'Sources/Services/ProxyToken.swift'
+      - 'Tests/ProxyToken*'
+      - 'tools/test-proxy-token.sh'
+      - '.github/workflows/test-proxy-token.yml'
+  push:
+    paths:
+      - 'Sources/Services/ProxyToken.swift'
+      - 'Tests/ProxyToken*'
+      - 'tools/test-proxy-token.sh'
+      - '.github/workflows/test-proxy-token.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  token:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the token checks
+        run: sh tools/test-proxy-token.sh

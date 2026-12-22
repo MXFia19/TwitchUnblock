@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Jeton de séance du proxy (paramètre « tu »)
@@ -13,7 +16,8 @@ import Foundation
 //  fonction coupée, pas de réponse), l'adresse part sans, comme avant.
 //  Jamais vers une autre adresse qu'un /api/proxy de nos serveurs ; le
 //  Worker personnel (Réglages experts) n'a que ses jetons à lui, jamais les
-//  nôtres. Partagé avec l'Apple TV.
+//  nôtres. Une redirection n'y change rien : ni le jeton envoyé ni le jeton
+//  reçu ne passent d'un serveur à un autre (staysHome). Partagé avec l'Apple TV.
 // ═══════════════════════════════════════════════════════════════════════════
 enum ProxyToken {
     private static let key = "proxy_session_token"
@@ -48,11 +52,41 @@ enum ProxyToken {
         return ([kAPIURL] + kAPIFallbackURLs).contains { URL(string: $0)?.host?.lowercased() == host }
     }
 
+    // MARK: Redirections
+    /// Une adresse atteinte par redirection depuis `url` partage-t-elle son
+    /// jeton ? Même portée (nos serveurs entre eux, le Worker personnel avec
+    /// lui-même), ou le Worker personnel qui passe en https sur le même hôte.
+    static func staysHome(from url: URL, to target: URL?) -> Bool {
+        guard let target, let scope = scopeKey(of: url) else { return false }
+        if let other = scopeKey(of: target) { return other == scope }
+        return scope != ours && target.scheme == "https" && target.host?.lowercased() == url.host?.lowercased()
+    }
+
+    /// Redirection vers un autre serveur : pas suivie, la réponse 3xx revient
+    /// telle quelle. L'adresse de départ peut porter le jeton, et le serveur
+    /// la recopier dans la nouvelle.
+    private final class RedirectGuard: NSObject, URLSessionTaskDelegate {
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            guard let from = task.originalRequest?.url, ProxyToken.staysHome(from: from, to: request.url) else {
+                return completionHandler(nil)
+            }
+            completionHandler(request)
+        }
+    }
+
+    /// Lecture d'une adresse qui peut porter le jeton (`stamp`).
+    static func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        try await URLSession.shared.tracedData(for: request, delegate: RedirectGuard())
+    }
+
     // MARK: Réception
     /// Jeton d'une réponse JSON de `base` (champs racine `tu` et `tuExp`, en
     /// millisecondes) ; sans eux, ou d'un autre serveur, rien ne change.
-    static func note(_ json: [String: Any], from base: String) {
-        guard let url = URL(string: base), let scope = scopeKey(of: url) else { return }
+    /// `answered` : l'adresse qui a vraiment répondu. Un Worker personnel qui
+    /// redirige vers un des nôtres recevait sinon notre jeton comme le sien.
+    static func note(_ json: [String: Any], from base: String, answered: URL?) {
+        guard let url = URL(string: base), staysHome(from: url, to: answered), let scope = scopeKey(of: url) else { return }
         keep(json, scope: scope)
     }
 
@@ -60,7 +94,7 @@ enum ProxyToken {
     @discardableResult
     private static func keep(_ json: [String: Any], scope: String) -> Bool {
         guard let value = json["tu"] as? String,
-              value.range(of: #"^[A-Za-z0-9._-]{1,80}$"#, options: .regularExpression) != nil,
+              value.range(of: #"^[A-Za-z0-9._-]{1,80}\z"#, options: .regularExpression) != nil,
               let ms = (json["tuExp"] as? NSNumber)?.doubleValue else { return false }
         let exp = Date(timeIntervalSince1970: ms / 1000)
         guard exp > Date() else { return false }
@@ -138,7 +172,7 @@ enum ProxyToken {
         if let url = URL(string: base + "/api/token") {
             var req = URLRequest(url: url, timeoutInterval: 4)
             req.cachePolicy = .reloadIgnoringLocalCacheData
-            if let (data, resp) = try? await URLSession.shared.tracedData(for: req),
+            if let (data, resp) = try? await data(for: req),
                (resp as? HTTPURLResponse)?.statusCode == 200,
                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
                 got = keep(json, scope: scope)

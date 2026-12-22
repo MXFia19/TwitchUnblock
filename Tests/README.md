@@ -6,6 +6,7 @@ Checks that need no Twitch account and no network. CI runs each one on its own w
 |---|---|---|
 | VOD silence probe | `sh tools/test-vod-silence.sh` | `test-vod-silence.yml` |
 | Live playlists (parser, ad filtering), live source list rules | `sh tools/test-live-playlists.sh` | `test-live-playlists.yml` |
+| Proxy session token (never sent to another server, redirects included) | `sh tools/test-proxy-token.sh` | `test-proxy-token.yml` |
 | Native playback (AVPlayer, macOS) | manual | `test-native-playback.yml`: see [NativePlayback](NativePlayback/README.md) |
 | Playback geometry (iPhone simulator) | manual | `test-ios-playback.yml` |
 
@@ -19,6 +20,12 @@ Compiles `Sources/Services/VodSilence.swift` with `VodSilenceTests.swift`:
 - 300 rounds of randomly damaged bytes (no crash, no endless loop).
 
 The website's copy of the probe has its own checks: `node tools/silence-check.mjs` in the web repo.
+
+## Proxy session token
+
+Compiles `Sources/Services/ProxyToken.swift` with `ProxyTokenTests.swift` and `ProxyTokenSupport.swift` (stand-ins for the app's constants and logged requests). `ProxyTokenServer.py` starts two local servers, "home" (the personal Worker) and "elsewhere", which records everything it receives. Needs `python3`.
+- which addresses get the token: our servers and the personal Worker only, each with its own; lookalike hosts, plain `http`, other paths never;
+- redirects: a token sent to one server never reaches another, and a token received through a redirect to another server isn't kept.
 
 ## Live playlists
 

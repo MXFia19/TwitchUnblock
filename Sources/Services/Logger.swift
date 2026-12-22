@@ -522,11 +522,11 @@ enum NetTrace {
 extension URLSession {
     /// `data(for:)` noté au journal détaillé (NetTrace). Réglage coupé :
     /// `data(for:)` tel quel, sans rien de plus.
-    func tracedData(for request: URLRequest) async throws -> (Data, URLResponse) {
-        guard AppLogger.isDetailed else { return try await self.data(for: request) }
+    func tracedData(for request: URLRequest, delegate: URLSessionTaskDelegate? = nil) async throws -> (Data, URLResponse) {
+        guard AppLogger.isDetailed else { return try await self.data(for: request, delegate: delegate) }
         let start = Date()
         do {
-            let (body, response) = try await self.data(for: request)
+            let (body, response) = try await self.data(for: request, delegate: delegate)
             NetTrace.log(request, response: response, bytes: body.count, start: start, error: nil)
             return (body, response)
         } catch {

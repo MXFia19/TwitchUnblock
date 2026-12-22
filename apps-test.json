@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.134",
+          "buildVersion": "503",
+          "date": "2026-12-22T15:20:10Z",
+          "localizedDescription": "- Translations now use Twitch's own words for its features (emotes, Drops, Highlights, Collections, Schedule, chat modes, stream delay…)",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-503/TwitchUnblock-Test-1.7.134.ipa",
+          "size": 5605115,
+          "commit": "672e11777bd7198c3351c481f1d0e776fc9e3a19"
+        },
+        {
           "version": "1.7.133",
           "buildVersion": "502",
           "date": "2026-12-22T14:18:39Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-469/TwitchUnblock.ipa",
           "size": 5285837,
           "commit": "85eebff9840c193b0a62503bd216836d6655e1bd"
-        },
-        {
-          "version": "1.7.99",
-          "buildVersion": "468",
-          "date": "2026-12-08T10:27:33Z",
-          "localizedDescription": "- Fewer ads when a live opens from the Twitch source: since 8 December, Twitch adds an extra 15-second ad to lives opened like an embedded player, so the app now asks like Twitch's pop-out player (same quality).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-468/TwitchUnblock.ipa",
-          "size": 5285958,
-          "commit": "a323aa798517b53ddcf5f86a901da44f2e312589"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.133",
-      "versionDate": "2026-12-22T14:18:39Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-502/TwitchUnblock-Test-1.7.133.ipa",
-      "size": 5604695
+      "version": "1.7.134",
+      "versionDate": "2026-12-22T15:20:10Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-503/TwitchUnblock-Test-1.7.134.ipa",
+      "size": 5605115
     }
   ],
   "news": []

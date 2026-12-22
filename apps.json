@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.133",
+          "buildVersion": "502",
+          "date": "2026-12-22T14:18:39Z",
+          "localizedDescription": "- New \"Live channels for you\" under your live followed channels on Home: up to 10 lives Twitch recommends, your account's own with the web session, otherwise generic ones in the app's language.\n- \"…'s viewers also watch\": 5 lives close to a channel, on its page (under the live preview) and at the bottom of a live's card in the player (tap the title).\n- New setting \"Recommendations\" (Settings → General, on by default) to turn both lists off.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-502/TwitchUnblock-Test-1.7.133.ipa",
+          "size": 5604695,
+          "commit": "d01c6620eb938992e10d71e637a559b32f72c0c8"
+        },
+        {
           "version": "1.7.132",
           "buildVersion": "501",
           "date": "2026-12-22T10:01:30Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-493/TwitchUnblock-Test-1.7.123.ipa",
           "size": 5493711,
           "commit": "3375ebc5319ce7ba2ac6ae5161c6452db919bca4"
-        },
-        {
-          "version": "1.7.122",
-          "buildVersion": "492",
-          "date": "2026-12-19T13:36:04Z",
-          "localizedDescription": "- VODs: when Twitch stitches ads into a VOD (seen in some countries), the app now removes them and plays the VOD without them.\n- Clips play again in every quality: Twitch changed where clip files live.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-492/TwitchUnblock-Test-1.7.122.ipa",
-          "size": 5492746,
-          "commit": "1aff97745bcb6a4a3cae5557fdbf7c78da2c3f7f"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.132",
-      "versionDate": "2026-12-22T10:01:30Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-501/TwitchUnblock-Test-1.7.132.ipa",
-      "size": 5554197
+      "version": "1.7.133",
+      "versionDate": "2026-12-22T14:18:39Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-502/TwitchUnblock-Test-1.7.133.ipa",
+      "size": 5604695
     }
   ],
   "news": []

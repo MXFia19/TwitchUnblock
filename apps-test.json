@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.141",
+          "buildVersion": "510",
+          "date": "2026-12-22T21:17:29Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-510/TwitchUnblock-Test-1.7.141.ipa",
+          "size": 5625458,
+          "commit": "f952689e563241629472ee98429c5d322493732b"
+        },
+        {
           "version": "1.7.140",
           "buildVersion": "509",
           "date": "2026-12-22T20:29:01Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-473/TwitchUnblock.ipa",
           "size": 5381046,
           "commit": "7f3825dda476cc0c9447095df27ff6fb91159bf1"
-        },
-        {
-          "version": "1.7.103",
-          "buildVersion": "472",
-          "date": "2026-12-08T18:18:36Z",
-          "localizedDescription": "- Twitch Recap: tapping a channel now closes Settings and opens its page right away (it used to open only after you closed Settings).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-472/TwitchUnblock.ipa",
-          "size": 5372112,
-          "commit": "486ca220913f6dc5b465f246265d962f2545f983"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.140",
-      "versionDate": "2026-12-22T20:29:01Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-509/TwitchUnblock-Test-1.7.140.ipa",
-      "size": 5625687
+      "version": "1.7.141",
+      "versionDate": "2026-12-22T21:17:29Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-510/TwitchUnblock-Test-1.7.141.ipa",
+      "size": 5625458
     }
   ],
   "news": []

@@ -1096,6 +1096,8 @@ let kJapaneseStrings: [String: String] = [
     "dl_resume": "再開",
     "multi_chat": "マルチライブのチャット",
     "multi_chat_sub": "音が聞こえている動画のチャット（VOD の場合は再生に合わせて再現）をモザイクの隣に表示します。縦向きの iPhone ではモザイクの下に表示されます。タブで別の動画のチャットに切り替えられます。",
+    "multi_split_chat": "動画ごとにチャットを表示",
+    "multi_split_chat_sub": "2 本の動画のマルチライブを横向きで見るとき、モザイクの隣に 1 つのチャットを出す代わりに、各動画の下にそれぞれのチャットを表示します。",
     "multi_swap": "{n} と入れ替え",
     "multi_move": "移動",
     "multi_volume": "音量",

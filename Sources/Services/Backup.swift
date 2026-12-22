@@ -208,6 +208,7 @@ enum Backup {
                 return address.isEmpty ? NSNull() : ["address": address, "user": store.liveProxyUsers[slot - 1]]
             },
             "multiChat": store.multiLiveChat,
+            "multiSplitChat": store.multiLiveSplitChat,
             // Même nom que dans la sauvegarde du site.
             "audioCompressor": store.audioCompressor,
         ]
@@ -593,6 +594,7 @@ enum Backup {
             ok("liveSourceOrder")
         }
         bool("multiChat") { store.multiLiveChat = $0 }
+        bool("multiSplitChat") { store.multiLiveSplitChat = $0 }
         // Réglage caché avant iOS 27 : jamais allumé là où il ne fait rien.
         bool("audioCompressor") { store.audioCompressor = $0 && AudioCompressor.isSupported }
 

@@ -586,7 +586,12 @@ iPhone apps.
   replayed chat for a VOD), or below it on an iPhone in portrait; with two
   videos or more, tabs with their names at the top of the chat show another
   video's chat without changing the sound, and tapping a tile brings the chat
-  back to it. A button in the mosaic and Settings → Player turn it on or off. Each tile plays 1080p alone, 720p with two, 480p
+  back to it. A button in the mosaic and Settings → Player turn it on or off.
+  🧪 **A chat under each video** (Settings → Player, under the multi-live
+  chat, off by default; also the two-column button in the mosaic's bar, shown
+  only when it applies): with exactly two videos on a screen wider than tall,
+  each video sits at the top of its column with its own chat below (replayed
+  for a VOD), both chats visible at once, without tabs. Each tile plays 1080p alone, 720p with two, 480p
   beyond — or your preferred quality when it is lower.
 * 🔊 **Several sounds in multi-live** — tapping a tile still makes it the
   only one you hear; tap the speaker on other tiles to hear them too, and
@@ -1624,6 +1629,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Restore muted sound** (*Rétablir le son des passages coupés*) — on by default · Twitch mutes VOD parts with copyrighted music. For a day or two after the stream the original is still available, and the app puts it back when it can. No effect over AirPlay.
 - **Download on Wi-Fi only** (*Télécharger en Wi-Fi seulement*) — off by default · Nothing downloads over cellular data: a download waits for Wi-Fi, then resumes on its own. It's the same switch as in the download sheet.
 - **Chat in multi-live** (*Chat dans le multi-live*) — on by default · The chat of the video you hear (replayed for a VOD), next to the mosaic, or below it on an iPhone in portrait. Its tabs show another video's chat. The mosaic's chat button switches it too.
+- **A chat under each video** (*Un chat sous chaque vidéo*) 🧪 — off by default, shown when Chat in multi-live is on · Multi-live with exactly two videos, on a screen wider than tall: each video has its own chat below it, both visible at once, instead of a single chat next to the mosaic. The two-column button in the mosaic's bar switches it too. Kept in the backup.
 - **Spatial audio (AirPods)** (*Audio spatial (AirPods)*) — default: Automatic · **Off** (*Désactivé*) turns spatial audio, and with it head tracking, off in the app. iOS doesn't let an app pick “Fixed”: use Control Center → touch and hold the volume → Spatial Audio, or turn off “Follow iPhone” in the AirPods Accessibility settings for every app.
 - 🧪 **Audio compressor** (*Compresseur audio*) — off by default · Evens out loud peaks and quiet parts, like FrankerFaceZ's (same settings as on the website and Android). Only shown on iOS 27 or later, and not in the Mac app: before iOS 27, Apple doesn't let an app process the sound of a stream. Not applied with AirPlay video, where the TV plays the stream itself.
 - **Live Activity** (*Activité en direct*) — on by default · Shows what's playing (channel, title, playback) on the Lock Screen and in the Dynamic Island. Turned off, it goes away right away. iOS 16.2 or later. It does nothing on a Mac, where it's hidden from the Mac app's next build.
@@ -1736,7 +1742,7 @@ Choices the app remembers that you make outside Settings:
 - **Hide this channel** / **Hide this category** / **Hide the “…” tag** (*Masquer cette chaîne* / *Masquer cette catégorie* / *Masquer le tag « … »*) — Long-press a stream or a category. These fill Settings → General → Hidden channels and categories. Synced with your Twitch account (Sync my settings).
 - **Home** — The grid/list button switches **Streams as a list**. The last live tab (Following, Top streams, Offline) is remembered, but the Top language chip (your language or World) isn't, and the Top **Tag** filter lasts until you close the app. Closing the web session reminder with ✕ hides it for 7 days. Announcements and developer polls closed with ✕ stay closed.
 - **Categories** — The Followed / All tab and the language filter (shared by every category) are remembered; the sort chips are not, nor the **Tag** filter.
-- **Multi-live** — The mosaic's chat button switches **Chat in multi-live**. The list of videos in the multi-live is kept on the device.
+- **Multi-live** — The mosaic's chat button switches **Chat in multi-live**; with two videos on a wide screen, its two-column button switches **A chat under each video** 🧪. The list of videos in the multi-live is kept on the device.
 - **Download sheet** — Its Wi-Fi only switch is **Download on Wi-Fi only**. The quality it suggests is your preferred one, at most 720p.
 - **Later** (*Plus tard*) on the update alert — Quiets that version for 3 days, app restarts included.
 - **Discord invite card** — Shows from the 2nd launch, after the tour, with **Join the Discord** (*Rejoindre le Discord*), **Later** (*Plus tard*) and **Don’t show again** (*Ne plus afficher*). Joining or Don't show again stops it for good.

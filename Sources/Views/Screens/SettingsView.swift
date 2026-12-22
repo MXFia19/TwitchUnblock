@@ -1611,6 +1611,11 @@ struct SettingsView: View {
                 Divider().background(Color.tBorder)
                 toggleRow(store.t("multi_chat"), store.t("multi_chat_sub"),
                           $store.multiLiveChat, log: "Chat dans le multi-live")
+                if store.multiLiveChat {
+                    Divider().background(Color.tBorder)
+                    toggleRow(store.t("multi_split_chat"), store.t("multi_split_chat_sub"),
+                              $store.multiLiveSplitChat, log: "Un chat sous chaque vidéo")
+                }
                 Divider().background(Color.tBorder)
                 spatialAudioRow
                 // iOS 27 et plus, pas sur Mac (voir AudioCompressor).

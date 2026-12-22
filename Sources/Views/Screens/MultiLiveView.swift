@@ -29,6 +29,9 @@ struct MultiLiveView: View {
     /// Onglet du chat choisi (identifiant d'une vidéo) ; nil : le chat suit
     /// la vidéo qui a le son. Toucher une vidéo de la mosaïque y revient.
     @State private var chatPick: String? = nil
+    /// Zone de la mosaïque plus large que haute (lue dans son GeometryReader) :
+    /// le bouton « un chat sous chaque vidéo » n'a de sens qu'à ce moment-là.
+    @State private var wide = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,7 +45,9 @@ struct MultiLiveView: View {
                 let landscape = geo.size.width + insets.leading + insets.trailing
                     > geo.size.height + insets.top + insets.bottom
                 Group {
-                    if let model = chatModel, widthClass == .regular || landscape {
+                    if splitChat(geo.size) {
+                        splitLayout(geo.size)
+                    } else if let model = chatModel, widthClass == .regular || landscape {
                         // À côté de la mosaïque (iPad, iPhone en paysage).
                         let chatWidth = min(360, geo.size.width * 0.32)
                         HStack(spacing: 0) {
@@ -72,6 +77,8 @@ struct MultiLiveView: View {
                 // En paysage, comme le lecteur : l'indicateur d'accueil
                 // s'efface au bout de quelques secondes.
                 .persistentSystemOverlays(landscape ? .hidden : .automatic)
+                .onAppear { wide = geo.size.width > geo.size.height }
+                .onChange(of: geo.size.width > geo.size.height) { wide = $0 }
             }
         }
         .background(Color.black.ignoresSafeArea())
@@ -207,6 +214,15 @@ struct MultiLiveView: View {
                         tint: store.multiLiveChat ? .tPurple : .tMuted) {
                 store.multiLiveChat.toggle()
             }
+            // Un chat sous chaque vidéo : seulement quand ça s'applique.
+            if store.multiLiveChat, multi.entries.count == 2, wide {
+                TIconButton(icon: store.multiLiveSplitChat ? "rectangle.split.2x1.fill" : "rectangle.split.2x1",
+                            tint: store.multiLiveSplitChat ? .tPurple : .tMuted) {
+                    store.multiLiveSplitChat.toggle()
+                    logger.info("MULTI", store.multiLiveSplitChat ? "Un chat sous chaque vidéo" : "Un seul chat à côté de la mosaïque", nil)
+                }
+                .accessibilityLabel(store.t("multi_split_chat"))
+            }
             if !multi.isFull {
                 TIconButton(icon: "plus") { showAdd = true }
             }
@@ -230,6 +246,37 @@ struct MultiLiveView: View {
     private var chatModel: MultiTileModel? {
         guard store.multiLiveChat, let id = chatShownId else { return nil }
         return session.tiles[id]
+    }
+
+    /// « Un chat sous chaque vidéo » : réglage allumé, chat du multi-live
+    /// allumé, deux vidéos exactement et une zone plus large que haute.
+    private func splitChat(_ size: CGSize) -> Bool {
+        store.multiLiveChat && store.multiLiveSplitChat
+            && multi.entries.count == 2 && size.width > size.height
+    }
+
+    /// Deux colonnes : chaque vidéo en haut (16:9, au plus 60 % de la
+    /// hauteur), son propre chat dessous (rejoué pour une VOD), sans onglets.
+    /// Toucher une vidéo lui donne toujours le son.
+    private func splitLayout(_ size: CGSize) -> some View {
+        let column = max(0, (size.width - 12) / 2)
+        let videoHeight = min(column * 9 / 16, size.height * 0.6)
+        return HStack(spacing: 4) {
+            ForEach(multi.entries) { entry in
+                VStack(spacing: 0) {
+                    tile(entry)
+                        .frame(height: videoHeight)
+                    Rectangle().fill(Color.tBorder).frame(height: 1)
+                    if let model = session.tiles[entry.id] {
+                        MultiLiveChatPane(model: model)
+                    } else {
+                        Color.black
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(4)
     }
 
     /// Le chat, sous ses onglets (une vidéo par onglet, dès deux vidéos).

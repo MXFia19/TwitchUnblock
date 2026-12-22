@@ -324,6 +324,11 @@ final class AppStore: ObservableObject {
     @Published var multiLiveChat: Bool = true {
         didSet { UserDefaults.standard.set(multiLiveChat, forKey: "cfg_multi_chat") }
     }
+    /// Multi-live à deux vidéos sur un écran large : chaque vidéo avec son
+    /// propre chat dessous, au lieu d'un seul chat à côté (coupé par défaut).
+    @Published var multiLiveSplitChat: Bool = false {
+        didSet { UserDefaults.standard.set(multiLiveSplitChat, forKey: "cfg_multi_split_chat") }
+    }
 
     /// Lecteur immersif : commandes par-dessus l'image, comme sur Twitch.
     /// Désactivé = lecteur natif Apple (PiP et plein écran système).
@@ -1311,6 +1316,7 @@ final class AppStore: ObservableObject {
         lowLatency         = ud.object(forKey: "cfg_low_latency") as? Bool ?? true
         vodSpeed           = VodSpeed.nearest(ud.object(forKey: "cfg_vod_speed") as? Double ?? 1)
         multiLiveChat      = ud.object(forKey: "cfg_multi_chat") as? Bool ?? true
+        multiLiveSplitChat = ud.bool(forKey: "cfg_multi_split_chat")
         immersivePlayer    = ud.object(forKey: "cfg_immersive")   as? Bool ?? true
         liveActivity       = PlayerActivity.enabled
         // Ordre des sources ; avant lui, une seule source préférée

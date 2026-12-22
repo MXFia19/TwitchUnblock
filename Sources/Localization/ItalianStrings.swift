@@ -1099,6 +1099,8 @@ let kItalianStrings: [String: String] = [
     "dl_resume": "Riprendi",
     "multi_chat": "Chat nelle dirette multiple",
     "multi_chat_sub": "La chat del video che ascolti (riprodotta per i VOD), accanto al mosaico, o sotto su un iPhone in verticale. Le sue schede mostrano la chat di un altro video.",
+    "multi_split_chat": "Una chat sotto ogni video",
+    "multi_split_chat_sub": "Dirette multiple con due video, in orizzontale: ogni video ha la sua chat sotto, invece di una sola chat accanto al mosaico.",
     "multi_swap": "Scambia con {n}",
     "multi_move": "Sposta",
     "multi_volume": "Volume",

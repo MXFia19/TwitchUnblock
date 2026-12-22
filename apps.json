@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.141",
+          "buildVersion": "510",
+          "date": "2026-12-22T21:17:29Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-510/TwitchUnblock-Test-1.7.141.ipa",
+          "size": 5625458,
+          "commit": "f952689e563241629472ee98429c5d322493732b"
+        },
+        {
           "version": "1.7.140",
           "buildVersion": "509",
           "date": "2026-12-22T20:29:01Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-497/TwitchUnblock-Test-1.7.127.ipa",
           "size": 5524666,
           "commit": "66dd49c249a20c2f8a026cec79a96fdfe0b8058d"
-        },
-        {
-          "version": "1.7.126",
-          "buildVersion": "496",
-          "date": "2026-12-20T10:03:19Z",
-          "localizedDescription": "- Settings → Player: new Audio compressor that evens out loud peaks and quiet parts, like FrankerFaceZ's (iOS 27 or later).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-496/TwitchUnblock-Test-1.7.126.ipa",
-          "size": 5515966,
-          "commit": "bdd877abe9c1c16e17c04a4031971782e19b2f52"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.140",
-      "versionDate": "2026-12-22T20:29:01Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-509/TwitchUnblock-Test-1.7.140.ipa",
-      "size": 5625687
+      "version": "1.7.141",
+      "versionDate": "2026-12-22T21:17:29Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-510/TwitchUnblock-Test-1.7.141.ipa",
+      "size": 5625458
     }
   ],
   "news": []

@@ -50,27 +50,116 @@ final class PlayerLayerUIView: UIView {
     let playerLayer = AVPlayerLayer()
     private lazy var geometry = PlayerLayerGeometry(layer: playerLayer)
     private var fill = false
+    /// Fond flou (réglage « Fond flou au lieu des bandes noires ») : une copie
+    /// de l'image, agrandie pour remplir la boîte et floutée, sous la vraie.
+    private let backdrop = VideoBlurBackdrop()
+    private var blur = false
+    private weak var player: AVPlayer?
+    private var observers: [NSObjectProtocol] = []
+    /// App en arrière-plan : pas de 2e couche sur le lecteur pendant que le
+    /// PiP automatique démarre de la vraie, ni de flux à rendre pour rien.
+    private var inBackground = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        // Le fond d'abord : la couche de l'image, ajoutée après, passe devant.
+        addSubview(backdrop)
         layer.addSublayer(playerLayer)
         clipsToBounds = true
+        geometry.onBandsChange = { [weak self] _ in self?.updateBackdrop() }
+        let center = NotificationCenter.default
+        observers = [
+            // Mode économie d'énergie : le flou s'arrête aussitôt, et revient après.
+            center.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
+                self?.updateBackdrop()
+            },
+            center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.inBackground = true
+                self?.updateBackdrop()
+            },
+            center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.inBackground = false
+                self?.updateBackdrop()
+            },
+        ]
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func configure(player: AVPlayer, fill: Bool) {
+    deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+    }
+
+    func configure(player: AVPlayer, fill: Bool, blur: Bool = false) {
         self.fill = fill
+        self.player = player
+        self.blur = blur
         geometry.setPlayer(player)
         geometry.layout(in: bounds, fill: fill)
+        updateBackdrop()
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        backdrop.frame = bounds
         geometry.layout(in: bounds, fill: fill)
     }
 
-    func stopObserving() { geometry.stopObserving() }
+    func stopObserving() {
+        geometry.stopObserving()
+        backdrop.show(nil)
+    }
+
+    /// Fond flou seulement s'il est demandé, que l'image laisse des bandes
+    /// (pas recadrée, autre format que la boîte), au premier plan, et hors du
+    /// mode économie d'énergie.
+    private func updateBackdrop() {
+        let on = blur && geometry.hasBands && !inBackground
+            && !ProcessInfo.processInfo.isLowPowerModeEnabled
+        backdrop.show(on ? player : nil)
+    }
+}
+
+/// Fond flou du lecteur, à la place des bandes noires : la même vidéo (une
+/// 2e AVPlayerLayer sur le même AVPlayer, rien de plus à décoder), agrandie
+/// pour remplir la boîte, floutée (UIVisualEffectView, API publique) et un
+/// peu assombrie pour garder les commandes lisibles. Détachée du lecteur
+/// quand elle est masquée : elle ne coûte alors rien.
+final class VideoBlurBackdrop: UIView {
+    private let videoLayer = AVPlayerLayer()
+    private let blurView = UIVisualEffectView(effect: UIBlurEffect(style: .dark))
+    private let dimView = UIView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        clipsToBounds = true
+        isHidden = true
+        isUserInteractionEnabled = false
+        videoLayer.videoGravity = .resizeAspectFill
+        layer.addSublayer(videoLayer)
+        addSubview(blurView)
+        dimView.backgroundColor = UIColor.black.withAlphaComponent(0.2)
+        addSubview(dimView)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // Un peu plus grande que la boîte : le flou assombrit sinon ses bords.
+        videoLayer.frame = bounds.insetBy(dx: -24, dy: -24)
+        CATransaction.commit()
+        blurView.frame = bounds
+        dimView.frame = bounds
+    }
+
+    /// Lecteur à montrer flouté, ou nil pour masquer le fond.
+    func show(_ player: AVPlayer?) {
+        if videoLayer.player !== player { videoLayer.player = player }
+        isHidden = player == nil
+    }
 }
 
 /// Adresse interne d'un @pseudo de titre (voir titleWithMentions).
@@ -104,11 +193,13 @@ struct PlayerLayerView: UIViewRepresentable {
     /// noires, au prix du haut et du bas de l'image. Du 16:9 dans un écran de
     /// téléphone en paysage (≈2.16) ne peut pas faire les deux.
     var fill: Bool = false
+    /// Fond flou à la place des bandes noires (lecteur immersif, réglage).
+    var blur: Bool = false
     var onLayer: ((AVPlayerLayer) -> Void)? = nil
 
     func makeUIView(context: Context) -> PlayerLayerUIView {
         let v = PlayerLayerUIView()
-        v.configure(player: player, fill: fill)
+        v.configure(player: player, fill: fill, blur: blur)
         v.backgroundColor = .black
         // Surface d'affichage seulement : les gestes du lecteur sont ceux de
         // SwiftUI, autour d'elle. Sous iOS 16, une fois le lecteur réduit
@@ -120,7 +211,7 @@ struct PlayerLayerView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: PlayerLayerUIView, context: Context) {
-        uiView.configure(player: player, fill: fill)
+        uiView.configure(player: player, fill: fill, blur: blur)
     }
 
     static func dismantleUIView(_ uiView: PlayerLayerUIView, coordinator: ()) {
@@ -136,6 +227,8 @@ struct PlayerLayerView: UIViewRepresentable {
 private struct ZoomedVideoSurface: View {
     let player: AVPlayer
     let fill: Bool
+    /// Fond flou à la place des bandes noires (voir PlayerLayerUIView).
+    let blur: Bool
     let zoom: CGFloat
     let pan: CGSize
     let pinch: PinchFocus
@@ -145,7 +238,7 @@ private struct ZoomedVideoSurface: View {
 
     var body: some View {
         GeometryReader { geo in
-            PlayerLayerView(player: player, fill: fill, onLayer: onLayer)
+            PlayerLayerView(player: player, fill: fill, blur: blur, onLayer: onLayer)
                 .scaleEffect(zoom)
                 .offset(pan)
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -335,7 +428,18 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// Lu aussi par le mini-lecteur (MainTabView), qui montre sa vidéo.
     private(set) static weak var nowPlayingOwner: ImmersivePlayerModel?
 
-    init(url: URL, isLive: Bool, savedTime: Double,
+    /// Marge gardée au-dessus du début de la fenêtre d'un direct (~30 s chez
+    /// Twitch). Posée tout au début, la lecture en sortait aussitôt : la
+    /// playlist perd un segment toutes les 2 s, et la tenue du direct recolle
+    /// au bord dès qu'on est à moins de 4 s du début (« Sortie de la fenêtre
+    /// du direct »). La barre glissée tout à gauche ramenait donc au direct,
+    /// quelques secondes plus à droite non (retour du 21/12).
+    static let liveWindowMargin: Double = 8
+
+    /// `startAt` : départ voulu hors direct (instant visé sur la barre avant la
+    /// fenêtre du direct), appliqué même à 0 — la progression enregistrée,
+    /// elle, n'est reprise qu'au-delà de 5 s.
+    init(url: URL, isLive: Bool, savedTime: Double, startAt: Double? = nil,
          onProgress: @escaping (Double) -> Void,
          onLatency:  @escaping (Double?) -> Void,
          onBehind:   @escaping (Double?) -> Void = { _ in },
@@ -358,7 +462,11 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // vérifier sur appareil qu'un direct ne change plus de vitesse.
         diagnostics = LiveDiagnostics(player: player) { [weak self] in self?.isLive ?? false }
         adBreaks.attach(player)
-        load(url: url, seek: savedTime, resume: true)
+        if let startAt, !isLive {
+            load(url: url, seek: startAt, exact: true)
+        } else {
+            load(url: url, seek: savedTime, resume: true)
+        }
         // Lecture arrêtée en route sur une erreur (réseau perdu longtemps,
         // segment refusé) : seulement pour l'élément en cours.
         failObs = NotificationCenter.default.addObserver(
@@ -668,9 +776,12 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
             // Direct reculé exprès, passé à une autre qualité : même retard
             // sur le bord, dans la fenêtre, et tenu — sinon le recalage du
             // démarrage le défaisait. Jamais plus près du bord que visé.
+            // Pas plus près du début de la fenêtre que la marge
+            // (liveWindowMargin) : elle en sortirait aussitôt.
             guard let range = item.seekableTimeRanges.last?.timeRangeValue,
                   range.duration.seconds > 0 else { return }
-            let t = max(range.start.seconds, (range.start + range.duration).seconds - behind)
+            let end = (range.start + range.duration).seconds
+            let t = max(min(range.start.seconds + Self.liveWindowMargin, end), end - behind)
             player.seek(to: CMTime(seconds: t, preferredTimescale: 600),
                         toleranceBefore: .positiveInfinity, toleranceAfter: .zero)
             position = t
@@ -962,9 +1073,13 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         guard endTime > startTime else { return }
         logger.step("LECTEUR", "Déplacement demandé", String(format: "%.1f s (fenêtre %.0f–%.0f s)", s, startTime, endTime))
         // Direct : jamais plus près du bord que le plancher du retard (4 s
-        // affichées, voir LiveLatencyController).
+        // affichées, voir LiveLatencyController), ni plus près du début de la
+        // fenêtre que la marge (liveWindowMargin) — tout au début, la lecture
+        // en sortait et la tenue du direct la renvoyait au bord.
         let ceiling = isLive ? endTime - (player.currentItem.map { latency.minBehind(for: $0) } ?? 6) : endTime
-        let clamped = max(startTime, min(max(startTime, ceiling), s))
+        let top = max(startTime, ceiling)
+        let bottom = isLive ? min(startTime + Self.liveWindowMargin, top) : startTime
+        let clamped = max(bottom, min(top, s))
         // Approché : on peut atterrir avant la position visée (début du
         // segment), jamais après — donc jamais plus près du bord que le plancher.
         player.seek(to: CMTime(seconds: clamped, preferredTimescale: 600),
@@ -1618,6 +1733,14 @@ struct ImmersivePlayer: View {
     /// Autorise le rembobinage dans la fenêtre DVR du direct.
     let dvrEnabled: Bool
     let savedTime: Double
+    /// Instant visé sur la barre avant la fenêtre du direct, à appliquer à
+    /// l'enregistrement qui le remplace, même à 0:00 (MainTabView le garde :
+    /// l'état local `archiveTarget` ne survit pas à une vue recréée).
+    var startAt: Double? = nil
+    /// iPhone Duo posé comme un ordinateur portable (pli horizontal), chat
+    /// coupé ou absent : le cadre du pli dans la boîte du lecteur. L'image va
+    /// au-dessus, les commandes de lecture en dessous (voir flexPanel).
+    var flexFold: CGRect? = nil
     /// Ce qui se lit, quelle que soit la qualité (« live:<chaîne> »,
     /// « vod:<id> »…) : une adresse qui change sans lui est un changement de
     /// qualité, et la lecture reste où elle en est.
@@ -1855,6 +1978,8 @@ struct ImmersivePlayer: View {
     @State private var networkRetry: Task<Void, Never>? = nil
 
     init(url: URL, isLive: Bool, dvrEnabled: Bool, savedTime: Double,
+         startAt: Double? = nil,
+         flexFold: CGRect? = nil,
          contentID: String = "",
          info: PlayerOverlayInfo,
          onChannel: (() -> Void)? = nil,
@@ -1912,6 +2037,7 @@ struct ImmersivePlayer: View {
          isPresented: Bool = true) {
         self.url = url; self.isLive = isLive; self.dvrEnabled = dvrEnabled
         self.savedTime = savedTime; self.contentID = contentID
+        self.startAt = startAt; self.flexFold = flexFold
         self.info = info; self.onChannel = onChannel
         self.onProgress = onProgress; self.onLatency = onLatency
         self.onBehind = onBehind; self.onPlaying = onPlaying
@@ -1943,7 +2069,7 @@ struct ImmersivePlayer: View {
         // PiP : démarré, le parent réduit le lecteur ; agrandi depuis la
         // fenêtre, il le rend en grand. Rappels du modèle (délégué d'AVKit).
         _model = StateObject(wrappedValue: ImmersivePlayerModel(
-            url: url, isLive: isLive, savedTime: savedTime,
+            url: url, isLive: isLive, savedTime: savedTime, startAt: startAt,
             onProgress: onProgress, onLatency: onLatency, onBehind: onBehind,
             onPiPWillStart: onPiPWillStart, onPiPStart: onPiPStart, onPiPRestore: onPiPRestore))
     }
@@ -1995,10 +2121,14 @@ struct ImmersivePlayer: View {
     /// « Direct ». La fenêtre s'arrête avant la fin de la barre (délai de
     /// publication de Twitch), et ramener le curseur à droite ouvrait la VOD
     /// en cours à sa fin.
+    /// Les premières secondes de la fenêtre (liveWindowMargin) vont aussi à
+    /// l'enregistrement, qui a l'instant exact : le direct n'y tient pas (il
+    /// en sort et repart au bord), et 0:00 tombait dans la fenêtre quand
+    /// celle-ci remontait jusqu'au début de la diffusion (retour du 21/12).
     private func seekBroadcast(to target: Double, span: BroadcastSpan) {
         if target >= span.windowEnd - 3 {
             model.goLive()
-        } else if target >= span.windowStart {
+        } else if target >= span.windowStart + ImmersivePlayerModel.liveWindowMargin {
             // `span.playhead`, pas `model.position` : le repère est celui de la
             // prise du curseur. La lecture a continué pendant le glissement, et
             // s'appuyer sur la position courante décalait l'arrivée d'autant.
@@ -2011,13 +2141,37 @@ struct ImmersivePlayer: View {
         }
     }
 
+    /// Mode flex (iPhone Duo posé comme un ordinateur portable, chat coupé
+    /// ou absent) : l'image et ses commandes au-dessus du pli, la lecture en
+    /// dessous (flexPanel). Hors de ce mode, la même pile n'a qu'une part,
+    /// qui prend tout : le lecteur et sa couche vidéo ne sont jamais recréés
+    /// quand on plie ou déplie (le PiP reste branché sur la même couche).
     var body: some View {
+        VStack(spacing: 0) {
+            playerContent
+                .frame(height: flexFold.map { max($0.minY, 0) })
+            if let fold = flexFold {
+                Color.clear.frame(height: fold.height)
+                flexPanel
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(Color.black)
+    }
+
+    /// Fond flou à la place des bandes noires (réglage, coupé d'office) : pas
+    /// en image dans l'image. Le mode économie d'énergie et l'absence de
+    /// bandes sont vus par la surface elle-même (PlayerLayerUIView).
+    private var blurBackdrop: Bool { store.blurBars && !model.pipActive }
+
+    private var playerContent: some View {
         ZStack {
             // Surface vidéo, agrandie et déplacée par le zoom à deux doigts.
             // Rognée à sa propre boîte : agrandie, l'image débordait sinon sur
             // le chat en portrait. Cette boîte ignore déjà la zone sûre en
             // paysage (plus bas) : « remplir l'écran » n'y perd rien.
-            ZoomedVideoSurface(player: model.player, fill: croppingFill, zoom: zoom, pan: pan,
+            ZoomedVideoSurface(player: model.player, fill: croppingFill, blur: blurBackdrop,
+                               zoom: zoom, pan: pan,
                                pinch: pinch,
                                onLayer: { model.attachPiP(layer: $0) },
                                onSize: { size in
@@ -2182,7 +2336,7 @@ struct ImmersivePlayer: View {
             }
             shownContent = contentID
             let wasLive = model.isLive
-            if wasLive, !isLive, let target = archiveTarget {
+            if wasLive, !isLive, let target = archiveTarget ?? startAt {
                 // Instant visé sur la barre : même au tout début.
                 model.load(url: newURL, seek: target, isLive: false, exact: true)
             } else {
@@ -2465,7 +2619,8 @@ struct ImmersivePlayer: View {
             // restait que les bords. Pas de place au-dessus ni au-dessous : en
             // portrait, la boîte 16:9 ne laisse qu'une vingtaine de points entre
             // la barre du haut et le bouton, et quelques-uns sous lui.
-            if !model.failed, seekFlash == nil, !swipeShown {
+            // Mode flex : lecture/pause et la barre du bas sont sous le pli.
+            if !model.failed, seekFlash == nil, !swipeShown, flexFold == nil {
                 Button {
                     PlayerPull.guarded { model.togglePlay(); scheduleAutoHide() }
                 } label: {
@@ -2489,7 +2644,9 @@ struct ImmersivePlayer: View {
             VStack(spacing: 0) {
                 topBar.padding(controlsEdge, barInset(.top))
                 Spacer(minLength: 0)
-                bottomBar.padding(controlsEdge, barInset(.bottom))
+                if flexFold == nil {
+                    bottomBar.padding(controlsEdge, barInset(.bottom))
+                }
             }
             .padding(TSpace.sm)
             // Coins arrondis là où iOS ne laisse aucune marge (iPhone Duo).
@@ -2514,6 +2671,50 @@ struct ImmersivePlayer: View {
             .ignoresSafeArea(isLandscape ? SafeAreaRegions.all : [], edges: .bottom)
         }
         .transition(.opacity)
+    }
+
+    // ── Mode flex : commandes sous le pli ─────────────────────────────
+    /// iPhone Duo posé comme un ordinateur portable, chat coupé ou absent :
+    /// sous le pli, toujours affichées, lecture/pause et ±10 s (dès qu'on
+    /// peut se déplacer, comme le double toucher), puis la barre du bas
+    /// (progression, durée ou « Direct » avec le retard, boutons). Type
+    /// effacé : le lecteur est déjà profond.
+    private var flexPanel: AnyView {
+        AnyView(VStack(spacing: TSpace.md) {
+            Spacer(minLength: 0)
+            HStack(spacing: 40) {
+                if canScrub {
+                    flexButton("gobackward.10", size: 24) {
+                        model.seekBy(-10); accumulateSeek(-10)
+                    }
+                }
+                flexButton(model.isPlaying ? "pause.fill" : "play.fill", size: 30) {
+                    model.togglePlay()
+                }
+                if canScrub {
+                    flexButton("goforward.10", size: 24) {
+                        model.seekBy(10); accumulateSeek(10)
+                    }
+                }
+            }
+            bottomBar
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, TSpace.lg)
+        .padding(.vertical, TSpace.sm))
+    }
+
+    /// Bouton rond du panneau du mode flex. Le nom du symbole sert aussi
+    /// d'étiquette à VoiceOver (« Pause », « Reculer de 10 »…).
+    private func flexButton(_ icon: String, size: CGFloat, action: @escaping () -> Void) -> some View {
+        Button { PlayerPull.guarded(action) } label: {
+            Image(systemName: icon)
+                .font(.system(size: size, weight: .bold))
+                .foregroundColor(.white)
+                .frame(width: size * 2.2, height: size * 2.2)
+                .tGlass(in: Circle(), fallback: Color.white.opacity(0.12), clear: true)
+        }
+        .buttonStyle(.plain)
     }
 
     // ── Barre haute : qui regarde-t-on ────────────────────────────────

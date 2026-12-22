@@ -58,6 +58,13 @@ struct MainTabView: View {
     @State private var liveDvrVideoId: String? = nil    // VOD en cours du live regardé
     @State private var pendingDvrChannel: String? = nil // passe le relais à startPlayback
     @State private var dvrSourceChannel: String? = nil  // on regarde le DVR de cette chaîne
+    /// Instant de l'enregistrement visé sur la barre du direct (avant sa
+    /// fenêtre), même 0:00 : passé à startPlayback comme pendingDvrChannel,
+    /// puis au lecteur tant que dure cette lecture. Par la seule progression
+    /// enregistrée, un instant sous 5 s n'était pas repris, et l'enregistrement
+    /// en cours partait de son bord (le présent).
+    @State private var pendingArchiveStart: Double? = nil
+    @State private var archiveStart: Double? = nil
     @State private var currentChannelName: String? = nil
     @State private var currentChannelId: String? = nil   // ← branché sur data.userId
 
@@ -1147,6 +1154,12 @@ struct MainTabView: View {
                         refreshNotchSide()
                     }
                     .onChange(of: geo.size.height) { pull.height = $0 }
+                    // iPhone Duo posé comme un ordinateur portable : dit au
+                    // journal quand le mode flex commence et finit.
+                    .onChange(of: flexFoldFrame(in: geo) != nil) { on in
+                        logger.info("LECTEUR", on ? "Mode flex : image au-dessus du pli" : "Mode flex terminé",
+                                    on ? "pli horizontal, iPhone à moitié plié" : nil)
+                    }
                     .onChange(of: landscape) { on in
                         refreshNotchSide()
                         logger.trace("LECTEUR", on ? "Disposition paysage" : "Disposition portrait",
@@ -1194,7 +1207,8 @@ struct MainTabView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 } else if let links = qualityLinks {
-                    playerBody(links: links, size: geo.size, landscape: landscape, insets: geo.safeAreaInsets)
+                    playerBody(links: links, size: geo.size, landscape: landscape, insets: geo.safeAreaInsets,
+                               fold: flexFoldFrame(in: geo))
                 }
             }
             // Bascule direct ↔ enregistrement : une pastille discrète en haut,
@@ -1242,6 +1256,33 @@ struct MainTabView: View {
         if trailing != notchOnTrailing { notchOnTrailing = trailing }
     }
 
+    /// iPhone Duo à moitié plié avec un pli horizontal (posé comme un
+    /// ordinateur portable) : le cadre du pli dans la zone du lecteur. Nil
+    /// sinon : fermé, tout ouvert, plié comme un livre (pli vertical), autre
+    /// appareil, iOS avant 27.1. Lecteur immersif seulement, pas en « chat
+    /// seul ». Lu dans les régions réservées de la vue (l'outil qu'Apple
+    /// recommande pour la mise en page), pas dans l'angle de la charnière.
+    private func flexFoldFrame(in geo: GeometryProxy) -> CGRect? {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        if #available(iOS 27.1, *) {
+            guard store.immersivePlayer, !chatOnly else { return nil }
+            let height = geo.size.height
+            guard let fold = geo.reservedRegions(kind: .division).first(where: { $0.isActive })?.frame,
+                  fold.width > fold.height,
+                  // Deux parts utilisables : pas un pli au ras d'un bord.
+                  fold.minY > height * 0.2, fold.maxY < height * 0.8 else { return nil }
+            return fold
+        }
+        #endif
+        return nil
+    }
+
+    /// Un chat à montrer sous l'image : direct, VOD, clip rattaché à sa VOD,
+    /// VOD téléchargée avec son chat (comme chatPane).
+    private var chatAvailable: Bool {
+        currentChannelName != nil || currentVodId != nil || clipVodId != nil || offlineChatFile != nil
+    }
+
     /// Une seule disposition pour les deux orientations.
     ///
     /// `AnyLayout` échange HStack et VStack **sans changer l'identité des vues** :
@@ -1254,21 +1295,31 @@ struct MainTabView: View {
     /// paysage : le ratio « idéal » y était calculé à partir des contrôles, d'où
     /// l'image réduite en vignette dès qu'on les affichait.
     @ViewBuilder
-    private func playerBody(links: QualityLinks, size: CGSize, landscape: Bool, insets: EdgeInsets) -> some View {
+    private func playerBody(links: QualityLinks, size: CGSize, landscape: Bool, insets: EdgeInsets,
+                            fold: CGRect? = nil) -> some View {
         // Le mode « chat seul » n'a pas de colonne vidéo : il reste empilé.
-        let split  = landscape && !chatOnly
+        // Mode flex (iPhone Duo posé comme un ordinateur portable, voir
+        // flexFoldFrame) : empilé aussi, l'image au-dessus du pli.
+        let split  = landscape && !chatOnly && fold == nil
         // « Couper le chat » : vidéo seule. En paysage, comme replié ; en
         // portrait, l'image prend tout l'écran (centrée) au lieu de 16:9 en
         // haut avec le chat dessous.
         let chatOff = store.chatOff && !chatOnly
         let mode   = chatOff ? LandscapeChat.hidden : store.landscapeChat
+        // Mode flex : sous le pli, le chat s'il y en a un ; chat coupé ou
+        // absent, les commandes de lecture, que le lecteur dessine lui-même
+        // sous l'image (ImmersivePlayer.flexFold). Le chat garde sa place dans
+        // la pile (sa connexion reste ouverte) : il descend sous le pli.
+        let flexChat = fold != nil && !chatOff && chatAvailable
+        let flexControls = fold != nil && !flexChat
+        let flexGap: CGFloat = flexChat ? (fold?.height ?? 0) : 0
         // Image verticale d'un direct (Dual Format), en portrait, lecteur
         // maison : comme « Affichage vertical » dans l'app de Twitch, l'image
         // prend toute la hauteur et le chat se pose sur son bas (ou se masque).
         // Le lecteur d'Apple garde ses commandes au bas de l'image, sous un
         // chat posé dessus : lui reste en 9:16 sur 62 % de l'écran au plus,
         // le chat dessous.
-        let verticalOverlay = verticalOn && !split && !chatOnly && store.immersivePlayer
+        let verticalOverlay = verticalOn && !split && !chatOnly && store.immersivePlayer && fold == nil
         // Colonne à gauche (côté choisi dans les réglages, comme « à côté de
         // l'image » sur le site) : même rangée, vues dans le même ordre, mais
         // le chat placé avant l'image (ChatLeadingRowLayout). Le chat n'est
@@ -1281,9 +1332,14 @@ struct MainTabView: View {
         // verticale avec le lecteur d'Apple : 9:16, 62 % de l'écran au plus.
         // Paysage, et image verticale avec le lecteur maison : libre, l'image
         // prend toute la hauteur.
-        let videoHeight: CGFloat? = split || verticalOverlay || chatOff ? nil
-            : verticalOn ? min(size.width * 16 / 9, size.height * 0.62) : size.width * 9 / 16
-        let videoMaxHeight: CGFloat? = split || verticalOverlay || chatOff ? CGFloat.infinity : nil
+        // Mode flex : l'image jusqu'au pli avec le chat dessous ; sans chat,
+        // tout l'écran (le lecteur se partage lui-même autour du pli).
+        let videoHeight: CGFloat? = {
+            if flexChat, let fold { return max(fold.minY, 0) }
+            if flexControls || split || verticalOverlay || chatOff { return nil }
+            return verticalOn ? min(size.width * 16 / 9, size.height * 0.62) : size.width * 9 / 16
+        }()
+        let videoMaxHeight: CGFloat? = flexControls || split || verticalOverlay || chatOff ? CGFloat.infinity : nil
         // Chat posé sur le bas de l'image verticale : 40 % de la hauteur, là
         // où l'app de Twitch met le sien (le streamer laisse ce bas libre).
         let verticalChatHeight: CGFloat? = verticalOverlay ? max(size.height * 0.4, 220) : nil
@@ -1350,7 +1406,8 @@ struct MainTabView: View {
             let gap = (width - min(width, height * 16 / 9)) / 2
             return gap >= (notchOnTrailing ? insets.trailing : insets.leading)
         }()
-        let chatVisible = !chatOff && (verticalOverlay ? !verticalChatHidden : (!split || mode != .hidden))
+        let chatVisible = !chatOff && !flexControls
+            && (verticalOverlay ? !verticalChatHidden : (!split || mode != .hidden))
         let overlaying  = (split && mode == .overlay) || verticalOverlay
         // Le décor ne tient que dans le chat plein cadre ; la transparence ne
         // sert qu'au calque. Le reste (tailles) vient des réglages.
@@ -1377,7 +1434,8 @@ struct MainTabView: View {
                                  controlsHalf: overlayHalf,
                                  verticalLayout: verticalOverlay,
                                  controlsBottomInset: controlsBottomInset,
-                                 sideBleed: videoSideBleed)
+                                 sideBleed: videoSideBleed,
+                                 flexFold: flexControls ? fold : nil)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .frame(height: videoHeight)
                 }
@@ -1416,7 +1474,8 @@ struct MainTabView: View {
             // prend aucune place dans la pile.
             Group { if !chatOff { chatPane(style: chatStyle) } }
                 // Posé sur l'image : de la place en haut pour sa poignée.
-                .padding(.top, chatHandleRoom)
+                // Mode flex : il commence sous le pli.
+                .padding(.top, chatHandleRoom + flexGap)
                 .padding(.trailing, rightReclaim > 0 ? 16 : 0)
                 .ignoresSafeArea(.container, edges: rightReclaim > 0 ? .trailing : [])
                 .frame(width: chatWidth.map { $0 + leftReclaim }, alignment: chatOnLeft ? .trailing : .leading)
@@ -1445,7 +1504,7 @@ struct MainTabView: View {
                 .offset(x: chatOnLeft && !columnLeft ? -(size.width - (chatWidth ?? 0)) : 0)
                 // Glissé par sa poignée : le chat suit le doigt.
                 .modifier(ChatMoveEffect(move: chatMove, enabled: chatMovable))
-                .frame(height: verticalOverlay ? 0 : nil, alignment: .bottom)
+                .frame(height: verticalOverlay || flexControls ? 0 : nil, alignment: .bottom)
                 .opacity(chatVisible ? 1 : 0)
                 .allowsHitTesting(chatVisible)
         }
@@ -1572,13 +1631,17 @@ struct MainTabView: View {
                               controlsHalf: VerticalEdge? = nil,
                               verticalLayout: Bool = false,
                               controlsBottomInset: CGFloat = 0,
-                              sideBleed: Bool = false) -> some View {
+                              sideBleed: Bool = false,
+                              flexFold: CGRect? = nil) -> some View {
         if store.immersivePlayer {
             ImmersivePlayer(
                 url: URL(string: links[currentQuality(links)] ?? "") ?? URL(string: "about:blank")!,
                 isLive: linksAreLive,
                 dvrEnabled: linksAreLive,
                 savedTime: resumeId.map { store.getVodProgress($0) } ?? 0,
+                // Pas tant que le direct joue encore (bascule en cours).
+                startAt: linksAreLive ? nil : archiveStart,
+                flexFold: flexFold,
                 contentID: linksContentID,
                 info: overlayInfo,
                 onChannel: playerChannelLogin.map { l in { store.openChannelPage(l) } },
@@ -1620,6 +1683,10 @@ struct MainTabView: View {
                     // l'instant qu'on venait d'y viser — d'où un retour au
                     // début de l'enregistrement.
                     guard !switchingSource else { return }
+                    // Départ visé sur la barre du direct atteint et dépassé :
+                    // une relance (⟳, « Réessayer ») reprend ensuite la
+                    // progression enregistrée, pas cet instant.
+                    if let start = archiveStart, !linksAreLive, abs(time - start) > 15 { archiveStart = nil }
                     // En arrière-plan, rien n'est affiché : redessiner l'écran
                     // toutes les 0,5 s usait le processeur (fb_mxtgzor5).
                     // Tenu à 5 s près ; la progression, elle, est gardée.
@@ -1658,6 +1725,7 @@ struct MainTabView: View {
                     guard let ch = currentChannelName, let dvr = liveDvrVideoId else { return }
                     store.setVodProgress(dvr, time: offset)
                     pendingDvrChannel = ch
+                    pendingArchiveStart = offset
                     playVod(dvr, statusTitle, nil, ch, soft: true)
                 },
                 // Boutons de la barre, s'ils y sont mis (Réglages → Personnaliser).
@@ -2721,6 +2789,9 @@ struct MainTabView: View {
         if case .live = mode { dvrSourceChannel = nil }
         else { dvrSourceChannel = pendingDvrChannel }
         pendingDvrChannel = nil
+        // Instant visé sur la barre du direct : pour cette lecture seulement.
+        if case .vod = mode { archiveStart = pendingArchiveStart } else { archiveStart = nil }
+        pendingArchiveStart = nil
 
         if case .live(let channel) = mode {
             let login = channel.lowercased()
@@ -2974,6 +3045,8 @@ struct MainTabView: View {
             liveDvrVideoId     = nil
             dvrSourceChannel   = nil
             pendingDvrChannel  = nil
+            pendingArchiveStart = nil
+            archiveStart       = nil
             liveViewerCount    = 0
             liveStartedAt      = nil
             liveUptimeText     = ""

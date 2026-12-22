@@ -498,6 +498,8 @@ let kItalianStrings: [String: String] = [
     "pip_on_leave_sub": "Riducendo una diretta o un VOD (scorri verso il basso, freccia indietro) si apre in Picture in Picture invece del mini lettore, se il video è in riproduzione. Solo con il lettore immersivo.",
     "fill_screen": "Riempi lo schermo (orizzontale)",
     "fill_screen_sub": "Ingrandisce il video fino ai bordi in orizzontale, tagliando le parti superiore e inferiore. Se disattivato, mostra l’immagine intera con barre laterali uguali. Nessun effetto in verticale.",
+    "blur_bars": "Sfondo sfocato al posto delle barre nere",
+    "blur_bars_sub": "Quando l’immagine non riempie lo schermo, una copia sfocata e ingrandita del video sostituisce le barre nere. Solo nel lettore immersivo; disattivato in Picture in Picture e con il risparmio energetico. Consuma un po’ più di batteria.",
     "web_expired": "Sessione web scaduta",
     "web_expired_sub": "Twitch ha rifiutato la sessione web. Punti canale, sondaggi e pronostici non saranno disponibili finché non la ripristini.",
     "web_reconnect": "Ripristina la sessione",

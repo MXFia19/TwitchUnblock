@@ -17,11 +17,14 @@ enum SettingsNews: String, CaseIterable {
     case adBackup = "ad_backup.2"
     /// Icône « Twitch ».
     case appIcon = "app_icon.twitch"
+    /// Fond flou au lieu des bandes noires (lecteur).
+    case blurBars = "blur_bars"
 
     var page: SettingsView.Page {
         switch self {
         case .adBackup: return .player
         case .appIcon:  return .general
+        case .blurBars: return .player
         }
     }
     var changed: Bool { self == .adBackup }
@@ -32,6 +35,7 @@ enum SettingsNews: String, CaseIterable {
         switch self {
         case .adBackup: return true
         case .appIcon:  return !AppIconChoice.blocked && AppIconChoice.offered.contains(.twitch)
+        case .blurBars: return true
         }
     }
 

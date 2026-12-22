@@ -65,7 +65,7 @@ enum SettingsSync {
     ///  - ios_liveActivity : écran verrouillé et Dynamic Island ;
     ///  - ios_edgeSwipeClose, ios_playerSwipes, ios_liveDoubleTapSeek : gestes, selon l'appareil
     ///    (téléphone, iPad) ;
-    ///  - ios_fillScreen, ios_landscapeChat, ios_chatOverlayLayout,
+    ///  - ios_fillScreen, ios_blurBars, ios_landscapeChat, ios_chatOverlayLayout,
     ///    ios_landNoticesHidden et les
     ///    tailles du chat (ios_chatFontSize, ios_chatSpacing,
     ///    ios_chatBadgeScale, ios_chatEmoteScale, ios_chatWidthRatio) :

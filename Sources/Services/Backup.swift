@@ -110,6 +110,12 @@ enum Backup {
         var liveNotifications: Bool? = nil
     }
 
+    /// « twitchunblock-ios-1.7.130-2026-12-22.json » : la plateforme (« mac »
+    /// pour la version Mac, comme le compteur d'usage ; « ios » sur iPhone et
+    /// iPad), la version telle que l'app l'affiche, puis la date. L'import,
+    /// lui, accepte n'importe quel nom (tout fichier JSON).
+    /// L'extension est écrite : avec les points de la version, le système
+    /// pourrait prendre « .130-2026-12-22 » pour elle et ne plus ajouter .json.
     static func fileName() -> String {
         // Date grégorienne quel que soit le calendrier de l'appareil : sinon
         // « twitchunblock-2569-10-13 » sur un iPhone en calendrier bouddhiste.
@@ -117,7 +123,12 @@ enum Backup {
         df.calendar = Calendar(identifier: .gregorian)
         df.locale = Locale(identifier: "en_US_POSIX")
         df.dateFormat = "yyyy-MM-dd"
-        return "twitchunblock-\(df.string(from: Date()))"
+        let platform = ProcessInfo.processInfo.isMacCatalystApp ? "mac" : "ios"
+        // Chiffres et points seulement : un nom de fichier sûr partout.
+        let raw = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        let version = String(raw.filter { $0.isASCII && ($0.isNumber || $0 == ".") })
+        let parts = ["twitchunblock", platform] + (version.isEmpty ? [] : [version]) + [df.string(from: Date())]
+        return parts.joined(separator: "-") + ".json"
     }
 
     /// Langue du top écrite comme le site (« zh_hk » là où l'app dit « zh-hk »).
@@ -222,6 +233,7 @@ enum Backup {
             "ios_cellularQuality": store.cellularQuality,
             "ios_higherQualities": store.higherQualities,
             "ios_fillScreen": store.fillScreen,
+            "ios_blurBars": store.blurBars,
             "ios_pipOnLeave": store.pipOnLeave,
             "ios_backgroundPlayback": store.backgroundPlayback,
             "ios_landscapeChat": store.landscapeChat.rawValue,
@@ -604,6 +616,7 @@ enum Backup {
         }
         bool("ios_higherQualities") { store.higherQualities = $0 }
         bool("ios_fillScreen") { store.fillScreen = $0 }
+        bool("ios_blurBars") { store.blurBars = $0 }
         bool("ios_pipOnLeave") { store.pipOnLeave = $0 }
         // Lecture en arrière-plan : seules les trois valeurs du réglage.
         if let v = s["ios_backgroundPlayback"] as? String, ["continue", "audio", "pause"].contains(v) {

@@ -466,6 +466,8 @@ let kTraditionalChineseStrings: [String: String] = [
     "pip_on_leave_sub": "縮小直播或 VOD（向下滑動、返回箭頭）時，若影片正在播放，會改以子母畫面顯示，而不是迷你播放器。僅限沉浸式播放器。",
     "fill_screen": "填滿畫面（橫向）",
     "fill_screen_sub": "橫向時把畫面放大到邊緣，代價是上下會被裁掉。關閉時完整畫面會顯示，兩側留等寬黑邊。直向無效。",
+    "blur_bars": "以模糊背景取代黑邊",
+    "blur_bars_sub": "畫面沒有填滿螢幕時，以放大並模糊的影片取代黑邊。僅限沉浸式播放器；子母畫面和低耗電模式下會關閉。會稍微多耗一點電。",
     "web_expired": "網頁工作階段已過期",
     "web_expired_sub": "Twitch 拒絕了網頁工作階段。在恢復之前，忠誠點數、投票與預測都無法使用。",
     "web_reconnect": "恢復工作階段",

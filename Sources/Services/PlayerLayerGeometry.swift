@@ -19,6 +19,12 @@ final class PlayerLayerGeometry {
     private var displaySize: CGSize?
     private var bounds = CGRect.zero
     private var fill = false
+    /// L'image affichée laisse des bandes dans la boîte (autre format, pas
+    /// recadrée) : le fond flou du lecteur n'a de sens qu'alors. Faux tant
+    /// que la taille de l'image n'est pas connue.
+    private(set) var hasBands = false
+    /// Appelé (fil principal) quand `hasBands` change.
+    var onBandsChange: ((Bool) -> Void)?
 
     init(layer: AVPlayerLayer) { self.layer = layer }
 
@@ -103,6 +109,7 @@ final class PlayerLayerGeometry {
             }
         }
         guard bounds.width > 0, bounds.height > 0 else { return }
+        var bands = false
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if let size = displaySize {
@@ -114,10 +121,16 @@ final class PlayerLayerGeometry {
             // The frame above already preserves the displayed image's aspect.
             // Avoid AVPlayer applying newly announced ad geometry to it again.
             layer.videoGravity = .resize
+            // Bandes d'au moins 2 pt de chaque côté.
+            bands = bounds.width - width > 4 || bounds.height - height > 4
         } else {
             layer.frame = bounds
             layer.videoGravity = fill ? .resizeAspectFill : .resizeAspect
         }
         CATransaction.commit()
+        if bands != hasBands {
+            hasBands = bands
+            onBandsChange?(bands)
+        }
     }
 }

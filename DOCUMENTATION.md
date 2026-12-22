@@ -452,7 +452,11 @@ iPhone apps.
   the progress bar covers the *whole* stream, not just the rewindable window.
   Scrub past that window and the recording takes over at that exact moment.
   A **Back to live** button brings you back, and so does dragging to the very
-  end of the bar.
+  end of the bar. 🧪 Dragging all the way to the left (0:00) now opens the
+  recording at its very start: the live jumped back to its edge instead, since
+  the start of the rewindable window slides away every 2 seconds. Rewinding
+  inside a live without a recording stops 8 seconds after the start of the
+  window, for the same reason.
 * ⚡ **Low latency mode** — stays as close to the live edge as the connection
   allows, but never under 4 seconds behind (closer, playback stalls): the
   target follows how long Twitch takes to publish each segment, and skipping
@@ -469,6 +473,12 @@ iPhone apps.
   island, the iPhone Duo's status column): it stays centered on the whole
   screen and gets as big as it can. On the Duo's outer screen, narrower than
   16:9, it used to stop at the status column, off-center.
+* 🧪 🌫️ **Blurred background instead of black bars** (Settings → Player, off
+  by default) — when the picture doesn't fill the screen, a blurred, enlarged
+  and slightly dimmed copy of the video fills the bars.
+  Immersive player only, on iPhone, iPad and Mac; the same video stream is
+  shown twice, nothing more is downloaded. It turns itself off in Picture in
+  Picture, in Low Power Mode, in the background, and when there are no bars.
 * 🔍 **Pinch to zoom** — in the app's player, like the Twitch app: the zoom
   (up to 4×) starts right where you pinch, and moving both fingers while
   pinching moves the picture around; once zoomed, one finger is enough to
@@ -1088,7 +1098,9 @@ iPhone apps.
   setting (language, qualities, chat, player, appearance, notifications,
   downloads; not the app icon, native tabs or your own Worker),
   the customization and Continue watching to a file — never your Twitch
-  sign-ins, tokens or install ID. **Import** asks **Everything** or **Channels
+  sign-ins, tokens or install ID. 🧪 The file is named after the platform, the
+  app version and the date (`twitchunblock-ios-1.7.130-2026-12-22.json`,
+  `mac` in the Mac app); any file name still imports. **Import** asks **Everything** or **Channels
   only**, adds without removing anything, then lists what it restored
   (unknown or invalid settings are skipped). Handy to move between the app
   and TU Test; older backups and the website's still import. The file picker
@@ -1222,6 +1234,13 @@ iPhone apps.
   (apps in a window, as on the inner display). Its buttons and text then keep
   clear of the display's rounded corners, since iOS leaves no margin on those
   sides (iPhones with a notch keep theirs, unchanged).
+* 🧪 💻 **Flex mode on the iPhone Duo** (iOS 27.1 and later) — half fold the
+  iPhone Duo like a laptop (fold across the screen) while the immersive player
+  is open: the video moves to the top half, above the fold. The bottom half
+  shows the chat; with the chat turned off (or none, like a clip without its
+  VOD), it shows big play/pause and ±10 s buttons, always on screen, and the
+  progress bar with its buttons. Open the Duo flat or fold it the other way
+  and the player goes back to normal. Not in Chat only or with Apple's player.
 * 🧪 **Native tabs** (Settings → Features in testing, iOS 26 and later, off by
   default) — iOS's own Liquid Glass tab bar instead of the app's: it shrinks
   while you scroll and the system places it for each screen (iPad, iPhone Duo).
@@ -1479,7 +1498,7 @@ This page is hidden, like Drops and Channel points, while “No Twitch account�
 
 #### Backup
 
-- **Export** (*Exporter*) — button · Saves your channels (followed, pinned, hidden), settings, customization and Continue watching to a file, to bring them to TU Test, a reinstall or the website. Your Twitch sign-ins are never in it.
+- **Export** (*Exporter*) — button · Saves your channels (followed, pinned, hidden), settings, customization and Continue watching to a file, to bring them to TU Test, a reinstall or the website. Your Twitch sign-ins are never in it. 🧪 The file is named `twitchunblock-ios-<version>-<date>.json` (`mac` in the Mac app).
 - **Import** (*Importer*) — button · Restores a backup file. **Everything** (*Tout*) brings back channels, settings and Continue watching; **Channels only** (*Chaînes seulement*) brings back followed, pinned and hidden channels and followed categories. Nothing is removed.
 - **Send my settings to {app}** (*Envoyer mes réglages à {app}*) — button · Opens the other app (TU Test or TwitchUnblock), which takes your channels, settings and Continue watching once you confirm. No file needed. Only shown when the other app is installed.
 - **Import from clipboard** (*Importer depuis le presse-papiers*) — button · Imports a backup that the other app put in the clipboard. Only shown when the clipboard holds one.
@@ -1568,6 +1587,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Autoplay in Discover** (*Lecture automatique dans Découvrir*) — on by default · The Discover page on screen plays a muted preview. Turned off, each page shows just the picture, with ▶︎ to start the preview; a tap still opens the live.
 - **Live preview on a channel page** (*Aperçu du direct sur la page d'une chaîne*) — on by default · A live channel's page plays a muted preview instead of its thumbnail, like on Twitch (160p on mobile data). Turned off, just the thumbnail. 🧪
 - **Fill the screen (landscape)** (*Remplir l'écran (paysage)*) — off by default · In landscape, zooms the picture to the edges and crops some of the top and bottom. Turned off, the whole picture shows with even bars on the sides. No effect in portrait.
+- **Blurred background instead of black bars** (*Fond flou au lieu des bandes noires*) — off by default · When the picture doesn't fill the screen, a blurred, enlarged copy of the video replaces the black bars. Immersive player only (iPhone, iPad, Mac); turns itself off in Picture in Picture, in Low Power Mode and when there are no bars. Uses a bit more battery. Kept in the backup file. 🧪
 - **Restore muted sound** (*Rétablir le son des passages coupés*) — on by default · Twitch mutes VOD parts with copyrighted music. For a day or two after the stream the original is still available, and the app puts it back when it can. No effect over AirPlay.
 - **Download on Wi-Fi only** (*Télécharger en Wi-Fi seulement*) — off by default · Nothing downloads over cellular data: a download waits for Wi-Fi, then resumes on its own. It's the same switch as in the download sheet.
 - **Chat in multi-live** (*Chat dans le multi-live*) — on by default · The chat of the video you hear (replayed for a VOD), next to the mosaic, or below it on an iPhone in portrait. Its tabs show another video's chat. The mosaic's chat button switches it too.

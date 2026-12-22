@@ -557,6 +557,13 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(fillScreen, forKey: "cfg_fill_screen") }
     }
 
+    /// Lecteur immersif : une copie floutée et agrandie de l'image remplace
+    /// les bandes noires (PlayerLayerUIView). Coupé d'office : un flou plein
+    /// écran sollicite le GPU et la batterie.
+    @Published var blurBars: Bool = false {
+        didSet { UserDefaults.standard.set(blurBars, forKey: "cfg_blur_bars") }
+    }
+
     /// Quitter le lecteur (glissé vers le bas, flèche) ouvre l'image dans
     /// l'image au lieu du mini-lecteur, quand c'est possible (lecteur
     /// immersif, vidéo en lecture). Coupé par défaut : le mini-lecteur reste
@@ -1297,6 +1304,7 @@ final class AppStore: ObservableObject {
         autoClaimDrops     = ud.object(forKey: "cfg_drops_autoclaim") as? Bool ?? true
         dropsNotify        = ud.object(forKey: "cfg_drops_notify")    as? Bool ?? true
         fillScreen         = ud.object(forKey: "cfg_fill_screen") as? Bool ?? false
+        blurBars           = ud.bool(forKey: "cfg_blur_bars")
         pipOnLeave         = ud.object(forKey: "cfg_pip_on_leave") as? Bool ?? false
         backgroundPlayback = ["audio", "pause"].contains(ud.string(forKey: "cfg_background_playback") ?? "")
                              ? ud.string(forKey: "cfg_background_playback")! : "continue"

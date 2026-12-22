@@ -1589,6 +1589,9 @@ struct SettingsView: View {
                 toggleRow(store.t("fill_screen"), store.t("fill_screen_sub"),
                           $store.fillScreen, log: "Remplir l'écran")
                 Divider().background(Color.tBorder)
+                toggleRow(store.t("blur_bars"), store.t("blur_bars_sub"),
+                          $store.blurBars, log: "Fond flou au lieu des bandes noires", news: .blurBars)
+                Divider().background(Color.tBorder)
                 toggleRow(store.t("restore_muted"), store.t("restore_muted_sub"),
                           $store.restoreMutedAudio, log: "Rétablir le son des passages coupés")
                 Divider().background(Color.tBorder)

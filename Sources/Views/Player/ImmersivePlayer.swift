@@ -2977,10 +2977,13 @@ struct ImmersivePlayer: View {
                     let w = geo.size.width
                     let a = CGFloat(span.windowStart / max(span.total, 1)) * w
                     let b = CGFloat(span.windowEnd   / max(span.total, 1)) * w
+                    // Centrée sur la ligne de la barre : posée en haut du
+                    // cadre, elle se voyait comme un petit trait gris
+                    // au-dessus, à droite du curseur.
                     Capsule()
                         .fill(Color.white.opacity(0.18))
                         .frame(width: max(0, b - a), height: 3)
-                        .offset(x: a)
+                        .position(x: a + max(0, b - a) / 2, y: geo.size.height / 2)
                 }
                 .allowsHitTesting(false)
             }
@@ -3461,8 +3464,12 @@ struct ImmersivePlayer: View {
     /// Boutons affichés de la barre du bas, dans l'ordre choisi.
     private var barButtons: [String] {
         let c = store.customization
-        // Mode flex : le son a sa tuile en haut du panneau (flexPanel).
-        return c.playerButtons.filter { c.shows(player: $0) && !(flexFold != nil && $0 == "mute") }
+        // Mode flex : le son a sa tuile en haut du panneau, et tourner l'écran
+        // n'a pas de sens (iOS refuse sur l'iPhone Duo plié : le bouton
+        // disparaissait sans rien faire).
+        return c.playerButtons.filter {
+            c.shows(player: $0) && !(flexFold != nil && ($0 == "mute" || $0 == "rotate"))
+        }
     }
 
     /// Un bouton de la barre du bas (clés de UICustomization.defaultPlayer) ;

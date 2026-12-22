@@ -1268,7 +1268,8 @@ iPhone apps.
   VOD), it shows big tiles like YouTube's player on foldables, within reach
   when the Duo sits on a table: a card with the streamer and the title, then
   mute and ⋯ at the top; −10 s, play/pause (wider) and +10 s over the free
-  height; a progress card; the bottom bar's buttons as tiles at the bottom; they fade out with the picture's controls after a few seconds,
+  height; a progress card; the bottom bar's buttons as tiles at the bottom
+  (without mute, at the top, nor rotate, which a folded Duo can't do); they fade out with the picture's controls after a few seconds,
   and a tap on the video or the black area brings them back. The clock and
   the Dynamic Island's background are hidden, so the video stays in the top
   half (the same goes for the video alone in portrait, chat turned off). Open

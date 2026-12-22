@@ -1327,4 +1327,8 @@ let kJapaneseStrings: [String: String] = [
     "import_sum_ignored": "スキップした設定（このバージョンにない、または無効）：{n}",
     "import_sum_continue": "「続きから見る」の動画：{n}",
     "import_sum_channels_only": "設定はそのままです（チャンネルのみ）。",
+    "recs_for_you": "あなたへのおすすめライブチャンネル",
+    "recs_also_watch": "{c}の視聴者はこちらも視聴中",
+    "cfg_recommendations": "おすすめ",
+    "cfg_recommendations_sub": "ホームのフォロー中チャンネルの下に「あなたへのおすすめライブチャンネル」（ウェブセッションがあればアカウントに合わせたもの）を、チャンネルページとプレーヤー（配信タイトルをタップ）に「…の視聴者はこちらも視聴中」を表示します。オフにすると、Twitchには何も問い合わせません。",
 ]

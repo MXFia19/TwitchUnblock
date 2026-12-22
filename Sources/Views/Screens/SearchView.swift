@@ -675,6 +675,12 @@ struct SearchView: View {
                 onNextLive: channelTabs.contains(5) ? { channelTab = 5 } : nil
             )
             .padding(.horizontal, TSpace.lg)
+            // « Les spectateurs de … regardent aussi » (rangée plus bas),
+            // demandés avec la page, 5 min de cache par chaîne.
+            .task(id: "\(channelName)|\(store.lang.rawValue)|\(store.showRecommendations)") {
+                guard store.showRecommendations, !channelName.isEmpty else { return }
+                await Recommendations.shared.loadSimilar(to: channelName, lang: store.lang)
+            }
 
             // Suivre sans compte Twitch : la chaîne apparaît dans l'accueil
             // (« Chaînes suivies ») dès qu'elle est en live.
@@ -770,6 +776,16 @@ struct SearchView: View {
                 }
                 .buttonStyle(.plain)
                 .padding(.horizontal, TSpace.lg)
+            }
+
+            // Les spectateurs de la chaîne regardent aussi (recommandations
+            // de Twitch) : une rangée qui défile de côté, avant les onglets
+            // pour ne pas repousser les VODs. Rien si la liste est vide.
+            if !channelName.isEmpty {
+                SimilarLivesRow(login: channelName) { login in
+                    leaveRecovery()
+                    onPlayLive(login)
+                }
             }
         }
 

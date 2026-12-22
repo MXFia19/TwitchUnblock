@@ -165,6 +165,8 @@ enum Backup {
             "catLang": store.categoryLang.map { siteTopLang($0) as Any } ?? NSNull(),
             "homeList": store.homeListLayout,
             "showRecent": store.showRecentChannels,
+            // Recommandations de Twitch (pour toi, regardent aussi).
+            "showRecommendations": store.showRecommendations,
             "pinned": store.pinnedStreamers,
             "pinnedByViewers": store.customization.pinnedByViewers,
             "followSort": store.customization.followedSort.rawValue,
@@ -486,6 +488,7 @@ enum Backup {
         else if let t = s["catLang"] as? String, let code = appTopLang(t) { store.categoryLang = code; ok("catLang") }
         bool("homeList") { store.homeListLayout = $0 }
         bool("showRecent") { store.showRecentChannels = $0 }
+        bool("showRecommendations") { store.showRecommendations = $0 }
         bool("ios_showDiscoverTab") { store.showDiscoverTab = $0 }
         // Après l'ancien réglage de Découvrir, qu'elle contient aussi.
         if let o = s["ios_customization"] as? [String: Any],

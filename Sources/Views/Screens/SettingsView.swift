@@ -825,6 +825,9 @@ struct SettingsView: View {
                 Divider().background(Color.tBorder)
                 toggleRow(store.t("show_recent"), store.t("show_recent_sub"),
                           $store.showRecentChannels, log: "Streamers récents")
+                Divider().background(Color.tBorder)
+                toggleRow(store.t("cfg_recommendations"), store.t("cfg_recommendations_sub"),
+                          $store.showRecommendations, log: "Recommandations", news: .recommendations)
             }
         }
     }

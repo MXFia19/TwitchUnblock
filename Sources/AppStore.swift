@@ -948,6 +948,13 @@ final class AppStore: ObservableObject {
     @Published var showRecentChannels: Bool = true {
         didSet { UserDefaults.standard.set(showRecentChannels, forKey: "cfg_recent") }
     }
+    /// Recommandations de Twitch (Recommendations.swift) : « Chaînes live
+    /// pour toi » sous les suivies de l'accueil, « Les spectateurs de X
+    /// regardent aussi » sur la page d'une chaîne et dans la fiche du direct.
+    /// Coupées, rien n'est demandé à Twitch.
+    @Published var showRecommendations: Bool = true {
+        didSet { UserDefaults.standard.set(showRecommendations, forKey: "cfg_recommendations") }
+    }
     /// Recherche : les 10 derniers textes cherchés (résultats en onglets), sur
     /// cet appareil. Effaçables d'un geste, ou avec l'historique (Réglages).
     @Published var searchHistory: [String] = [] {
@@ -1357,6 +1364,7 @@ final class AppStore: ObservableObject {
         }
         homeListLayout     = ud.bool(forKey: "cfg_home_list")
         showRecentChannels = ud.object(forKey: "cfg_recent") as? Bool ?? true
+        showRecommendations = ud.object(forKey: "cfg_recommendations") as? Bool ?? true
         searchHistory      = Array((ud.stringArray(forKey: "search_history") ?? []).prefix(10))
         if let saved = UICustomization.saved(ud) {
             customization = saved

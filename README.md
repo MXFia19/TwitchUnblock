@@ -51,6 +51,7 @@ An open-source app for iPhone, iPad and Apple TV.
 
 #### 🧭 Finding things
 - **Home, Discover, categories, search and schedules.** Pin streamers, and hide channels, categories or tags.
+- **Recommendations** 🧪: live channels for you under your followed ones, and the lives a channel's viewers also watch.
 - **Continue watching:** VODs resume where you stopped, and your progress follows your Twitch account.
 
 #### 🎨 Make it yours

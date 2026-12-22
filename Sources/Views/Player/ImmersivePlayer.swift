@@ -1748,6 +1748,11 @@ struct ImmersivePlayer: View {
     let info: PlayerOverlayInfo
     /// Toucher le pseudo : page de la chaîne (nil = pas de chaîne connue).
     var onChannel: (() -> Void)? = nil
+    /// Pseudo de la chaîne d'un direct : sa fiche montre « Les spectateurs de
+    /// … regardent aussi » (nil hors direct).
+    var liveChannel: String? = nil
+    /// Direct choisi dans cette liste : ouvert une fois la fiche fermée.
+    var onOpenLive: ((String) -> Void)? = nil
 
     /// Compte à rebours du minuteur de veille, nil s'il n'est pas armé.
     var sleepLabel: String? = nil
@@ -1938,6 +1943,8 @@ struct ImmersivePlayer: View {
     /// @pseudo touché dans le titre de la fiche : sa chaîne s'ouvre une fois
     /// la fiche fermée, comme « Voir la chaîne ».
     @State private var mentionAfterInfo: String? = nil
+    /// Direct touché dans « Regardent aussi » : ouvert une fois la fiche fermée.
+    @State private var liveAfterInfo: String? = nil
     /// Largeur de la bulle du temps visé, mesurée : elle la garde dans la barre
     /// près des bords.
     @State private var bubbleWidth: CGFloat = 0
@@ -1983,6 +1990,8 @@ struct ImmersivePlayer: View {
          contentID: String = "",
          info: PlayerOverlayInfo,
          onChannel: (() -> Void)? = nil,
+         liveChannel: String? = nil,
+         onOpenLive: ((String) -> Void)? = nil,
          sleepLabel: String? = nil,
          chatMode: LandscapeChat = .column,
          isLandscape: Bool = false,
@@ -2039,6 +2048,7 @@ struct ImmersivePlayer: View {
         self.savedTime = savedTime; self.contentID = contentID
         self.startAt = startAt; self.flexFold = flexFold
         self.info = info; self.onChannel = onChannel
+        self.liveChannel = liveChannel; self.onOpenLive = onOpenLive
         self.onProgress = onProgress; self.onLatency = onLatency
         self.onBehind = onBehind; self.onPlaying = onPlaying
         self.onPull = onPull; self.onPullEnd = onPullEnd
@@ -2466,9 +2476,12 @@ struct ImmersivePlayer: View {
         .sheet(isPresented: $showInfo, onDismiss: {
             let openChannel = channelAfterInfo
             let mention = mentionAfterInfo
+            let live = liveAfterInfo
             channelAfterInfo = false
             mentionAfterInfo = nil
-            if let mention { store.openChannelPage(mention) }
+            liveAfterInfo = nil
+            if let live { onOpenLive?(live) }
+            else if let mention { store.openChannelPage(mention) }
             else if openChannel { onChannel?() } else { scheduleAutoHide() }
         }) {
             infoSheet
@@ -2520,6 +2533,19 @@ struct ImmersivePlayer: View {
                     }
                     .listRowBackground(Color.tCard)
                 }
+                // Direct : « Les spectateurs de … regardent aussi » (5 directs
+                // proches, recommandations de Twitch). Rien si la liste est vide.
+                if isLive, let login = liveChannel, onOpenLive != nil {
+                    SimilarLivesSection(login: login, channelName: info.channel.isEmpty ? login : info.channel) { other in
+                        liveAfterInfo = other
+                        showInfo = false
+                    }
+                    .environmentObject(store)
+                }
+            }
+            .task(id: isLive ? liveChannel : nil) {
+                guard isLive, let login = liveChannel, onOpenLive != nil, store.showRecommendations else { return }
+                await Recommendations.shared.loadSimilar(to: login, lang: store.lang)
             }
             .scrollContentBackground(.hidden)
             .background(Color.tDark)

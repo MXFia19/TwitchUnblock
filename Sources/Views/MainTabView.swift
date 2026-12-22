@@ -1645,6 +1645,9 @@ struct MainTabView: View {
                 contentID: linksContentID,
                 info: overlayInfo,
                 onChannel: playerChannelLogin.map { l in { store.openChannelPage(l) } },
+                // Fiche du direct : « Les spectateurs de … regardent aussi ».
+                liveChannel: linksAreLive ? playerChannelLogin : nil,
+                onOpenLive: { playLive($0) },
                 sleepLabel: sleepTimer.isActive ? sleepTimer.label : nil,
                 // Chat coupé : toujours « replié » pour le lecteur.
                 chatMode: store.chatOff && !chatOnly ? .hidden

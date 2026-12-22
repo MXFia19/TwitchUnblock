@@ -70,6 +70,8 @@ struct HomeView: View {
     @ObservedObject private var announcements = AnnouncementService.shared
     @ObservedObject private var polls = PollService.shared
     @ObservedObject private var recapAnnouncer = RecapAnnouncer.shared
+    /// « Chaînes live pour toi » (recommandations de Twitch), sous les suivies.
+    @ObservedObject private var recs = Recommendations.shared
 
     enum TopLang: Hashable { case local, all }
 
@@ -183,6 +185,12 @@ struct HomeView: View {
         // Chaîne ou catégorie masquée : le top se filtre tout seul ; il ne
         // reste qu'à le compléter s'il devient trop court.
         .onChange(of: store.hidden) { _ in Task { await refillTopIfNeeded() } }
+        // « Chaînes live pour toi » : celles du compte dès que la session web
+        // arrive (les génériques quand elle part), dans la langue de l'app,
+        // et aussitôt les recommandations rallumées.
+        .onChange(of: store.twitchWebToken) { _ in Task { await refreshForYou() } }
+        .onChange(of: store.lang) { _ in Task { await refreshForYou() } }
+        .onChange(of: store.showRecommendations) { _ in Task { await refreshForYou() } }
         .sheet(isPresented: $showHidden) {
             HiddenContentSheet().environmentObject(store)
         }
@@ -470,7 +478,9 @@ struct HomeView: View {
                 switch shownTab {
                 case 1:  topTab
                 case 2:  offlineTab
-                default: followedTab
+                default:
+                    followedTab
+                    forYouSection
                 }
 
                 Spacer(minLength: 40)
@@ -671,6 +681,53 @@ struct HomeView: View {
                         title: store.t("no_followed_live"),
                         message: store.t("no_followed_live_msg"))
         }
+    }
+
+    // MARK: – « Chaînes live pour toi » (recommandations de Twitch)
+    /// Sous les suivies, comme dans la colonne de twitch.tv : 10 directs au
+    /// plus, ni suivis (compte ou appareil), ni épinglés, ni masqués.
+    /// Personnels avec la session web, sinon génériques dans la langue de
+    /// l'app. Liste vide ou demande en échec : rien (Recommendations).
+    private var forYouLives: [RecommendedLive] {
+        guard store.showRecommendations else { return [] }
+        let followedLive = allFollowedLive
+        // Pas pendant la première lecture des suivies : elles arriveraient
+        // au-dessus et pousseraient la liste vers le bas.
+        let nothingToRead = store.twitchToken == nil && store.localFollows.isEmpty
+        if !nothingToRead, loadingFollowed || !followsLoaded, followedLive.isEmpty, offlineChannels.isEmpty {
+            return []
+        }
+        let followed = Set(followedLive.map { $0.userLogin.lowercased() })
+            .union(twitchFollowLogins)
+        return Array(recs.forYou.filter { rec in
+            !followed.contains(rec.login) && !store.isFollowedOrPinned(rec.login)
+                && store.showsStream(rec.stream)
+        }.prefix(10))
+    }
+
+    /// Lignes comme celles des suivies (photo, nom, catégorie, spectateurs) ;
+    /// sur un écran large, en colonnes.
+    @ViewBuilder private var forYouSection: some View {
+        let lives = forYouLives
+        if !lives.isEmpty {
+            VStack(alignment: .leading, spacing: TSpace.sm) {
+                TSectionHeader(store.t("recs_for_you"), icon: "sparkles")
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: TSpace.lg, alignment: .top)],
+                          spacing: 2) {
+                    ForEach(lives) { live in
+                        RecommendedLiveRow(live: live) { onPlayStream(live.login) }
+                    }
+                }
+                .padding(.horizontal, TSpace.lg)
+            }
+            .padding(.top, TSpace.md)
+        }
+    }
+
+    /// Relue avec les suivies (Recommendations la garde 5 min).
+    @MainActor private func refreshForYou() async {
+        guard store.showRecommendations else { return }
+        await recs.refreshForYou(webToken: store.twitchWebToken, lang: store.lang)
     }
 
     // MARK: – Onglet « Hors ligne »
@@ -1018,11 +1075,14 @@ struct HomeView: View {
         lastLoad = Date()
         let lang = topLang
         async let top: Void = loadTopStreams(lang, isRefresh: isRefresh)
+        // Recommandations relues avec les suivies, sans les attendre.
+        async let forYou: Void = refreshForYou()
         await loadFollowedStreams()
         await loadLocalFollows()
         // Catégories suivies sur Twitch (session web) relues aussi : le top ne
         // les masque pas et son menu ne propose pas de les masquer.
         await store.loadAccountFollowedCategories()
         await top
+        await forYou
     }
 }

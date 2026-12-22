@@ -1347,6 +1347,10 @@ private let translations: [Lang: [String: String]] = [
         "import_sum_ignored": "Réglages ignorés (inconnus de cette version ou invalides) : {n}",
         "import_sum_continue": "Vidéos de « Continuer à regarder » : {n}",
         "import_sum_channels_only": "Réglages laissés tels quels (chaînes seulement).",
+        "recs_for_you": "Chaînes live pour toi",
+        "recs_also_watch": "Les spectateurs de {c} regardent aussi",
+        "cfg_recommendations": "Recommandations",
+        "cfg_recommendations_sub": "« Chaînes live pour toi » sous tes suivies dans l'accueil (celles de ton compte avec la session web), et « Les spectateurs de … regardent aussi » sur la page d'une chaîne et dans le lecteur, en touchant le titre du direct. Coupé, rien n'est demandé à Twitch.",
     ],
     .en: [
         "title": "Watch Twitch No Sub",
@@ -2322,6 +2326,10 @@ private let translations: [Lang: [String: String]] = [
         "import_sum_ignored": "Settings skipped (unknown to this version or invalid): {n}",
         "import_sum_continue": "Continue watching videos: {n}",
         "import_sum_channels_only": "Settings left as they were (channels only).",
+        "recs_for_you": "Live channels for you",
+        "recs_also_watch": "{c}'s viewers also watch",
+        "cfg_recommendations": "Recommendations",
+        "cfg_recommendations_sub": "“Live channels for you” under your followed channels on Home (your account's own with the web session), and “…'s viewers also watch” on a channel page and in the player, by tapping the live's title. Off, nothing is requested from Twitch.",
     ],
     .es: [
         "title": "Ver Twitch sin Sub",
@@ -3297,6 +3305,10 @@ private let translations: [Lang: [String: String]] = [
         "import_sum_ignored": "Ajustes omitidos (desconocidos en esta versión o no válidos): {n}",
         "import_sum_continue": "Vídeos de «Seguir viendo»: {n}",
         "import_sum_channels_only": "Ajustes sin cambios (solo canales).",
+        "recs_for_you": "Canales en directo para ti",
+        "recs_also_watch": "Los espectadores de {c} también ven",
+        "cfg_recommendations": "Recomendaciones",
+        "cfg_recommendations_sub": "«Canales en directo para ti» bajo tus canales seguidos en Inicio (los de tu cuenta con la sesión web), y «Los espectadores de … también ven» en la página de un canal y en el reproductor, tocando el título del directo. Desactivado, no se pide nada a Twitch.",
     ],
     // Russe : dans son propre fichier (Localization/RussianStrings.swift).
     .ru: kRussianStrings,

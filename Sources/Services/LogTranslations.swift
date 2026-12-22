@@ -655,6 +655,8 @@ enum LogTranslator {
         "Réclamation du coffre…": ["Claiming the chest…", "Reclamando el cofre…", "Получение сундука…"],
         "Réclamation refusée": ["Claim refused", "Reclamación rechazada", "Получение отклонено"],
         "Réclamation…": ["Claiming…", "Reclamando…", "Получение…"],
+        "Recommandations": ["Recommendations", "Recomendaciones", "Рекомендации"],
+        "Recommandations indisponibles": ["Recommendations unavailable", "Recomendaciones no disponibles", "Рекомендации недоступны"],
         "récompenses": ["rewards", "recompensas", "наград"],
         "récompenses affichées · solde indisponible (connexion requise)": ["rewards shown · balance unavailable (sign-in needed)", "recompensas mostradas · saldo no disponible (inicio de sesión necesario)", "наград показано · баланс недоступен (нужен вход)"],
         "Récompenses parsées": ["Rewards parsed", "Recompensas analizadas", "Награды разобраны"],

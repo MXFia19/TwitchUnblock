@@ -1326,4 +1326,8 @@ let kItalianStrings: [String: String] = [
     "import_sum_ignored": "Impostazioni ignorate (sconosciute a questa versione o non valide): {n}",
     "import_sum_continue": "Video di «Continua a guardare»: {n}",
     "import_sum_channels_only": "Impostazioni lasciate invariate (solo canali).",
+    "recs_for_you": "Canali live per te",
+    "recs_also_watch": "Gli spettatori di {c} guardano anche",
+    "cfg_recommendations": "Raccomandazioni",
+    "cfg_recommendations_sub": "«Canali live per te» sotto i canali seguiti nella Home (quelli del tuo account con la sessione web), e «Gli spettatori di … guardano anche» nella pagina di un canale e nel lettore, toccando il titolo della diretta. Disattivato, non viene chiesto nulla a Twitch.",
 ]

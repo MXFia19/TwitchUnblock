@@ -1328,4 +1328,8 @@ let kTraditionalChineseStrings: [String: String] = [
     "multi_volume": "音量",
     "multi_sound_on": "也聽這部影片的聲音",
     "multi_sound_off": "將這部影片靜音",
+    "recs_for_you": "為你推薦的直播頻道",
+    "recs_also_watch": "{c} 的觀眾也在看",
+    "cfg_recommendations": "推薦",
+    "cfg_recommendations_sub": "在首頁的追隨中頻道下方顯示「為你推薦的直播頻道」（有網頁工作階段時依你的帳號推薦），並在頻道頁面與播放器中（點一下直播標題）顯示「… 的觀眾也在看」。關閉後，不會向 Twitch 要求任何內容。",
 ]

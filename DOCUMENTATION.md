@@ -958,6 +958,21 @@ iPhone apps.
   streams (in your top streams language — Settings → General → Top streams,
   your device's by default — or worldwide; without an account, **Load more**
   adds 30 at a time).
+* 🧪 ✨ **Live channels for you** — under your live followed channels on Home
+  (Following tab), up to 10 lives Twitch recommends, as rows: picture, name,
+  category and viewers. A tap opens the live; a long press offers the channel,
+  multi-live or hiding it. With the web session they're your account's own
+  recommendations, otherwise generic ones in the app's language. Channels you
+  follow (Twitch account or this device), pinned or hidden ones are left out.
+  The list is reloaded with your followed channels (kept 5 minutes), and
+  nothing shows when Twitch has none or doesn't answer.
+* 🧪 👥 **…'s viewers also watch** — 5 lives close to a channel, as Twitch shows
+  them next to a live: on a channel's page, in a row you swipe sideways under
+  the live preview (before the VODs), and in the player, at the bottom of a
+  live's card (tap its title). No account needed; the channel itself and
+  hidden ones are left out, and nothing shows when the list is empty.
+  Settings → General → **Recommendations** (on by default) turns off both
+  lists.
 * ▶️ **Continue watching** — at the top of Home, the VODs you started (more
   than 30 s watched, not finished), latest first (up to 10), with their
   progress; a tap resumes where you stopped, as from My VODs. Hide it in
@@ -1466,6 +1481,7 @@ This page is hidden, like Drops and Channel points, while “No Twitch account�
 - **Top streams** (*Top des lives*) — default: Device (your device's language) · Streamer language used by Top streams on Home and by Discover. Pick a language or keep your device's. Synced with your Twitch account (Sync my settings).
 - **Streams as a list** (*Lives en liste*) — off by default · Shows live streams in a list like on Twitch (thumbnail on the left) instead of a grid, on Home, in categories and in search. The grid/list button on Home switches it too.
 - **Recent Streamers** (*Streamers récents*) — on by default · Shortcuts in Search to the channels you opened last. Turned off, opened channels are no longer remembered. Synced with your Twitch account (Sync my settings).
+- **Recommendations** (*Recommandations*) — on by default · “Live channels for you” under your followed channels on Home (your account's own with the web session, otherwise generic ones in the app's language), and “…'s viewers also watch” on a channel page and in a live's card in the player (tap its title). Turned off, both lists disappear and nothing is requested from Twitch. Kept in the backup file. 🧪
 
 #### Customize the app
 

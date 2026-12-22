@@ -690,6 +690,8 @@
  "Qualité préférée": ["Preferred quality", "Calidad preferida", "Предпочтительное качество"],
  "Qualités supérieures": ["Higher qualities", "Calidades superiores", "Повышенное качество"],
  "Recalage du direct": ["Live resync", "Reajuste del directo", "Подстройка трансляции"],
+ "Recommandations": ["Recommendations", "Recomendaciones", "Рекомендации"],
+ "Recommandations indisponibles": ["Recommendations unavailable", "Recomendaciones no disponibles", "Рекомендации недоступны"],
  "Fond flou au lieu des bandes noires": ["Blurred background instead of black bars","Fondo desenfocado en lugar de franjas negras","Размытый фон вместо чёрных полос"],
  "Mode flex : image au-dessus du pli": ["Flex mode: picture above the fold","Modo flex: imagen sobre el pliegue","Режим flex: изображение над сгибом"],
  "Mode flex terminé": ["Flex mode over","Modo flex terminado","Режим flex завершён"],

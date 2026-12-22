@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.89",
+          "buildVersion": "89",
+          "date": "2026-12-22T22:32:00Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/tv-test-89/TwitchUnblockTV-Test-0.1.89.ipa",
+          "size": 3180521,
+          "commit": "17669d7be93d1bd7e2f0952bf75fe0c6dc93ebae"
+        },
+        {
           "version": "0.1.87",
           "buildVersion": "87",
           "date": "2026-12-22T15:36:51Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-65/TwitchUnblockTV.ipa",
           "size": 3027326,
           "commit": "44f20e5c60fe48e75e9258e8279d2d696e569e6f"
-        },
-        {
-          "version": "0.1.64",
-          "buildVersion": "64",
-          "date": "2026-11-30T20:12:35Z",
-          "localizedDescription": "- Improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-64/TwitchUnblockTV.ipa",
-          "size": 3021379,
-          "commit": "843026d1318ac19ea91741cf05449f7bd0bd69bc"
         }
       ],
-      "version": "0.1.87",
-      "versionDate": "2026-12-22T15:36:51Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-87/TwitchUnblockTV-Test-0.1.87.ipa",
-      "size": 3179475
+      "version": "0.1.89",
+      "versionDate": "2026-12-22T22:32:00Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/tv-test-89/TwitchUnblockTV-Test-0.1.89.ipa",
+      "size": 3180521
     }
   ]
 }

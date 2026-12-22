@@ -608,7 +608,7 @@ private let tvStrings: [Lang: [String: String]] = [
         "tv_version": "版本 {v}（建置版本 {b}）",
     ],
     .ar: [
-        "tv_following": "مُتابع",
+        "tv_following": "قنوات تتابعها",
         "tv_top": "الأكثر مشاهدة",
         "tv_categories": "التصنيفات",
         "tv_search": "البحث",

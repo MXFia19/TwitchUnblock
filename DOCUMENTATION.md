@@ -606,10 +606,10 @@ iPhone apps.
 * 🎛️ **Lock screen and Control Center controls** — play/pause and ±10 s for
   the live or VOD you're watching. On a VOD you can also drag the progress
   bar; on a live you can't.
-* 📚 **Playlists** — a channel's **Playlists** tab lists its collections of
+* 📚 **Collections** — a channel's **Collections** tab lists its collections of
   VODs, with their title, description and number of videos. **Play all**
   plays the VODs one after the other in the same player (channel page →
-  Playlists).
+  Collections).
 
 ### Chat
 
@@ -828,7 +828,7 @@ iPhone apps.
   the recording, multi-live or chat only. A ⏱ −6 s badge above the chat (in
   portrait) shows the delay — tap it for real-time chat (or to sync again),
   long-press it to nudge it by ±1 s (also in Settings).
-* 📼 **VOD chat** — replayed in sync with playback position.
+* 📼 **Chat replay** — replayed in sync with playback position.
 * 📋 **More in the chat's ⋯ menu**:
   * **Chat only** hides the video and gives the chat the whole screen (not
     in an offline channel's chat).
@@ -1211,7 +1211,7 @@ iPhone apps.
   tabs (and pick the one the app opens on), Home's live tabs and cards
   (Followed / Top / Offline, announcements, sign-in and web session cards,
   Continue watching, the Categories view), a channel page's tabs (VODs,
-  Highlights, Playlists, Clips, Schedule, About — the page opens on the first
+  Highlights, Collections, Clips, Schedule, About — the page opens on the first
   one shown), the player's bottom bar buttons (mute, PiP, reload,
   chat layout, rotation, and optionally sleep timer, multi-live and rewind;
   AirPlay too) and the chat banners (pinned message, drops, polls,
@@ -1502,7 +1502,7 @@ This page is hidden, like Drops and Channel points, while “No Twitch account�
 
 #### Auto-claim chests
 
-- **Auto-claim chests** (*Réclamer les coffres auto*) — on by default · Collects channel point chests as soon as they appear. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
+- **Auto-claim chests** (*Obtenir les coffres auto*) — on by default · Collects channel point chests as soon as they appear. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
 
 #### Sleep timer
 
@@ -1539,7 +1539,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 
 #### Home · live tabs
 
-- **Home · live tabs** (*Accueil · onglets des lives*) — all shown by default · Following, Top streams and Offline (*Suivies, Top streams, Hors ligne*): hide or reorder them. At least one stays. Synced with your Twitch account (Sync my settings).
+- **Home · live tabs** (*Accueil · onglets des lives*) — all shown by default · Following, Top streams and Offline (*Suivis, Top streams, Hors ligne*): hide or reorder them. At least one stays. Synced with your Twitch account (Sync my settings).
 - **Followed channels order** (*Ordre des chaînes suivies*) — default: By viewers · **By viewers** or **Most watched** (*Par spectateurs* / *Les plus regardées*), after the pinned channels: Most watched puts first the channels you watch most on this device (recent time counts more), then by viewers; Offline follows it too, then by name. The watch time itself stays on the device and isn't in the backup file. Synced with your Twitch account (Sync my settings).
 - **Pinned sorted by viewers** (*Épinglées triées par spectateurs*) — on by default · Live pinned channels stay at the top of Following, most watched first. Turned off, they keep the order you pinned them in. Synced with your Twitch account (Sync my settings).
 
@@ -1554,7 +1554,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 
 #### Channel page · tabs
 
-- **Channel page · tabs** (*Page d'une chaîne · onglets*) — all shown by default · VODs, Highlights, Playlists, Clips, Schedule and About (*VODs, Highlights, Playlists, Clips, Planning, À propos*): hide or reorder them. The page opens on the first tab shown; Schedule only appears when the channel has one. Synced with your Twitch account (Sync my settings).
+- **Channel page · tabs** (*Page d'une chaîne · onglets*) — all shown by default · VODs, Highlights, Collections, Clips, Schedule and About (*VODs, Temps forts, Collections, Clips, Programme, À propos*): hide or reorder them. The page opens on the first tab shown; Schedule only appears when the channel has one. Synced with your Twitch account (Sync my settings).
 
 #### Player · bottom bar
 
@@ -1590,15 +1590,15 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Swipe from the edge to close** (*Fermer en glissant depuis le bord*) — off by default · Swipe in from the left edge of the screen to close the player, like ✕.
 - **Double-tap ±10 s on lives** (*Double appui en direct : ±10 s*) — on by default (a choice you made in an earlier version stays) · On a live, double-tap the left or right of the picture to go back or forward 10 s, like on a VOD and in the Android app. Turned off, double-tapping a live in landscape shows or hides the chat. With it on, double-tapping the middle third in landscape still shows or hides the chat.
 - **Volume and brightness by swiping** (*Volume et luminosité en glissant*) — off by default · In landscape, in the immersive player: swipe up or down on the right third of the picture for the volume, on the left third for the brightness. In the middle, swiping down still minimizes the player. Not offered on a Mac: the iPhone app through PlayCover, or the Mac app from its next build.
-- **Background playback** (*Lecture en arrière-plan*) — default: Keep playing · What happens with the screen locked or in another app, without PiP: **Keep playing**, **Audio only** (less data) or **Pause** (*Continuer / Son seul / Pause*). Saved in the backup file.
-- **Low latency mode** (*Mode faible latence*) — on by default · Stays as close to live as possible, like on Twitch. It may buffer a bit more on a slow connection. Applies to the next stream you open.
+- **Background playback** (*Lecture en arrière-plan*) — default: Keep playing · What happens with the screen locked or in another app, without PiP: **Keep playing**, **Audio only** (less data) or **Pause** (*Continuer / Audio uniquement / Pause*). Saved in the backup file.
+- **Low latency mode** (*Mode latence basse*) — on by default · Stays as close to live as possible, like on Twitch. It may buffer a bit more on a slow connection. Applies to the next stream you open.
 - **Watch ad-free with my sub** (*Regarder sans pub avec mon abonnement*) — on by default · If you're subscribed to the channel (or have Turbo), the stream goes through your Twitch account: no ad breaks, just like on Twitch, and Twitch sees your account watching. Needs the web session. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
 - **Higher qualities (if the channel offers them)** (*Qualités supérieures (si la chaîne les propose)*) — off by default · 1440p and above, sometimes in HEVC or AV1, on channels using Enhanced Broadcasting; they go through your account (web session). Without a sub or Turbo, playback drops to 1080p without ads during Twitch ad breaks, then comes back. The row shows what this device can decode. Greyed out while “Watch ad-free with my sub” is off, and hidden while “No Twitch account” is on. Applies to the next stream you open.
 - **During ad breaks: another source or 360p** (*Pendant les pubs : autre source ou 360p*) — on by default · When Twitch puts an ad break (or an ad at the start) into the live, the player first tries the other source in your quality (official Twitch, or Moldova if you already watch through official Twitch); if it has an ad too, Twitch’s preview stream (the “autoplay” player, 360p at most), which Twitch almost never fills with ads. It comes back to your source and quality when the break is over. If both have an ad, nothing changes: the ad is filtered out and its countdown shows. Main player only (not multi-live), not with Higher qualities through your account (they have their own switch) nor the vertical picture. Synced with your Twitch account (Sync my settings).
 - **Live source order** (*Ordre des sources du direct*) — default: Moldova (test), then Official Twitch (ads) (*Moldavie (test)*, *Twitch officiel (pubs)*) · Sources are tried in this order: if one doesn't answer, the next takes over. Reorder them with **Move up** / **Move down** (*Monter* / *Descendre*), or reset with **Default order** (*Ordre par défaut*). The list can gain or lose a relay without an app update: the default order follows it, and an order you changed keeps its first source. Your own sources and proxies go first, and picking a source in the player's menu moves it to the top. No source blocks the channel's own ad breaks; if you're subscribed, use “Watch ad-free with my sub”.
 - **My source** (*Ma source*) — empty by default · Address of your own luminous-ttv server (https://…); it goes to the top of the source order. **Add a source** (*Ajouter une source*) adds more, up to 5.
 - **My proxy** (*Mon proxy*) — empty by default · Your own HTTP proxy (host:port, e.g. a TTV LOL PRO proxy), with an optional **Username** and **Password** (*Identifiant* / *Mot de passe*). The playback token and the stream's playlists go through it; the video itself still comes from Twitch. It goes to the top of the source order, and the next source takes over if it doesn't answer. **Test the proxy** (*Tester le proxy*) checks it. Pasting user:pass@host:port fills the three fields, and **Add a proxy** (*Ajouter un proxy*) adds more, up to 5. The password stays in the device's keychain, never in the backup.
-- **Preferred quality** (*Qualité préférée*) — default: Source (original) · The quality a live or VOD starts in: Source (original), 1080p, 720p, 480p, 360p, 160p or Audio only (*Source (originale)*, …, *Audio seul*). If it isn't offered, the closest one below is used. Picking a quality in the player replaces it.
+- **Preferred quality** (*Qualité préférée*) — default: Source (original) · The quality a live or VOD starts in: Source (original), 1080p, 720p, 480p, 360p, 160p or Audio only (*Source (originale)*, …, *Audio uniquement*). If it isn't offered, the closest one below is used. Picking a quality in the player replaces it.
 - **Quality on mobile data** (*Qualité en données mobiles*) — default: Auto (follows speed) · On mobile data, lives and VODs start in this quality: **Auto** (*Auto (selon le débit)*), **Same as Wi-Fi** (*Comme en Wi-Fi*), 720p, 480p, 360p or Audio only. Auto follows your connection speed, so the picture no longer freezes when the network weakens.
 - **Autoplay in Discover** (*Lecture automatique dans Découvrir*) — on by default · The Discover page on screen plays a muted preview. Turned off, each page shows just the picture, with ▶︎ to start the preview; a tap still opens the live.
 - **Live preview on a channel page** (*Aperçu du direct sur la page d'une chaîne*) — on by default · A live channel's page plays a muted preview instead of its thumbnail, like on Twitch (160p on mobile data). Turned off, just the thumbnail. 🧪
@@ -1630,7 +1630,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Sync adjustment** (*Ajustement de la synchro*) — default: 0 s (−20 to +20 s) · Chat still ahead of the video? Add a few seconds. Behind? Take some off. A long-press on the ⏱ badge above the chat does it too. Shown while “Chat synced with the video” is on.
 - **Muted words** (*Mots masqués*) — empty by default · Words separated by commas: messages containing them are not shown. Up to 50. Synced with your Twitch account (Sync my settings).
 - **{n} hidden user(s)** (*{n} personne(s) masquée(s)*) — nobody by default · The people you hid in the chat (message card → **Hide in chat**). **Clear** shows them all again, after “Confirm?” (*Confirmer ?*). Only shown once someone is hidden. Synced with your Twitch account (Sync my settings).
-- **Hidden emotes** (*Emotes masquées*) — none by default · Emotes you hid show as the typed word; this list shows them again one by one or all at once. To hide one, long-press it in the chat, or open its card → **Hide this emote** (*Masquer cette emote*). Up to 200. Synced with your Twitch account (Sync my settings).
+- **Hidden emotes** (*Émoticônes masquées*) — none by default · Emotes you hid show as the typed word; this list shows them again one by one or all at once. To hide one, long-press it in the chat, or open its card → **Hide this emote** (*Masquer cette émoticône*). Up to 200. Synced with your Twitch account (Sync my settings).
 - **Chat identity** (*Identité dans le chat*) — button · The badge next to your name, everywhere (global badge) or on one channel. Like on twitch.tv, the badge you pick shows in every chat, on Twitch too. Needs the web session.
 - **Highlighted words** (*Mots surlignés*) — empty by default · Words separated by commas: messages containing them, or mentioning you, stand out. Up to 30. Synced with your Twitch account (Sync my settings).
 
@@ -1652,7 +1652,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Font size** (*Taille du texte*) — default: 13 pt (10 to 20) · Size of the chat text.
 - **Message spacing** (*Espace entre messages*) — default: 8 px (0 to 16) · Space between chat messages.
 - **Badge scale** (*Taille des badges*) — default: 1× (0.5 to 2×) · Size of the badges next to names.
-- **Emote scale** (*Taille des emotes*) — default: 1× (0.5 to 2×) · Size of the emotes in the chat.
+- **Emote scale** (*Taille des émoticônes*) — default: 1× (0.5 to 2×) · Size of the emotes in the chat.
 - **Chat width** (*Largeur du chat*) — default: 32 % (20 to 60 %) · Width of the chat in landscape, whether it's a column or sits on the video. Dragging the handle between the video and the chat changes it too.
 - **Chat position in landscape** (*Place du chat en paysage*) — default: Right, Full height · **Left** or **Right** (*Gauche* / *Droite*) puts the chat in a column beside the video or on top of it. On top of the video it can also sit in a corner: **Full height**, **Top** or **Bottom** (*Toute la hauteur* / *En haut* / *En bas*). In the player, dragging the handle at the top of the chat snaps it to the nearest corner or edge.
 - **Reset to defaults** (*Rétablir les valeurs par défaut*) — button · Puts the font size, spacing, badge and emote scales, chat width and position, and timestamps back to their defaults, plus the alternating background. The time format is left as it is, and nothing asks first.
@@ -1662,7 +1662,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 Hidden while “No Twitch account” is on. Without the web session, the page asks you to connect it first with **Connect** (*Connecter*): drops go through your Twitch session, like channel points.
 
 - **Earn drops while watching** (*Faire progresser les drops*) — on by default · Twitch only counts drops when your account loads the stream itself. During a live with drops, the app does that quietly, with small requests and without downloading the video twice.
-- **Claim automatically** (*Réclamer automatiquement*) — on by default · As soon as a drop is complete, the app claims it for you. It checks every 5 min during a live, and when you open this page.
+- **Claim automatically** (*Obtenir automatiquement*) — on by default · As soon as a drop is complete, the app claims it for you. It checks every 5 min during a live, and when you open this page.
 - **Notify me** (*Me prévenir*) — on by default · A notification when a drop is ready to claim, or when the app has claimed it for you. Turning it on asks for notification permission.
 
 ### Settings → Twitch Recap
@@ -1710,7 +1710,7 @@ Choices the app remembers that you make outside Settings:
 - **Hide this button in the player** (*Masquer ce bouton dans le lecteur*) — In the player's unfollow dialog, this turns off **Follow button above the chat**.
 - **Drops card ✕** — A drops card closed with ✕ stays away for that campaign.
 - **Hide in chat** (*Masquer dans le chat*) — On a message's card, this adds the person to the hidden users (Settings → Chat). Synced with your Twitch account (Sync my settings).
-- **Add to favorites** / **Hide this emote** (*Ajouter aux favoris* / *Masquer cette emote*) — Long-press an emote to add it to your favorites (up to 100) or hide it (up to 200). Synced with your Twitch account (Sync my settings).
+- **Add to favorites** / **Hide this emote** (*Ajouter aux favoris* / *Masquer cette émoticône*) — Long-press an emote to add it to your favorites (up to 100) or hide it (up to 200). Synced with your Twitch account (Sync my settings).
 - **Username color** (*Couleur du pseudo*) — In the chat's ⋯ menu: 15 Twitch colors. It changes your name's color on your Twitch account. Signed in only.
 - **Enable moderation tools** (*Activer les outils de modération*) — off by default · In the chat's **In chat** list or on a person's card, when you moderate the channel. It asks Twitch for the moderation permission; later sign-ins ask for it again until you sign out.
 - **Pin to the top of Following** (*Épingler en tête des suivis*) — Long-press a stream or a channel to keep its live at the top of Following. Synced with your Twitch account (Sync my settings).

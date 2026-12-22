@@ -1741,6 +1741,10 @@ struct ImmersivePlayer: View {
     /// coupé ou absent : le cadre du pli dans la boîte du lecteur. L'image va
     /// au-dessus, les commandes de lecture en dessous (voir flexPanel).
     var flexFold: CGRect? = nil
+    /// Mode flex avec un chat à montrer : allume ou coupe le chat (« Couper
+    /// le chat »). Tuile du panneau quand il est coupé (flexFold), bouton de
+    /// la barre du bas quand il est affiché sous le pli (flexFold nil).
+    var onFlexChat: (() -> Void)? = nil
     /// Ce qui se lit, quelle que soit la qualité (« live:<chaîne> »,
     /// « vod:<id> »…) : une adresse qui change sans lui est un changement de
     /// qualité, et la lecture reste où elle en est.
@@ -1987,6 +1991,7 @@ struct ImmersivePlayer: View {
     init(url: URL, isLive: Bool, dvrEnabled: Bool, savedTime: Double,
          startAt: Double? = nil,
          flexFold: CGRect? = nil,
+         onFlexChat: (() -> Void)? = nil,
          contentID: String = "",
          info: PlayerOverlayInfo,
          onChannel: (() -> Void)? = nil,
@@ -2046,7 +2051,7 @@ struct ImmersivePlayer: View {
          isPresented: Bool = true) {
         self.url = url; self.isLive = isLive; self.dvrEnabled = dvrEnabled
         self.savedTime = savedTime; self.contentID = contentID
-        self.startAt = startAt; self.flexFold = flexFold
+        self.startAt = startAt; self.flexFold = flexFold; self.onFlexChat = onFlexChat
         self.info = info; self.onChannel = onChannel
         self.liveChannel = liveChannel; self.onOpenLive = onOpenLive
         self.onProgress = onProgress; self.onLatency = onLatency
@@ -2728,6 +2733,15 @@ struct ImmersivePlayer: View {
                             scheduleAutoHide()
                         }
                         .frame(width: 58)
+                        if let onFlexChat {
+                            flexTile("bubble.left.and.bubble.right", size: 20) {
+                                hideTask?.cancel()
+                                onFlexChat()
+                                flash(store.t("chat_mode_shown"))
+                            }
+                            .frame(width: 58)
+                            .accessibilityLabel(store.t("chat_mode_shown"))
+                        }
                         flexTile("ellipsis", size: 20) { onMenu() }
                             .frame(width: 58)
                     }
@@ -2891,7 +2905,10 @@ struct ImmersivePlayer: View {
                         .frame(width: 32, height: 32)
                         .tGlass(in: Circle(), fallback: Color.black.opacity(0.4), clear: true)
                 }
-                overlayButton(icon: "ellipsis", action: onMenu)
+                // Mode flex : le menu a sa tuile dans le panneau sous le pli.
+                if flexFold == nil {
+                    overlayButton(icon: "ellipsis", action: onMenu)
+                }
                 overlayButton(icon: "xmark", action: onClose)
             }
 
@@ -3234,6 +3251,16 @@ struct ImmersivePlayer: View {
             // Direct en « Dual Format » : son image verticale, ou retour à
             // l'habituelle. Seulement pour ces directs, hors personnalisation
             // (comme le retour au direct).
+            // Mode flex, chat affiché sous le pli : le couper ramène les
+            // commandes en tuiles (hors personnalisation, seul moyen d'y revenir).
+            if flexFold == nil, let onFlexChat {
+                overlayButton(icon: "bubble.left.and.bubble.right.fill") {
+                    onFlexChat()
+                    flash(store.t("chat_mode_hidden"))
+                }
+                .accessibilityLabel(store.t("chat_mode_hidden"))
+            }
+
             if let onVertical {
                 overlayButton(icon: verticalOn ? "rectangle" : "rectangle.portrait") {
                     onVertical()

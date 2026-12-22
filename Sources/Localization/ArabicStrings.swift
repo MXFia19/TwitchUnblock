@@ -794,6 +794,7 @@ let kArabicStrings: [String: String] = [
     "chat_mode_column": "الدردشة: عمود",
     "chat_mode_overlay": "الدردشة: فوق الفيديو",
     "chat_mode_hidden": "الدردشة: مخفية",
+    "chat_mode_shown": "الدردشة: ظاهرة",
     "menu_chat_only_sub": "يتم إخفاء الفيديو وتخصيص الشاشة بالكامل للدردشة.",
     "menu_reload_emotes": "تحديث الإيموتات والشارات",
     "menu_reload_emotes_sub": "يتم مسح ذاكرة التخزين المؤقت وجلب كل شيء من جديد.",

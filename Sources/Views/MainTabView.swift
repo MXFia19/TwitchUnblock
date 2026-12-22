@@ -1445,7 +1445,13 @@ struct MainTabView: View {
                                  verticalLayout: verticalOverlay,
                                  controlsBottomInset: controlsBottomInset,
                                  sideBleed: videoSideBleed,
-                                 flexFold: flexControls ? fold : nil)
+                                 flexFold: flexControls ? fold : nil,
+                                 // Mode flex avec un chat : la tuile l'allume, le
+                                 // bouton de la barre (chat sous le pli) le coupe.
+                                 onFlexChat: fold != nil && chatAvailable ? {
+                                     store.chatOff.toggle()
+                                     logger.info("LECTEUR", store.chatOff ? "Mode flex : chat coupé" : "Mode flex : chat affiché", nil)
+                                 } : nil)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .frame(height: videoHeight)
                 }
@@ -1642,7 +1648,8 @@ struct MainTabView: View {
                               verticalLayout: Bool = false,
                               controlsBottomInset: CGFloat = 0,
                               sideBleed: Bool = false,
-                              flexFold: CGRect? = nil) -> some View {
+                              flexFold: CGRect? = nil,
+                              onFlexChat: (() -> Void)? = nil) -> some View {
         if store.immersivePlayer {
             ImmersivePlayer(
                 url: URL(string: links[currentQuality(links)] ?? "") ?? URL(string: "about:blank")!,
@@ -1652,6 +1659,7 @@ struct MainTabView: View {
                 // Pas tant que le direct joue encore (bascule en cours).
                 startAt: linksAreLive ? nil : archiveStart,
                 flexFold: flexFold,
+                onFlexChat: onFlexChat,
                 contentID: linksContentID,
                 info: overlayInfo,
                 onChannel: playerChannelLogin.map { l in { store.openChannelPage(l) } },

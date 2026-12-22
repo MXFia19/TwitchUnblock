@@ -740,6 +740,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "chat_mode_column": "聊天室：獨立一欄",
     "chat_mode_overlay": "聊天室：疊在畫面上",
     "chat_mode_hidden": "聊天室：隱藏",
+    "chat_mode_shown": "聊天室：顯示",
     "menu_chat_only_sub": "隱藏影片，讓聊天室佔滿整個畫面。",
     "menu_reload_emotes": "重新整理表情符號與徽章",
     "menu_reload_emotes_sub": "清除快取並重新取得全部資料。",

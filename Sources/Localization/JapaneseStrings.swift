@@ -777,6 +777,7 @@ let kJapaneseStrings: [String: String] = [
     "chat_mode_column": "チャット: 横並び",
     "chat_mode_overlay": "チャット: 重ねて表示",
     "chat_mode_hidden": "チャット: 非表示",
+    "chat_mode_shown": "チャット: 表示",
     "menu_chat_only_sub": "映像を隠し、画面全体をチャットに使います。",
     "menu_reload_emotes": "スタンプとバッジを更新",
     "menu_reload_emotes_sub": "キャッシュを消去して、すべてを取得し直します。",

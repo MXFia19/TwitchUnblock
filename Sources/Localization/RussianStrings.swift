@@ -714,6 +714,7 @@ let kRussianStrings: [String: String] = [
     "chat_mode_column": "Чат: колонка",
     "chat_mode_overlay": "Чат: поверх видео",
     "chat_mode_hidden": "Чат: скрыт",
+    "chat_mode_shown": "Чат: показан",
     "menu_chat_only_sub": "Скрывает видео и отдаёт чату весь экран.",
     "menu_reload_emotes": "Обновить смайлики и значки",
     "menu_reload_emotes_sub": "Очищает кэш и загружает всё заново.",

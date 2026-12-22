@@ -1267,7 +1267,9 @@ iPhone apps.
   shows the chat; with the chat turned off (or none, like a clip without its
   VOD), it shows big tiles like YouTube's player on foldables, within reach
   when the Duo sits on a table: a card with the streamer and the title, then
-  mute and ⋯ at the top; −10 s, play/pause (wider) and +10 s over the free
+  mute, the chat (when there is one: it then takes the place below the fold,
+  and a chat button in the picture's bottom bar turns it back off) and ⋯
+  (no longer at the top of the picture in this mode) at the top; −10 s, play/pause (wider) and +10 s over the free
   height; a progress card; the bottom bar's buttons as tiles at the bottom
   (without mute, at the top, nor rotate, which a folded Duo can't do); they fade out with the picture's controls after a few seconds,
   and a tap on the video or the black area brings them back. The clock and

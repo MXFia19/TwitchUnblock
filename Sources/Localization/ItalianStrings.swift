@@ -776,6 +776,7 @@ let kItalianStrings: [String: String] = [
     "chat_mode_column": "Chat: colonna",
     "chat_mode_overlay": "Chat: sovrapposta",
     "chat_mode_hidden": "Chat: nascosta",
+    "chat_mode_shown": "Chat: visibile",
     "menu_chat_only_sub": "Nasconde il video e dedica tutto lo schermo alla chat.",
     "menu_reload_emotes": "Aggiorna emoticon e stemmi",
     "menu_reload_emotes_sub": "Svuota la cache e scarica di nuovo tutti i dati.",

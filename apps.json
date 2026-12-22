@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.136",
+          "buildVersion": "505",
+          "date": "2026-12-22T16:20:54Z",
+          "localizedDescription": "- Predictions now say \"predict\" instead of \"bet\", like Twitch, and a few more Twitch names in every language\n- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-505/TwitchUnblock-Test-1.7.136.ipa",
+          "size": 5605244,
+          "commit": "ecc46af96c9d52ee5c0ba7940a4039e87a76048b"
+        },
+        {
           "version": "1.7.134",
           "buildVersion": "503",
           "date": "2026-12-22T15:20:10Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-495/TwitchUnblock-Test-1.7.125.ipa",
           "size": 5508518,
           "commit": "1542f85045b6c53d17fd3fc5a67f34025ff39050"
-        },
-        {
-          "version": "1.7.124",
-          "buildVersion": "494",
-          "date": "2026-12-19T14:38:59Z",
-          "localizedDescription": "- Downloads: ads that Twitch stitches into a VOD (in some countries) are left out of the downloaded file.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-494/TwitchUnblock-Test-1.7.124.ipa",
-          "size": 5493353,
-          "commit": "80473f4ac8b0cdfff22e23f06b7a4f2e5b3cbf67"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.134",
-      "versionDate": "2026-12-22T15:20:10Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-503/TwitchUnblock-Test-1.7.134.ipa",
-      "size": 5605115
+      "version": "1.7.136",
+      "versionDate": "2026-12-22T16:20:54Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-505/TwitchUnblock-Test-1.7.136.ipa",
+      "size": 5605244
     }
   ],
   "news": []

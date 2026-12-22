@@ -1260,9 +1260,10 @@ iPhone apps.
   iPhone Duo like a laptop (fold across the screen) while the immersive player
   is open: the video moves to the top half, above the fold. The bottom half
   shows the chat; with the chat turned off (or none, like a clip without its
-  VOD), it shows big play/pause and ±10 s buttons in the middle and the
-  progress bar with its buttons at the bottom, within reach when the Duo sits
-  on a table; they fade out with the picture's controls after a few seconds,
+  VOD), it shows the streamer (picture, name, title on two lines, game) with
+  a big mute button at the top, big play/pause and ±10 s buttons in the
+  middle and the progress bar with its buttons at the bottom, within reach
+  when the Duo sits on a table; they fade out with the picture's controls after a few seconds,
   and a tap on the video or the black area brings them back. The clock and
   the Dynamic Island's background are hidden, so the video stays in the top
   half (the same goes for the video alone in portrait, chat turned off). Open

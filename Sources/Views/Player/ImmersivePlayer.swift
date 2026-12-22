@@ -2715,6 +2715,8 @@ struct ImmersivePlayer: View {
                 .onTapGesture { PlayerPull.guarded { toggleControls() } }
             if showControls {
                 VStack(spacing: 0) {
+                    flexInfoRow
+                        .padding(.top, TSpace.md)
                     Spacer(minLength: TSpace.sm)
                     HStack(spacing: 48) {
                         if canScrub {
@@ -2741,6 +2743,56 @@ struct ImmersivePlayer: View {
         })
     }
 
+    /// Haut du panneau du mode flex : avatar, streamer, titre (deux lignes)
+    /// et jeu, comme la barre du haut hors de ce mode ; à droite, un gros
+    /// bouton pour couper le son (celui de la barre du bas n'y est plus).
+    /// Toucher l'avatar ou le nom ouvre la chaîne, le titre sa fiche.
+    private var flexInfoRow: some View {
+        HStack(alignment: .center, spacing: TSpace.md) {
+            AsyncImage(url: URL(string: info.avatar ?? "")) { img in
+                img.resizable().scaledToFill()
+            } placeholder: {
+                Circle().fill(Color.white.opacity(0.15))
+            }
+            .frame(width: 44, height: 44)
+            .clipShape(Circle())
+            .onTapGesture { PlayerPull.guarded { onChannel?() } }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(info.channel).font(.system(size: 17, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .onTapGesture { PlayerPull.guarded { onChannel?() } }
+                if !info.title.isEmpty {
+                    Text(info.title).font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.7))
+                        .lineLimit(2)
+                        .onTapGesture {
+                            PlayerPull.guarded {
+                                hideTask?.cancel()
+                                showInfo = true
+                            }
+                        }
+                        .accessibilityAddTraits(.isButton)
+                }
+                if !info.game.isEmpty {
+                    HStack(spacing: TSpace.xs) {
+                        Image(systemName: "gamecontroller.fill").font(.system(size: 10))
+                        Text(info.game).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                    }
+                    .foregroundColor(.white.opacity(0.6))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            flexButton(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", size: 22) {
+                model.toggleMute()
+                flash(store.t(model.player.isMuted ? "player_muted" : "player_unmuted"))
+                scheduleAutoHide()
+            }
+        }
+    }
+
     /// Bouton rond du panneau du mode flex. Le nom du symbole sert aussi
     /// d'étiquette à VoiceOver (« Pause », « Reculer de 10 »…).
     private func flexButton(_ icon: String, size: CGFloat, action: @escaping () -> Void) -> some View {
@@ -2760,44 +2812,50 @@ struct ImmersivePlayer: View {
             HStack(spacing: TSpace.sm) {
                 overlayButton(icon: "chevron.left", action: onReduce)
 
-                AsyncImage(url: URL(string: info.avatar ?? "")) { img in
-                    img.resizable().scaledToFill()
-                } placeholder: {
-                    Circle().fill(Color.white.opacity(0.15))
-                }
-                .frame(width: 26, height: 26)
-                .clipShape(Circle())
-
-                // Nom en clair, titre estompé : le nom prime. Toucher le nom
-                // ouvre la chaîne ; le titre (souvent coupé), sa fiche. Rien
-                // pendant un glissé du lecteur (PlayerPull.guarded).
-                if info.title.isEmpty {
-                    Text(info.channel).font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                        .onTapGesture { PlayerPull.guarded { onChannel?() } }
+                // Mode flex, panneau sous le pli : le streamer et le titre y
+                // sont, en plus grand (flexInfoRow).
+                if flexFold != nil {
+                    Spacer(minLength: 0)
                 } else {
-                    HStack(spacing: 0) {
+                    AsyncImage(url: URL(string: info.avatar ?? "")) { img in
+                        img.resizable().scaledToFill()
+                    } placeholder: {
+                        Circle().fill(Color.white.opacity(0.15))
+                    }
+                    .frame(width: 26, height: 26)
+                    .clipShape(Circle())
+
+                    // Nom en clair, titre estompé : le nom prime. Toucher le nom
+                    // ouvre la chaîne ; le titre (souvent coupé), sa fiche. Rien
+                    // pendant un glissé du lecteur (PlayerPull.guarded).
+                    if info.title.isEmpty {
                         Text(info.channel).font(.system(size: 14, weight: .bold))
                             .foregroundColor(.white)
                             .lineLimit(1)
-                            .layoutPriority(1)
-                            .contentShape(Rectangle())
-                            .onTapGesture { PlayerPull.guarded { onChannel?() } }
-                        Text("  \(info.title)").font(.system(size: 14))
-                            .foregroundColor(.white.opacity(0.65))
-                            .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
-                            .onTapGesture {
-                                PlayerPull.guarded {
-                                    hideTask?.cancel()
-                                    showInfo = true
+                            .onTapGesture { PlayerPull.guarded { onChannel?() } }
+                    } else {
+                        HStack(spacing: 0) {
+                            Text(info.channel).font(.system(size: 14, weight: .bold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                                .layoutPriority(1)
+                                .contentShape(Rectangle())
+                                .onTapGesture { PlayerPull.guarded { onChannel?() } }
+                            Text("  \(info.title)").font(.system(size: 14))
+                                .foregroundColor(.white.opacity(0.65))
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    PlayerPull.guarded {
+                                        hideTask?.cancel()
+                                        showInfo = true
+                                    }
                                 }
-                            }
-                            .accessibilityAddTraits(.isButton)
+                                .accessibilityAddTraits(.isButton)
+                        }
                     }
                 }
 
@@ -2812,7 +2870,7 @@ struct ImmersivePlayer: View {
                 overlayButton(icon: "xmark", action: onClose)
             }
 
-            if !info.game.isEmpty {
+            if !info.game.isEmpty, flexFold == nil {
                 HStack(spacing: TSpace.xs) {
                     Image(systemName: "gamecontroller.fill").font(.system(size: 9))
                     Text(info.game).font(.system(size: 12, weight: .medium)).lineLimit(1)
@@ -3372,7 +3430,8 @@ struct ImmersivePlayer: View {
     /// Boutons affichés de la barre du bas, dans l'ordre choisi.
     private var barButtons: [String] {
         let c = store.customization
-        return c.playerButtons.filter { c.shows(player: $0) }
+        // Mode flex : le son a son gros bouton en haut du panneau (flexInfoRow).
+        return c.playerButtons.filter { c.shows(player: $0) && !(flexFold != nil && $0 == "mute") }
     }
 
     /// Un bouton de la barre du bas (clés de UICustomization.defaultPlayer) ;

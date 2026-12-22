@@ -1358,6 +1358,14 @@ struct SettingsView: View {
                 toggleRow(store.t("hide_gift_subs"), store.t("hide_gift_subs_sub"),
                           $store.chatHideGiftSubs, log: "Masquer les subs offerts")
                 Divider().background(Color.tBorder)
+                // Séries de visionnage partagées : coupé par défaut, synchronisé.
+                toggleRow(store.t("hide_watch_streaks"), store.t("hide_watch_streaks_sub"),
+                          $store.chatHideWatchStreaks, log: "Masquer les séries de visionnage")
+                Divider().background(Color.tBorder)
+                // « Mettre mon message en évidence » sans couleur : coupé par défaut, synchronisé.
+                toggleRow(store.t("plain_highlights"), store.t("plain_highlights_sub"),
+                          $store.chatPlainHighlights, log: "Messages mis en évidence sans couleur")
+                Divider().background(Color.tBorder)
                 toggleRow(store.t("hide_commands"), store.t("hide_commands_sub"),
                           $store.chatHideCommands, log: "Masquer les commandes")
                 Divider().background(Color.tBorder)

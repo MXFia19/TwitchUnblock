@@ -32,6 +32,9 @@ struct UICustomization: Codable, Equatable {
     /// « Sans compte Twitch » : ce qui demande un compte ou invite à se
     /// connecter est masqué (voir AppStore.accountHidden) — demande de joey.
     var hideAccount: Bool = false
+    /// Boutons de l'en-tête masqués (« discord », « kofi », « feedback ») :
+    /// tous affichés au départ. Ils restent dans les Réglages.
+    var hiddenHeader: [String] = []
 
     static let defaultTabs = ["home", "discover", "search", "library"]
     /// Onglets des lives de l'accueil (Suivies, Top, Hors ligne).
@@ -46,6 +49,8 @@ struct UICustomization: Codable, Equatable {
     /// Onglets de la page d'une chaîne (VODs, Highlights, Playlists, Clips,
     /// Planning, À propos). Le planning n'apparaît que si la chaîne en a un.
     static let defaultChannelTabs = ["vods", "highlights", "playlists", "clips", "schedule", "about"]
+    /// Boutons ronds de l'en-tête (HeaderView), masquables un par un.
+    static let headerButtons = ["discord", "kofi", "feedback"]
 
     init() {}
 
@@ -72,6 +77,7 @@ struct UICustomization: Codable, Equatable {
         // Ordre inconnu (version plus récente) : celui par défaut.
         followedCategoriesSort = (try? c.decodeIfPresent(FollowedCategorySort.self, forKey: .followedCategoriesSort)) ?? .viewers
         hideAccount = (try? c.decodeIfPresent(Bool.self, forKey: .hideAccount)) ?? false
+        hiddenHeader = (try? c.decodeIfPresent([String].self, forKey: .hiddenHeader)) ?? []
     }
 
     /// L'ordre choisi (éléments connus, sans doublon), puis les nouveaux.
@@ -103,6 +109,9 @@ struct UICustomization: Codable, Equatable {
     // MARK: Lecteur
     var playerButtons: [String] { Self.merged(playerOrder, Self.defaultPlayer) }
     func shows(player key: String) -> Bool { !hiddenPlayer.contains(key) }
+
+    // MARK: En-tête
+    func shows(header key: String) -> Bool { !hiddenHeader.contains(key) }
 
     // MARK: Page d'une chaîne
     var channelTabs: [String] { Self.merged(channelTabOrder, Self.defaultChannelTabs) }

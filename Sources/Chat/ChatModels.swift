@@ -276,6 +276,9 @@ struct ChatMessage: Identifiable {
     var isDeleted: Bool = false
     /// USERNOTICE : "raid" (raid entrant), "sub", "announcement", ou autre.
     var noticeKind: String? = nil
+    /// Message « Mettre mon message en évidence » (points de chaîne) : mis
+    /// en avant sans être un USERNOTICE (abonnement, annonce…).
+    var isHighlightedMessage: Bool { isHighlight && noticeKind == nil }
     /// Raid entrant : chaîne d'où vient le raid (lien « Voir la chaîne »).
     var raider: String? = nil
     /// Annonce : couleur choisie par le modérateur.

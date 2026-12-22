@@ -2701,33 +2701,44 @@ struct ImmersivePlayer: View {
 
     // ── Mode flex : commandes sous le pli ─────────────────────────────
     /// iPhone Duo posé comme un ordinateur portable, chat coupé ou absent :
-    /// sous le pli, toujours affichées, lecture/pause et ±10 s (dès qu'on
-    /// peut se déplacer, comme le double toucher), puis la barre du bas
-    /// (progression, durée ou « Direct » avec le retard, boutons). Type
-    /// effacé : le lecteur est déjà profond.
+    /// sous le pli, de gros boutons lecture/pause et ±10 s (dès qu'on peut
+    /// se déplacer, comme le double toucher) au milieu, la barre du bas
+    /// (progression, durée ou « Direct » avec le retard, boutons) en bas,
+    /// à portée de doigt d'un appareil posé sur une table. Ils s'effacent
+    /// avec les commandes de l'image (3,5 s) ; toucher la zone noire, comme
+    /// l'image, les fait revenir (retour d'un testeur). Type effacé : le
+    /// lecteur est déjà profond.
     private var flexPanel: AnyView {
-        AnyView(VStack(spacing: TSpace.md) {
-            Spacer(minLength: 0)
-            HStack(spacing: 40) {
-                if canScrub {
-                    flexButton("gobackward.10", size: 24) {
-                        model.seekBy(-10); accumulateSeek(-10)
+        AnyView(ZStack {
+            Color.black
+                .contentShape(Rectangle())
+                .onTapGesture { PlayerPull.guarded { toggleControls() } }
+            if showControls {
+                VStack(spacing: 0) {
+                    Spacer(minLength: TSpace.sm)
+                    HStack(spacing: 48) {
+                        if canScrub {
+                            flexButton("gobackward.10", size: 32) {
+                                model.seekBy(-10); accumulateSeek(-10); scheduleAutoHide()
+                            }
+                        }
+                        flexButton(model.isPlaying ? "pause.fill" : "play.fill", size: 40) {
+                            model.togglePlay(); scheduleAutoHide()
+                        }
+                        if canScrub {
+                            flexButton("goforward.10", size: 32) {
+                                model.seekBy(10); accumulateSeek(10); scheduleAutoHide()
+                            }
+                        }
                     }
+                    Spacer(minLength: TSpace.sm)
+                    bottomBar
                 }
-                flexButton(model.isPlaying ? "pause.fill" : "play.fill", size: 30) {
-                    model.togglePlay()
-                }
-                if canScrub {
-                    flexButton("goforward.10", size: 24) {
-                        model.seekBy(10); accumulateSeek(10)
-                    }
-                }
+                .padding(.horizontal, TSpace.lg)
+                .padding(.bottom, TSpace.md)
+                .transition(.opacity)
             }
-            bottomBar
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, TSpace.lg)
-        .padding(.vertical, TSpace.sm))
+        })
     }
 
     /// Bouton rond du panneau du mode flex. Le nom du symbole sert aussi

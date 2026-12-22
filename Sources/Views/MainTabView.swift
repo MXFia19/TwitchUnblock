@@ -1236,15 +1236,15 @@ struct MainTabView: View {
             // vidéo. Il restait affiché en permanence sur l'image (retour d'un
             // iPhone XR, iOS 18.7). Préférence lue par le contrôleur de la
             // fenêtre : posée ici, elle vaut pour toute l'app tant que le
-            // lecteur est affiché ainsi.
-            .persistentSystemOverlays(landscape && playerVisible && !chatOnly && !closingPlayer
-                                      ? .hidden : .automatic)
+            // lecteur est affiché ainsi. Pareil pour la vidéo seule en
+            // portrait (chat coupé) et en mode flex (hidesSystemBars).
+            .persistentSystemOverlays(hidesSystemBars(landscape: landscape, geo: geo) ? .hidden : .automatic)
             // La barre d'état aussi : l'iPhone la cache seul en paysage, mais
             // pas l'écran intérieur de l'iPhone Duo (fenêtre aux tailles
             // « regular », comme l'iPad), où sa colonne restait sur le côté
             // de l'image (fb_mvt2q11b). Demande que l'Info.plist la laisse aux
             // contrôleurs (UIViewControllerBasedStatusBarAppearance).
-            .statusBarHidden(landscape && playerVisible && !chatOnly && !closingPlayer)
+            .statusBarHidden(hidesSystemBars(landscape: landscape, geo: geo))
         }
     }
 
@@ -1254,6 +1254,16 @@ struct MainTabView: View {
         let scene = UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.first
         let trailing = scene?.effectiveGeometry.interfaceOrientation == .landscapeLeft
         if trailing != notchOnTrailing { notchOnTrailing = trailing }
+    }
+
+    /// Lecteur en grand : barre d'état et indicateur d'accueil cachés. En
+    /// paysage ; en portrait avec le chat coupé (l'image prend tout l'écran,
+    /// centrée) ; en mode flex, où l'heure et le fond de la Dynamic Island
+    /// poussaient l'image vers le bas de la moitié haute (retour d'un
+    /// testeur sur iPhone Duo, comme le fait YouTube).
+    private func hidesSystemBars(landscape: Bool, geo: GeometryProxy) -> Bool {
+        guard playerVisible, !chatOnly, !closingPlayer else { return false }
+        return landscape || store.chatOff || flexFoldFrame(in: geo) != nil
     }
 
     /// iPhone Duo à moitié plié avec un pli horizontal (posé comme un

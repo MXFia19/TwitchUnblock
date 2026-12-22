@@ -48,12 +48,14 @@ enum SettingsSync {
     /// « hiddenEmotes » : emotes masquées, codes exacts (200 au plus) ;
     /// « favoriteEmotes » : emotes favorites, codes exacts (100 au plus) ;
     /// « hideGiftSubs » : subs offerts masqués dans le chat (coupé par défaut) ;
+    /// « hideWatchStreaks » : séries de visionnage masquées (coupé par défaut) ;
+    /// « plainHighlights » : messages mis en évidence sans couleur (coupé) ;
     /// « hiddenTags » : tags masqués des listes de découverte (100 au plus) ;
     /// « chatAltBg » : fond alterné des lignes du chat (null = coupé).
     static let commonKeys = ["topLang", "showRecent", "timestamps", "timeFormat", "keepDeleted",
                              "loadHistory", "hideBots", "hideCommands", "mutedWords", "blockedUsers",
                              "highlightWords", "vodSpeed", "hiddenEmotes", "favoriteEmotes", "hideGiftSubs",
-                             "hiddenTags", "chatAltBg"]
+                             "hiddenTags", "chatAltBg", "hideWatchStreaks", "plainHighlights"]
 
     /// Propres à l'app : la personnalisation (onglets, accueil, boutons du
     /// lecteur, bandeaux du chat) et ce qui suit le compte plutôt que
@@ -167,7 +169,7 @@ enum SettingsSync {
         guard var dict = data as? [String: Any] else { return data }
         if name == "common" {
             for key in ["hiddenEmotes", "favoriteEmotes", "hiddenTags"] where (dict[key] as? [Any])?.isEmpty == true { dict[key] = nil }
-            if dict["hideGiftSubs"] as? Bool == false { dict["hideGiftSubs"] = nil }
+            for key in ["hideGiftSubs", "hideWatchStreaks", "plainHighlights"] where dict[key] as? Bool == false { dict[key] = nil }
             if dict["chatAltBg"] is NSNull { dict["chatAltBg"] = nil }
         }
         if name == "ios" {
@@ -175,13 +177,15 @@ enum SettingsSync {
         }
         // Pareil dans la personnalisation (« ios_customization ») : catégories
         // suivies en jaquettes normales, par spectateurs ; chaînes suivies
-        // par spectateurs.
+        // par spectateurs ; aucun bouton de l'en-tête masqué.
         if name == "ios", var c = dict["ios_customization"] as? [String: Any] {
             if c["compactFollowedCategories"] as? Bool == false { c["compactFollowedCategories"] = nil }
             if c["followedCategoriesSort"] as? String == FollowedCategorySort.viewers.rawValue {
                 c["followedCategoriesSort"] = nil
             }
             if c["followedSort"] as? String == FollowedChannelSort.viewers.rawValue { c["followedSort"] = nil }
+            // Boutons de l'en-tête tous affichés.
+            if (c["hiddenHeader"] as? [Any])?.isEmpty == true { c["hiddenHeader"] = nil }
             dict["ios_customization"] = c
         }
         return dict
@@ -465,7 +469,7 @@ extension AppStore {
                 && !chatShowDeleted && chatLoadRecent && !chatHideBots && !chatHideCommands
                 && chatMutedWords.isEmpty && chatBlockedUsers.isEmpty && chatHighlightWords.isEmpty
                 && vodSpeed == 1 && hiddenEmotes.isEmpty && favoriteEmotes.isEmpty && !chatHideGiftSubs
-                && hiddenTags.isEmpty && chatAltBg == nil
+                && hiddenTags.isEmpty && chatAltBg == nil && !chatHideWatchStreaks && !chatPlainHighlights
         }
     }
 

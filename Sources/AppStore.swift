@@ -1136,6 +1136,18 @@ final class AppStore: ObservableObject {
     @Published var chatHideGiftSubs = false {
         didSet { UserDefaults.standard.set(chatHideGiftSubs, forKey: "chat_hide_gift_subs") }
     }
+    /// Séries de visionnage partagées dans le chat masquées (USERNOTICE
+    /// viewermilestone : « X a regardé N directs d'affilée »). Coupé par
+    /// défaut ; même clé que le site (« hideWatchStreaks »), synchronisée.
+    @Published var chatHideWatchStreaks = false {
+        didSet { UserDefaults.standard.set(chatHideWatchStreaks, forKey: "chat_hide_watch_streaks") }
+    }
+    /// Messages « Mettre mon message en évidence » (points de chaîne)
+    /// affichés comme les autres, sans fond ni trait. Coupé par défaut ;
+    /// même clé que le site (« plainHighlights »), synchronisée.
+    @Published var chatPlainHighlights = false {
+        didSet { UserDefaults.standard.set(chatPlainHighlights, forKey: "chat_plain_highlights") }
+    }
     /// Mots masqués (minuscules) : les messages qui les contiennent disparaissent.
     @Published var chatMutedWords: [String] = [] {
         didSet { UserDefaults.standard.set(chatMutedWords, forKey: "chat_muted_words") }
@@ -1151,12 +1163,15 @@ final class AppStore: ObservableObject {
 
     /// USERNOTICE d'un sub offert à une personne (chatHideGiftSubs).
     static let giftSubKinds: Set<String> = ["subgift", "anonsubgift"]
+    /// USERNOTICE d'une série de visionnage partagée (chatHideWatchStreaks).
+    static let watchStreakKind = "viewermilestone"
 
     /// Vrai si le message doit être masqué (réglages de filtres). Appliqué à
     /// l'affichage : un filtre activé fait aussi disparaître les lignes déjà là.
     func isChatFiltered(_ m: ChatMessage) -> Bool {
         // Sub offert : avant tout le reste, même offert par soi (comme le site).
         if chatHideGiftSubs, let kind = m.noticeKind, Self.giftSubKinds.contains(kind) { return true }
+        if chatHideWatchStreaks, m.noticeKind == Self.watchStreakKind { return true }
         let login = m.userName.lowercased()
         guard !login.isEmpty, m.userId != "system" else { return false }
         if login == twitchLogin?.lowercased() { return false }
@@ -1265,6 +1280,8 @@ final class AppStore: ObservableObject {
         chatHideBots       = ud.bool(forKey: "chat_hide_bots")
         chatHideCommands   = ud.bool(forKey: "chat_hide_commands")
         chatHideGiftSubs   = ud.bool(forKey: "chat_hide_gift_subs")
+        chatHideWatchStreaks = ud.bool(forKey: "chat_hide_watch_streaks")
+        chatPlainHighlights  = ud.bool(forKey: "chat_plain_highlights")
         chatMutedWords     = ud.stringArray(forKey: "chat_muted_words") ?? []
         chatBlockedUsers   = ud.stringArray(forKey: "chat_blocked_users") ?? []
         if let l = ud.string(forKey: "lang"), let parsed = Lang(rawValue: l) { lang = parsed }

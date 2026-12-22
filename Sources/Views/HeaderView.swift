@@ -48,19 +48,24 @@ struct HeaderView: View {
             HStack(spacing: TSpace.sm) {
                 // Discord et Ko-fi à côté de « Signaler un bug », comme dans la
                 // barre du haut du site.
-                headerLink(kDiscordURL, name: "Discord", label: store.t("discord_join")) {
-                    DiscordGlyph()
-                        .stroke(Color.tPrimary,
-                                style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
-                        .frame(width: 18, height: 18)
+                // Chacun masquable (Réglages → Personnaliser → En-tête).
+                if store.customization.shows(header: "discord") {
+                    headerLink(kDiscordURL, name: "Discord", label: store.t("discord_join")) {
+                        DiscordGlyph()
+                            .stroke(Color.tPrimary,
+                                    style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
+                            .frame(width: 18, height: 18)
+                    }
                 }
-                headerLink(kKofiURL, name: "Ko-fi", label: store.t("kofi_support")) {
-                    Image(systemName: "cup.and.saucer.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(.tPrimary)
+                if store.customization.shows(header: "kofi") {
+                    headerLink(kKofiURL, name: "Ko-fi", label: store.t("kofi_support")) {
+                        Image(systemName: "cup.and.saucer.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.tPrimary)
+                    }
                 }
 
-                if let onFeedback {
+                if let onFeedback, store.customization.shows(header: "feedback") {
                     Button(action: onFeedback) {
                         Image(systemName: "ladybug.fill")
                             .font(.system(size: 15, weight: .semibold))

@@ -181,6 +181,8 @@ enum Backup {
             "loadHistory": store.chatLoadRecent,
             "hideBots": store.chatHideBots,
             "hideGiftSubs": store.chatHideGiftSubs,
+            "hideWatchStreaks": store.chatHideWatchStreaks,
+            "plainHighlights": store.chatPlainHighlights,
             "hideCommands": store.chatHideCommands,
             "mutedWords": store.chatMutedWords,
             "blockedUsers": store.chatBlockedUsers,
@@ -523,6 +525,8 @@ enum Backup {
         bool("loadHistory") { store.chatLoadRecent = $0 }
         bool("hideBots") { store.chatHideBots = $0 }
         bool("hideGiftSubs") { store.chatHideGiftSubs = $0 }
+        bool("hideWatchStreaks") { store.chatHideWatchStreaks = $0 }
+        bool("plainHighlights") { store.chatPlainHighlights = $0 }
         bool("hideCommands") { store.chatHideCommands = $0 }
         words("mutedWords", 50) { store.chatMutedWords = $0 }
         words("blockedUsers", 500) { store.chatBlockedUsers = $0 }

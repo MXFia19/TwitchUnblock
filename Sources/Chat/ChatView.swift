@@ -1641,9 +1641,15 @@ struct ChatMessageRow: View {
     private var rowBackground: Color {
         if let accent = message.accent { return accent.opacity(0.16) }
         if isMention { return Color.tPrimary.opacity(0.14) }
-        if message.isHighlight { return Color.tWarning.opacity(0.08) }
+        if showsHighlight { return Color.tWarning.opacity(0.08) }
         if message.isFirstMessage { return Color.tPrimary.opacity(0.05) }
         return stripe ?? .clear
+    }
+
+    /// Mis en avant (abonnement, annonce, « Mettre mon message en
+    /// évidence »), sauf ce dernier quand le réglage les veut sans couleur.
+    private var showsHighlight: Bool {
+        message.isHighlight && !(store.chatPlainHighlights && message.isHighlightedMessage)
     }
 
     /// Mentionné (avec ou sans @) ou mot surveillé (réglages) : surligné.
@@ -1780,7 +1786,7 @@ struct ChatMessageRow: View {
                 HStack(alignment: .top, spacing: 0) {
                     if let accent = message.accent { Rectangle().fill(accent).frame(width: 3) }
                     else if isMention { Rectangle().fill(Color.tPrimary).frame(width: 3) }
-                    else if message.isHighlight { Rectangle().fill(Color.tWarning).frame(width: 3) }
+                    else if showsHighlight { Rectangle().fill(Color.tWarning).frame(width: 3) }
                     WrappingHStack(message: message, timeString: timeString,
                                    availableWidth: availableWidth - 24,
                                    style: style)

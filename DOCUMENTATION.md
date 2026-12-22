@@ -772,7 +772,12 @@ iPhone apps.
   "X gifted a sub to Y" lines, one per person and dozens at once when
   someone gifts a batch; the batch message stays, and the lines already in
   the chat go too. Synced with the website (`hideGiftSubs`) and kept in the
-  backup.
+  backup. 🧪 **Hide watch streaks** (off by default) does the same for the
+  "X watched N streams in a row" lines (`hideWatchStreaks`), and **Plain
+  highlighted messages** (off by default) shows messages sent with
+  "Highlight My Message" (Channel Points) like the others, without their
+  yellow background and stripe (`plainHighlights`); both synced with the
+  website and kept in the backup.
 * 🦓 **Alternating line background** (Settings → Chat, off by default) —
   every other line on a tinted background, gray or a color (purple, blue,
   green, orange, red), to follow a busy chat. Only the lines actually shown
@@ -1143,6 +1148,8 @@ iPhone apps.
   Ko-fi* link under the Discord one in Settings → About
   (https://ko-fi.com/mxfia19). The header buttons ask first (“Open
   Discord?”, with where the link goes), so a stray tap opens nothing.
+  🧪 Each of the three (Discord, Ko-fi, Report a bug) can be hidden in
+  Customize the app → Header; they stay in Settings.
 * 🩹 **Botched installs spotted** — when an install tool puts an old build under
   the latest version's number, the update alert explains it (old build N
   installed as X: delete the app and reinstall it from GitHub, after exporting
@@ -1253,9 +1260,14 @@ iPhone apps.
   iPhone Duo like a laptop (fold across the screen) while the immersive player
   is open: the video moves to the top half, above the fold. The bottom half
   shows the chat; with the chat turned off (or none, like a clip without its
-  VOD), it shows big play/pause and ±10 s buttons, always on screen, and the
-  progress bar with its buttons. Open the Duo flat or fold it the other way
-  and the player goes back to normal. Not in Chat only or with Apple's player.
+  VOD), it shows big play/pause and ±10 s buttons in the middle and the
+  progress bar with its buttons at the bottom, within reach when the Duo sits
+  on a table; they fade out with the picture's controls after a few seconds,
+  and a tap on the video or the black area brings them back. The clock and
+  the Dynamic Island's background are hidden, so the video stays in the top
+  half (the same goes for the video alone in portrait, chat turned off). Open
+  the Duo flat or fold it the other way and the player goes back to normal.
+  Not in Chat only or with Apple's player.
 * 🧪 **Native tabs** (Settings → Features in testing, iOS 26 and later, off by
   default) — iOS's own Liquid Glass tab bar instead of the app's: it shrinks
   while you scroll and the system places it for each screen (iPad, iPhone Duo).
@@ -1556,6 +1568,10 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 
 - **Channel page · tabs** (*Page d'une chaîne · onglets*) — all shown by default · VODs, Highlights, Collections, Clips, Schedule and About (*VODs, Temps forts, Collections, Clips, Programme, À propos*): hide or reorder them. The page opens on the first tab shown; Schedule only appears when the channel has one. Synced with your Twitch account (Sync my settings).
 
+#### Header
+
+- **Header** (*En-tête*) — all shown by default · Discord, Ko-fi and Report a bug (*Discord, Ko-fi, Signaler un bug*), the round buttons at the top of the screen: hide any of them. Discord, Ko-fi and reports stay in Settings. Synced with your Twitch account (Sync my settings). 🧪
+
 #### Player · bottom bar
 
 - **Player · bottom bar** (*Lecteur · barre du bas*) — default: Mute, Picture in Picture, Reload, Chat layout (landscape) and Portrait / landscape shown; Sleep timer, Multi-live and Rewind hidden · The immersive player's buttons, left to right (*Couper le son, Image dans l'image, Recharger, Disposition du chat (paysage), Portrait / paysage, Minuteur de veille, Multi-live, Rembobiner*): show, hide or reorder them. PiP, chat, multi-live and rewind only show when they apply; sleep timer, multi-live and rewind also stay in the ⋯ menu. Synced with your Twitch account (Sync my settings).
@@ -1616,7 +1632,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 
 #### Chat behaviour
 
-- **Turn off chat** (*Couper le chat*) — off by default · Video only: no chat, no chat button, and double-tapping doesn't bring it back. In portrait the video fills the screen. This device only. 🧪
+- **Turn off chat** (*Couper le chat*) — off by default · Video only: no chat, no chat button, and double-tapping doesn't bring it back. In portrait the video fills the screen (the clock goes away, as in landscape). This device only. 🧪
 - **Show the message box** (*Afficher la zone d'envoi*) — on by default · The text field, emotes and Send button under the chat. Hidden, for those who only read, the messages get the room, live and in landscape; points and the ⋯ menu stay at the bottom right of the chat. Synced with your Twitch account (Sync my settings).
 - **Load recent messages** (*Charger les messages récents*) — on by default · Twitch sends nothing from before you join, so the app fetches the recent lines from recent-messages.robotty.de, a third-party service. Synced with your Twitch account (Sync my settings).
 - **Autocomplete** (*Autocomplétion*) — on by default · Suggests emotes and names while you type. Synced with your Twitch account (Sync my settings).
@@ -1625,6 +1641,8 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Show deleted messages** (*Afficher les messages supprimés*) — off by default · Keeps moderated messages, struck through, instead of removing them. Synced with your Twitch account (Sync my settings).
 - **Hide bots** (*Masquer les bots*) — off by default · Hides messages from bots such as Nightbot, StreamElements and Fossabot. Synced with your Twitch account (Sync my settings).
 - **Hide gifted subs** (*Masquer les subs offerts*) — off by default · Hides the “X gifted a sub to Y” lines, one per person, which come by the dozen when someone gifts a batch. The batch message stays. Synced with your Twitch account (Sync my settings).
+- **Hide watch streaks** (*Masquer les séries de visionnage*) — off by default · Hides the “X watched N streams in a row” lines that people share in the chat. Synced with your Twitch account (Sync my settings). 🧪
+- **Plain highlighted messages** (*Messages mis en évidence sans couleur*) — off by default · Messages sent with “Highlight My Message” (Channel Points) look like the others, without their yellow background and stripe. Subs, announcements and mentions keep their color. Synced with your Twitch account (Sync my settings). 🧪
 - **Hide commands** (*Masquer les commandes*) — off by default · Hides messages starting with “!”. Synced with your Twitch account (Sync my settings).
 - **Chat synced with the video** (*Chat synchronisé avec la vidéo*) — on by default · Live messages wait for the video to catch up, and the delay follows the player (stalls, back to live). Your own messages show right away. The ⏱ badge above the chat turns it off or on.
 - **Sync adjustment** (*Ajustement de la synchro*) — default: 0 s (−20 to +20 s) · Chat still ahead of the video? Add a few seconds. Behind? Take some off. A long-press on the ⏱ badge above the chat does it too. Shown while “Chat synced with the video” is on.

@@ -133,6 +133,17 @@ struct CustomizeView: View {
                     Text(store.t("cust_channel_tabs_foot"))
                 }
 
+                // ── En-tête : Discord, Ko-fi, Signaler un bug ───────
+                Section {
+                    ForEach(UICustomization.headerButtons, id: \.self) { key in
+                        visibilityRow(key, in: \.hiddenHeader)
+                    }
+                } header: {
+                    Text(store.t("cust_header"))
+                } footer: {
+                    Text(store.t("cust_header_foot"))
+                }
+
                 // ── Lecteur : barre du bas, AirPlay en haut ─────────
                 Section {
                     ForEach(c.playerButtons, id: \.self) { key in
@@ -313,6 +324,10 @@ struct CustomizeView: View {
         case "multi":        return (store.t("multi_title"), "square.grid.2x2")
         case "rewind":       return (store.t("rewind"), "gobackward")
         case "airplay":      return (store.t("pb_airplay"), "airplayvideo")
+        // En-tête
+        case "discord":      return ("Discord", "bubble.left.and.bubble.right.fill")
+        case "kofi":         return ("Ko-fi", "cup.and.saucer.fill")
+        case "feedback":     return (store.t("cust_report"), "ladybug.fill")
         // Onglets
         default:
             let tab = MainTabView.TabName(rawValue: key)

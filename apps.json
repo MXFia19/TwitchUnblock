@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.131",
+          "buildVersion": "500",
+          "date": "2026-12-22T09:52:13Z",
+          "localizedDescription": "- Dragging a live's progress bar all the way to the left now opens the recording at its very start instead of jumping back to the live edge.\n- Exported backups are named after the platform, the app version and the date (twitchunblock-ios-1.7.130-2026-12-22.json).\n- New setting \"Blurred background instead of black bars\" (Settings → Player, off by default): a blurred copy of the video fills the bars.\n- Flex mode on the iPhone Duo (iOS 27.1): half folded like a laptop, the video goes above the fold, with the chat or the playback controls below.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-500/TwitchUnblock-Test-1.7.131.ipa",
+          "size": 5553966,
+          "commit": "ba346ec5c9b4889046db26d9982477c68406b5d5"
+        },
+        {
           "version": "1.7.130",
           "buildVersion": "499",
           "date": "2026-12-20T12:07:17Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-491/TwitchUnblock-Test-1.7.121.ipa",
           "size": 5487502,
           "commit": "6d171117e33eb6868ae70f65fb2e44d03b04003a"
-        },
-        {
-          "version": "1.7.120",
-          "buildVersion": "490",
-          "date": "2026-12-19T12:46:36Z",
-          "localizedDescription": "- The app is now available in Arabic: pick العربية in Settings → General → App language. For now, the layout stays left to right.\n- Apple TV app: Arabic too, in Account → Settings → Language.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-490/TwitchUnblock-Test-1.7.120.ipa",
-          "size": 5487450,
-          "commit": "e554ae8b801830c8ec76cc11ce54251c5df7ab42"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.130",
-      "versionDate": "2026-12-20T12:07:17Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-499/TwitchUnblock-Test-1.7.130.ipa",
-      "size": 5535054
+      "version": "1.7.131",
+      "versionDate": "2026-12-22T09:52:13Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-500/TwitchUnblock-Test-1.7.131.ipa",
+      "size": 5553966
     }
   ],
   "news": []

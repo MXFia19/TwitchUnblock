@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.142",
+          "buildVersion": "511",
+          "date": "2026-12-22T21:53:17Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-511/TwitchUnblock-Test-1.7.142.ipa",
+          "size": 5630099,
+          "commit": "f296563e6f0b82067d606363ee1f0dead06a23eb"
+        },
+        {
           "version": "1.7.141",
           "buildVersion": "510",
           "date": "2026-12-22T21:17:29Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-498/TwitchUnblock-Test-1.7.129.ipa",
           "size": 5535054,
           "commit": "52a4a6a4d90c3270e7271171d179c32c5339c93e"
-        },
-        {
-          "version": "1.7.127",
-          "buildVersion": "497",
-          "date": "2026-12-20T10:19:47Z",
-          "localizedDescription": "- Fixed the app sometimes closing about a minute after locking the screen while a stream played (less work in the background, and ad breaks no longer hand the sound over to other apps). The app now notes in its log when iOS closed it in the background.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-497/TwitchUnblock-Test-1.7.127.ipa",
-          "size": 5524666,
-          "commit": "66dd49c249a20c2f8a026cec79a96fdfe0b8058d"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.141",
-      "versionDate": "2026-12-22T21:17:29Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-510/TwitchUnblock-Test-1.7.141.ipa",
-      "size": 5625458
+      "version": "1.7.142",
+      "versionDate": "2026-12-22T21:53:17Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-511/TwitchUnblock-Test-1.7.142.ipa",
+      "size": 5630099
     }
   ],
   "news": []

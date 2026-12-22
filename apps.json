@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.134",
+          "buildVersion": "503",
+          "date": "2026-12-22T15:20:10Z",
+          "localizedDescription": "- Translations now use Twitch's own words for its features (emotes, Drops, Highlights, Collections, Schedule, chat modes, stream delay…)",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-503/TwitchUnblock-Test-1.7.134.ipa",
+          "size": 5605115,
+          "commit": "672e11777bd7198c3351c481f1d0e776fc9e3a19"
+        },
+        {
           "version": "1.7.133",
           "buildVersion": "502",
           "date": "2026-12-22T14:18:39Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-494/TwitchUnblock-Test-1.7.124.ipa",
           "size": 5493353,
           "commit": "80473f4ac8b0cdfff22e23f06b7a4f2e5b3cbf67"
-        },
-        {
-          "version": "1.7.123",
-          "buildVersion": "493",
-          "date": "2026-12-19T13:43:07Z",
-          "localizedDescription": "- Settings → Chat → Turn off chat: video only. The chat and its button disappear, and double-tapping no longer brings it back.\n- VODs: when Twitch stitches ads into a VOD (seen in some countries), the app now removes them and plays the VOD without them.\n- Clips play again in every quality: Twitch changed where clip files live.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-493/TwitchUnblock-Test-1.7.123.ipa",
-          "size": 5493711,
-          "commit": "3375ebc5319ce7ba2ac6ae5161c6452db919bca4"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.133",
-      "versionDate": "2026-12-22T14:18:39Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-502/TwitchUnblock-Test-1.7.133.ipa",
-      "size": 5604695
+      "version": "1.7.134",
+      "versionDate": "2026-12-22T15:20:10Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-503/TwitchUnblock-Test-1.7.134.ipa",
+      "size": 5605115
     }
   ],
   "news": []

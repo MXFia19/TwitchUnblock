@@ -2701,107 +2701,132 @@ struct ImmersivePlayer: View {
 
     // ── Mode flex : commandes sous le pli ─────────────────────────────
     /// iPhone Duo posé comme un ordinateur portable, chat coupé ou absent :
-    /// sous le pli, de gros boutons lecture/pause et ±10 s (dès qu'on peut
-    /// se déplacer, comme le double toucher) au milieu, la barre du bas
-    /// (progression, durée ou « Direct » avec le retard, boutons) en bas,
-    /// à portée de doigt d'un appareil posé sur une table. Ils s'effacent
-    /// avec les commandes de l'image (3,5 s) ; toucher la zone noire, comme
-    /// l'image, les fait revenir (retour d'un testeur). Type effacé : le
-    /// lecteur est déjà profond.
+    /// sous le pli, de grandes tuiles à portée de doigt d'un appareil posé
+    /// sur une table (comme le lecteur de YouTube sur les pliables, modèle
+    /// envoyé par un testeur) :
+    ///  - en haut, une carte avec le streamer et le titre, puis le son et le
+    ///    menu ⋯ (qualité, vitesse…) ;
+    ///  - au milieu, −10 s, lecture/pause (plus large) et +10 s sur toute la
+    ///    hauteur libre (±10 s dès qu'on peut se déplacer) ;
+    ///  - une carte de progression (barre, état du flux) ;
+    ///  - en bas, les boutons de la barre du bas en tuiles.
+    /// Tout s'efface avec les commandes de l'image (3,5 s) ; toucher la zone
+    /// noire, comme l'image, les fait revenir. Type effacé : le lecteur est
+    /// déjà profond.
     private var flexPanel: AnyView {
         AnyView(ZStack {
             Color.black
                 .contentShape(Rectangle())
                 .onTapGesture { PlayerPull.guarded { toggleControls() } }
             if showControls {
-                VStack(spacing: 0) {
-                    flexInfoRow
-                        .padding(.top, TSpace.md)
-                    Spacer(minLength: TSpace.sm)
-                    HStack(spacing: 48) {
-                        if canScrub {
-                            flexButton("gobackward.10", size: 32) {
-                                model.seekBy(-10); accumulateSeek(-10); scheduleAutoHide()
+                VStack(spacing: 10) {
+                    HStack(spacing: 10) {
+                        flexInfoCard
+                        flexTile(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", size: 20) {
+                            model.toggleMute()
+                            flash(store.t(model.player.isMuted ? "player_muted" : "player_unmuted"))
+                            scheduleAutoHide()
+                        }
+                        .frame(width: 58)
+                        flexTile("ellipsis", size: 20) { onMenu() }
+                            .frame(width: 58)
+                    }
+                    .frame(height: 58)
+
+                    GeometryReader { geo in
+                        let side = canScrub ? (geo.size.width - 20) * 0.29 : 0
+                        HStack(spacing: 10) {
+                            if canScrub {
+                                flexTile("gobackward.10", size: 34) {
+                                    model.seekBy(-10); accumulateSeek(-10); scheduleAutoHide()
+                                }
+                                .frame(width: side)
                             }
-                        }
-                        flexButton(model.isPlaying ? "pause.fill" : "play.fill", size: 40) {
-                            model.togglePlay(); scheduleAutoHide()
-                        }
-                        if canScrub {
-                            flexButton("goforward.10", size: 32) {
-                                model.seekBy(10); accumulateSeek(10); scheduleAutoHide()
+                            flexTile(model.isPlaying ? "pause.fill" : "play.fill", size: 44) {
+                                model.togglePlay(); scheduleAutoHide()
+                            }
+                            if canScrub {
+                                flexTile("goforward.10", size: 34) {
+                                    model.seekBy(10); accumulateSeek(10); scheduleAutoHide()
+                                }
+                                .frame(width: side)
                             }
                         }
                     }
-                    Spacer(minLength: TSpace.sm)
-                    bottomBar
+
+                    VStack(spacing: 2) {
+                        progressBar
+                        HStack(spacing: TSpace.md) {
+                            barStatus(0)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.11)))
+
+                    barActions
+                        .frame(maxWidth: .infinity)
+                        .environment(\.playerTiles, true)
                 }
-                .padding(.horizontal, TSpace.lg)
-                .padding(.bottom, TSpace.md)
+                .padding(.horizontal, 14)
+                .padding(.top, 12)
+                .padding(.bottom, 12)
                 .transition(.opacity)
             }
         })
     }
 
-    /// Haut du panneau du mode flex : avatar, streamer, titre (deux lignes)
-    /// et jeu, comme la barre du haut hors de ce mode ; à droite, un gros
-    /// bouton pour couper le son (celui de la barre du bas n'y est plus).
-    /// Toucher l'avatar ou le nom ouvre la chaîne, le titre sa fiche.
-    private var flexInfoRow: some View {
-        HStack(alignment: .center, spacing: TSpace.md) {
+    /// Carte du streamer en haut du panneau du mode flex : avatar, titre sur
+    /// une ligne (le nom s'il n'y en a pas), puis le streamer et le jeu.
+    /// Toucher l'avatar ouvre la chaîne ; le reste, la fiche du titre.
+    private var flexInfoCard: some View {
+        HStack(spacing: 10) {
             AsyncImage(url: URL(string: info.avatar ?? "")) { img in
                 img.resizable().scaledToFill()
             } placeholder: {
                 Circle().fill(Color.white.opacity(0.15))
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 36, height: 36)
             .clipShape(Circle())
             .onTapGesture { PlayerPull.guarded { onChannel?() } }
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(info.channel).font(.system(size: 17, weight: .bold))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(info.title.isEmpty ? info.channel : info.title)
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundColor(.white)
                     .lineLimit(1)
-                    .onTapGesture { PlayerPull.guarded { onChannel?() } }
-                if !info.title.isEmpty {
-                    Text(info.title).font(.system(size: 14))
-                        .foregroundColor(.white.opacity(0.7))
-                        .lineLimit(2)
-                        .onTapGesture {
-                            PlayerPull.guarded {
-                                hideTask?.cancel()
-                                showInfo = true
-                            }
-                        }
-                        .accessibilityAddTraits(.isButton)
-                }
-                if !info.game.isEmpty {
-                    HStack(spacing: TSpace.xs) {
-                        Image(systemName: "gamecontroller.fill").font(.system(size: 10))
-                        Text(info.game).font(.system(size: 12, weight: .medium)).lineLimit(1)
-                    }
+                Text(info.game.isEmpty || info.title.isEmpty ? info.channel : "\(info.channel) · \(info.game)")
+                    .font(.system(size: 13))
                     .foregroundColor(.white.opacity(0.6))
-                }
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            flexButton(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", size: 22) {
-                model.toggleMute()
-                flash(store.t(model.player.isMuted ? "player_muted" : "player_unmuted"))
-                scheduleAutoHide()
+            .contentShape(Rectangle())
+            .onTapGesture {
+                PlayerPull.guarded {
+                    hideTask?.cancel()
+                    showInfo = true
+                }
             }
+            .accessibilityAddTraits(.isButton)
         }
+        .padding(.horizontal, 12)
+        .frame(maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.11)))
     }
 
-    /// Bouton rond du panneau du mode flex. Le nom du symbole sert aussi
+    /// Tuile du panneau du mode flex : symbole blanc sur un rectangle arrondi
+    /// gris, qui prend la place qu'on lui donne. Le nom du symbole sert aussi
     /// d'étiquette à VoiceOver (« Pause », « Reculer de 10 »…).
-    private func flexButton(_ icon: String, size: CGFloat, action: @escaping () -> Void) -> some View {
+    private func flexTile(_ icon: String, size: CGFloat, action: @escaping () -> Void) -> some View {
         Button { PlayerPull.guarded(action) } label: {
             Image(systemName: icon)
                 .font(.system(size: size, weight: .bold))
                 .foregroundColor(.white)
-                .frame(width: size * 2.2, height: size * 2.2)
-                .tGlass(in: Circle(), fallback: Color.white.opacity(0.12), clear: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.11)))
+                .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -2813,7 +2838,7 @@ struct ImmersivePlayer: View {
                 overlayButton(icon: "chevron.left", action: onReduce)
 
                 // Mode flex, panneau sous le pli : le streamer et le titre y
-                // sont, en plus grand (flexInfoRow).
+                // sont, en plus grand (flexInfoCard).
                 if flexFold != nil {
                     Spacer(minLength: 0)
                 } else {
@@ -2885,140 +2910,7 @@ struct ImmersivePlayer: View {
     @ViewBuilder private var bottomBar: some View {
         VStack(spacing: TSpace.xs) {
 
-            // Barre de progression : VOD, ou direct avec DVR.
-            if let live = broadcastSpan {
-                // Direct dont l'enregistrement existe : la barre couvre toute
-                // la diffusion, pas seulement la fenêtre rembobinable du flux.
-                // Pendant le glissement on lit le repère gelé, pas celui qui
-                // avance avec la diffusion.
-                let span = dragging ? (dragSpan ?? live) : live
-                Slider(
-                    value: Binding(
-                        get: { dragging ? dragValue : span.current },
-                        set: { dragValue = $0 }
-                    ),
-                    in: 0...max(span.total, 1),
-                    onEditingChanged: { editing in
-                        if editing {
-                            dragSpan  = live
-                            dragValue = live.current
-                            dragging  = true
-                            hideTask?.cancel()
-                        } else {
-                            let frozen = dragSpan ?? live
-                            dragging = false
-                            dragSpan = nil
-                            seekBroadcast(to: dragValue, span: frozen)
-                            scheduleAutoHide()
-                        }
-                    }
-                )
-                .tint(.tPrimary)
-                // Le tronçon réellement accessible dans le flux est teinté :
-                // au-delà, c'est l'enregistrement qui prendra le relais, avec
-                // le temps de chargement que ça suppose.
-                .background(alignment: .leading) {
-                    GeometryReader { geo in
-                        let w = geo.size.width
-                        let a = CGFloat(span.windowStart / max(span.total, 1)) * w
-                        let b = CGFloat(span.windowEnd   / max(span.total, 1)) * w
-                        Capsule()
-                            .fill(Color.white.opacity(0.18))
-                            .frame(width: max(0, b - a), height: 3)
-                            .offset(x: a)
-                    }
-                    .allowsHitTesting(false)
-                }
-                // Instant visé, compté depuis le début du live (comme la durée).
-                .overlay {
-                    if dragging {
-                        scrubBubble(fraction: dragValue / max(span.total, 1),
-                                    label: timeLabel(dragValue))
-                    }
-                }
-
-            } else if canScrub, model.endTime > model.startTime {
-                // Même gel des bornes : sur un direct sans enregistrement, la
-                // fenêtre rembobinable glisse en permanence vers l'avant.
-                let window: ClosedRange<Double> =
-                    model.startTime...max(model.endTime, model.startTime + 1)
-                let bounds = dragging ? (dragBounds ?? window) : window
-                Slider(
-                    value: Binding(
-                        get: { dragging ? dragValue : model.position },
-                        set: { dragValue = $0 }
-                    ),
-                    in: bounds,
-                    onEditingChanged: { editing in
-                        if editing {
-                            dragBounds = window
-                            dragValue  = model.position
-                            dragging   = true
-                            hideTask?.cancel()
-                        } else {
-                            dragging   = false
-                            dragBounds = nil
-                            model.seek(to: dragValue)
-                            scheduleAutoHide()
-                        }
-                    }
-                )
-                .tint(.tPrimary)
-                // Passages au son coupé, en orange sur la piste.
-                .overlay {
-                    if !isLive, !mutedRanges.isEmpty, model.endTime > 0 {
-                        GeometryReader { geo in
-                            let inset: CGFloat = 12
-                            let w = max(1, geo.size.width - inset * 2)
-                            ForEach(mutedRanges) { r in
-                                let a = CGFloat(min(1, r.start / model.endTime)) * w
-                                let b = CGFloat(min(1, r.end / model.endTime)) * w
-                                Capsule()
-                                    .fill(Color.tWarning.opacity(0.9))
-                                    .frame(width: max(2, b - a), height: 4)
-                                    .position(x: inset + (a + b) / 2, y: geo.size.height / 2)
-                            }
-                        }
-                        .allowsHitTesting(false)
-                    }
-                }
-                // Repères de chapitres sur la barre.
-                .overlay {
-                    if !isLive, chapters.count > 1, model.endTime > 0 {
-                        GeometryReader { geo in
-                            let inset: CGFloat = 12   // le curseur ne va pas jusqu'au bord
-                            let w = max(1, geo.size.width - inset * 2)
-                            ForEach(chapters.dropFirst()) { c in
-                                Rectangle()
-                                    .fill(Color.white.opacity(0.85))
-                                    .frame(width: 2, height: 7)
-                                    .position(x: inset + CGFloat(min(1, c.start / model.endTime)) * w,
-                                              y: geo.size.height / 2)
-                            }
-                        }
-                        .allowsHitTesting(false)
-                    }
-                }
-                // Instant visé : la position dans la VOD (et son chapitre), ou
-                // le retard sur le direct quand on remonte sa fenêtre.
-                .overlay {
-                    if dragging {
-                        let range = max(bounds.upperBound - bounds.lowerBound, 1)
-                        scrubBubble(fraction: (dragValue - bounds.lowerBound) / range,
-                                    label: isLive ? "−\(timeLabel(bounds.upperBound - dragValue))"
-                                                  : scrubLabel(dragValue))
-                    }
-                }
-
-            } else if canScrub {
-                // Bornes encore inconnues — le temps qu'une nouvelle source se
-                // charge. On garde la place de la barre : la faire disparaître
-                // puis revenir faisait sauter la rangée de boutons dessous.
-                Capsule()
-                    .fill(Color.white.opacity(0.18))
-                    .frame(height: 3)
-                    .frame(height: 28)
-            }
+            progressBar
 
             // Une ligne si tout tient, quitte à alléger l'état d'une VOD (sans
             // l'heure de la diffusion, puis le chapitre réduit à son icône) :
@@ -3042,6 +2934,145 @@ struct ImmersivePlayer: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Barre de progression de la barre du bas (VOD, ou direct avec DVR),
+    /// à part pour la carte de progression du mode flex (flexPanel).
+    @ViewBuilder private var progressBar: some View {
+        // Barre de progression : VOD, ou direct avec DVR.
+        if let live = broadcastSpan {
+            // Direct dont l'enregistrement existe : la barre couvre toute
+            // la diffusion, pas seulement la fenêtre rembobinable du flux.
+            // Pendant le glissement on lit le repère gelé, pas celui qui
+            // avance avec la diffusion.
+            let span = dragging ? (dragSpan ?? live) : live
+            Slider(
+                value: Binding(
+                    get: { dragging ? dragValue : span.current },
+                    set: { dragValue = $0 }
+                ),
+                in: 0...max(span.total, 1),
+                onEditingChanged: { editing in
+                    if editing {
+                        dragSpan  = live
+                        dragValue = live.current
+                        dragging  = true
+                        hideTask?.cancel()
+                    } else {
+                        let frozen = dragSpan ?? live
+                        dragging = false
+                        dragSpan = nil
+                        seekBroadcast(to: dragValue, span: frozen)
+                        scheduleAutoHide()
+                    }
+                }
+            )
+            .tint(.tPrimary)
+            // Le tronçon réellement accessible dans le flux est teinté :
+            // au-delà, c'est l'enregistrement qui prendra le relais, avec
+            // le temps de chargement que ça suppose.
+            .background(alignment: .leading) {
+                GeometryReader { geo in
+                    let w = geo.size.width
+                    let a = CGFloat(span.windowStart / max(span.total, 1)) * w
+                    let b = CGFloat(span.windowEnd   / max(span.total, 1)) * w
+                    Capsule()
+                        .fill(Color.white.opacity(0.18))
+                        .frame(width: max(0, b - a), height: 3)
+                        .offset(x: a)
+                }
+                .allowsHitTesting(false)
+            }
+            // Instant visé, compté depuis le début du live (comme la durée).
+            .overlay {
+                if dragging {
+                    scrubBubble(fraction: dragValue / max(span.total, 1),
+                                label: timeLabel(dragValue))
+                }
+            }
+
+        } else if canScrub, model.endTime > model.startTime {
+            // Même gel des bornes : sur un direct sans enregistrement, la
+            // fenêtre rembobinable glisse en permanence vers l'avant.
+            let window: ClosedRange<Double> =
+                model.startTime...max(model.endTime, model.startTime + 1)
+            let bounds = dragging ? (dragBounds ?? window) : window
+            Slider(
+                value: Binding(
+                    get: { dragging ? dragValue : model.position },
+                    set: { dragValue = $0 }
+                ),
+                in: bounds,
+                onEditingChanged: { editing in
+                    if editing {
+                        dragBounds = window
+                        dragValue  = model.position
+                        dragging   = true
+                        hideTask?.cancel()
+                    } else {
+                        dragging   = false
+                        dragBounds = nil
+                        model.seek(to: dragValue)
+                        scheduleAutoHide()
+                    }
+                }
+            )
+            .tint(.tPrimary)
+            // Passages au son coupé, en orange sur la piste.
+            .overlay {
+                if !isLive, !mutedRanges.isEmpty, model.endTime > 0 {
+                    GeometryReader { geo in
+                        let inset: CGFloat = 12
+                        let w = max(1, geo.size.width - inset * 2)
+                        ForEach(mutedRanges) { r in
+                            let a = CGFloat(min(1, r.start / model.endTime)) * w
+                            let b = CGFloat(min(1, r.end / model.endTime)) * w
+                            Capsule()
+                                .fill(Color.tWarning.opacity(0.9))
+                                .frame(width: max(2, b - a), height: 4)
+                                .position(x: inset + (a + b) / 2, y: geo.size.height / 2)
+                        }
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
+            // Repères de chapitres sur la barre.
+            .overlay {
+                if !isLive, chapters.count > 1, model.endTime > 0 {
+                    GeometryReader { geo in
+                        let inset: CGFloat = 12   // le curseur ne va pas jusqu'au bord
+                        let w = max(1, geo.size.width - inset * 2)
+                        ForEach(chapters.dropFirst()) { c in
+                            Rectangle()
+                                .fill(Color.white.opacity(0.85))
+                                .frame(width: 2, height: 7)
+                                .position(x: inset + CGFloat(min(1, c.start / model.endTime)) * w,
+                                          y: geo.size.height / 2)
+                        }
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
+            // Instant visé : la position dans la VOD (et son chapitre), ou
+            // le retard sur le direct quand on remonte sa fenêtre.
+            .overlay {
+                if dragging {
+                    let range = max(bounds.upperBound - bounds.lowerBound, 1)
+                    scrubBubble(fraction: (dragValue - bounds.lowerBound) / range,
+                                label: isLive ? "−\(timeLabel(bounds.upperBound - dragValue))"
+                                              : scrubLabel(dragValue))
+                }
+            }
+
+        } else if canScrub {
+            // Bornes encore inconnues — le temps qu'une nouvelle source se
+            // charge. On garde la place de la barre : la faire disparaître
+            // puis revenir faisait sauter la rangée de boutons dessous.
+            Capsule()
+                .fill(Color.white.opacity(0.18))
+                .frame(height: 3)
+                .frame(height: 28)
         }
     }
 
@@ -3430,7 +3461,7 @@ struct ImmersivePlayer: View {
     /// Boutons affichés de la barre du bas, dans l'ordre choisi.
     private var barButtons: [String] {
         let c = store.customization
-        // Mode flex : le son a son gros bouton en haut du panneau (flexInfoRow).
+        // Mode flex : le son a sa tuile en haut du panneau (flexPanel).
         return c.playerButtons.filter { c.shows(player: $0) && !(flexFold != nil && $0 == "mute") }
     }
 
@@ -3510,14 +3541,7 @@ struct ImmersivePlayer: View {
     /// lecteur et juste après (voir PlayerPull.guarded) : parti sur le bouton,
     /// le glissé l'emporte avec le doigt, encore dessus au doigt levé.
     private func overlayButton(icon: String, action: @escaping () -> Void) -> some View {
-        Button { PlayerPull.guarded(action) } label: {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundColor(.white)
-                .frame(width: 32, height: 32)
-                .tGlass(in: Circle(), fallback: Color.black.opacity(0.4), clear: true)
-        }
-        .buttonStyle(.plain)
+        PlayerBarButton(icon: icon, action: action)
     }
 
     @ViewBuilder
@@ -4037,5 +4061,45 @@ struct AdBreakBanner: View {
             .transition(.opacity)
             .accessibilityElement(children: .combine)
         }
+    }
+}
+
+// MARK: – Boutons de la barre du lecteur
+/// Mode flex : les boutons de la barre du bas en tuiles (flexPanel).
+private struct PlayerTilesKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Boutons de la barre du lecteur dessinés en tuiles (mode flex).
+    var playerTiles: Bool {
+        get { self[PlayerTilesKey.self] }
+        set { self[PlayerTilesKey.self] = newValue }
+    }
+}
+
+/// Bouton de la barre du lecteur : rond de verre sur l'image ; tuile grise
+/// qui prend la largeur offerte sous le pli du mode flex (playerTiles).
+private struct PlayerBarButton: View {
+    let icon: String
+    let action: () -> Void
+    @Environment(\.playerTiles) private var tiles
+
+    var body: some View {
+        Button { PlayerPull.guarded(action) } label: {
+            if tiles {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50)
+                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.11)))
+                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            } else {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(width: 32, height: 32)
+                    .tGlass(in: Circle(), fallback: Color.black.opacity(0.4), clear: true)
+            }
+        }
+        .buttonStyle(.plain)
     }
 }

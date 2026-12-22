@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.131",
+          "buildVersion": "500",
+          "date": "2026-12-22T09:52:13Z",
+          "localizedDescription": "- Dragging a live's progress bar all the way to the left now opens the recording at its very start instead of jumping back to the live edge.\n- Exported backups are named after the platform, the app version and the date (twitchunblock-ios-1.7.130-2026-12-22.json).\n- New setting \"Blurred background instead of black bars\" (Settings → Player, off by default): a blurred copy of the video fills the bars.\n- Flex mode on the iPhone Duo (iOS 27.1): half folded like a laptop, the video goes above the fold, with the chat or the playback controls below.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-500/TwitchUnblock-Test-1.7.131.ipa",
+          "size": 5553966,
+          "commit": "ba346ec5c9b4889046db26d9982477c68406b5d5"
+        },
+        {
           "version": "1.7.130",
           "buildVersion": "499",
           "date": "2026-12-20T12:07:17Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-466/TwitchUnblock.ipa",
           "size": 5231805,
           "commit": "b5fc948c1a6d716cf43bd01a620902e6c474f091"
-        },
-        {
-          "version": "1.7.95",
-          "buildVersion": "465",
-          "date": "2026-12-07T11:23:00Z",
-          "localizedDescription": "- Categories: a new Tag button filters a category's streams by one or more tags, like on twitch.tv.\n- Settings → Customize: \"Followed channels order\" can put the channels you watch most on this device first.\n- Settings → General → Appearance: a new Text size setting changes the size of the text in the whole app, from 80 % to 200 %, or follows the system.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-465/TwitchUnblock.ipa",
-          "size": 5228267,
-          "commit": "0efec829d0430bbe07065f626f9395676a4dcb62"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.130",
-      "versionDate": "2026-12-20T12:07:17Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-499/TwitchUnblock-Test-1.7.130.ipa",
-      "size": 5535054
+      "version": "1.7.131",
+      "versionDate": "2026-12-22T09:52:13Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-500/TwitchUnblock-Test-1.7.131.ipa",
+      "size": 5553966
     }
   ],
   "news": []

@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CONFIG = JSON.parse(readFileSync(join(HERE, 'config.json'), 'utf8'))
 const API = 'https://api.appstoreconnect.apple.com/v1'
-const REPO = 'MXFia19/TwitchUnblock'
+const REPO = 'TwitchUnblock/TwitchUnblock'
 // Un profil App Store par identifiant ; testflight.yml reprend ces noms.
 const TARGETS = [
   { suffix: '', profile: 'TU TestFlight App', name: 'TU TestFlight' },

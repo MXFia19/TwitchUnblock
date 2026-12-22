@@ -94,7 +94,7 @@ jobs:
           # Le numéro de version dans le nom du fichier (retour
           # fb_mxnm7ell_a65321e4) : on sait lequel on a téléchargé.
           if [ "$CHANNEL" = "test" ]; then IPA_NAME="TwitchUnblock-Test-$NEW_VERSION.ipa"; else IPA_NAME="TwitchUnblock-$NEW_VERSION.ipa"; fi
-          DOWNLOAD_URL="https://github.com/MXFia19/TwitchUnblock/releases/download/$TAG_NAME/$IPA_NAME"
+          DOWNLOAD_URL="https://github.com/TwitchUnblock/TwitchUnblock/releases/download/$TAG_NAME/$IPA_NAME"
 
           echo "channel=$CHANNEL" >> $GITHUB_OUTPUT
           echo "source=$SOURCE" >> $GITHUB_OUTPUT

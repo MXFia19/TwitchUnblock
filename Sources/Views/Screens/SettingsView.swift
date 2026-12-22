@@ -2593,7 +2593,7 @@ struct SettingsView: View {
 
                 creditLink(icon: "chevron.left.forwardslash.chevron.right",
                            title: store.t("source_ios"),
-                           url: "https://github.com/MXFia19/TwitchUnblock")
+                           url: "https://github.com/TwitchUnblock/TwitchUnblock")
                 creditLink(icon: "globe",
                            title: store.t("web_version"),
                            url: "https://twitchunblock-web.pages.dev")

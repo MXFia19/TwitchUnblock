@@ -16,9 +16,9 @@ version is the [README](README.md).
 TwitchUnblock isn't on the App Store, so it has to be sideloaded.
 
 <h3 align="center">
-<a href="https://altdirect.app/?url=https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps.json" target="_blank"><img src="https://altdirect.app/assets/png/AltSource_Blue.png" alt="Add AltSource" width="200"></a>
+<a href="https://altdirect.app/?url=https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/master/apps.json" target="_blank"><img src="https://altdirect.app/assets/png/AltSource_Blue.png" alt="Add AltSource" width="200"></a>
 &nbsp;
-<a href="https://github.com/MXFia19/TwitchUnblock/releases/latest/download/TwitchUnblock.ipa" target="_blank"><img src="https://altdirect.app/assets/png/Download_Blue.png" alt="Download .ipa" width="200"></a>
+<a href="https://github.com/TwitchUnblock/TwitchUnblock/releases/latest/download/TwitchUnblock.ipa" target="_blank"><img src="https://altdirect.app/assets/png/Download_Blue.png" alt="Download .ipa" width="200"></a>
 </h3>
 
 **Add AltSource** opens the source in AltStore, SideStore, Feather, LiveContainer,
@@ -28,7 +28,7 @@ unstable), installed next to the normal app. **Download .ipa** gets the latest
 build, for Sideloadly or TrollStore. Source address, to add it by hand:
 
 ```
-https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps.json
+https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/master/apps.json
 ```
 
 **Apple TV**: see [Apple TV (test)](#-apple-tv-test) below. **No install**: the
@@ -1474,7 +1474,7 @@ iPhone apps.
 
 ## 🔧 Settings reference
 
-Every setting of the iPhone, iPad and Mac app, page by page in the app's order: Settings → Twitch Account, General, Player, Chat, Drops, Channel points, Features in testing, About; then those of the [Apple TV](#apple-tv). The [website and LG TV app](https://github.com/MXFia19/TwitchUnblock-Web/blob/main/DOCUMENTATION.md#settings-reference) and the [Android app](https://github.com/MXFia19/TwitchUnblock-Android#-details-in-french) have their own.
+Every setting of the iPhone, iPad and Mac app, page by page in the app's order: Settings → Twitch Account, General, Player, Chat, Drops, Channel points, Features in testing, About; then those of the [Apple TV](#apple-tv). The [website and LG TV app](https://github.com/MXFia19/TwitchUnblock-Web/blob/main/DOCUMENTATION.md#settings-reference) and the [Android app](https://github.com/TwitchUnblock/TwitchUnblock-Android#-details-in-french) have their own.
 A setting stays on the device where you change it, unless its line says “Synced with your Twitch account (Sync my settings)”; a line ending in 🧪 is only in the test builds for now.
 After an update, a new or changed setting carries a **New** or **Changed** (*Nouveau*, *Modifié*) badge next to its title, and its page a dot in the Settings menu, until that setting has been on screen; a first install shows none.
 
@@ -2000,13 +2000,13 @@ on its own from a source rewritten by each build with its release notes
 builds, from the test branch:
 
 ```
-https://raw.githubusercontent.com/MXFia19/TwitchUnblock/test-17d298/apps-tv.json
+https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/test-17d298/apps-tv.json
 ```
 
 Releases built with the iPhone app (`master`, `tv-N`):
 
 ```
-https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps-tv-stable.json
+https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/master/apps-tv-stable.json
 ```
 
 Its GitHub releases can't be used for that: they also hold the iPhone IPAs.
@@ -2074,7 +2074,7 @@ against an older SDK stays in a phone-sized black frame on the iPhone Duo's
 inner display. Build with Xcode 27.1 or later to get the same result.
 
 ```bash
-git clone https://github.com/MXFia19/TwitchUnblock.git
+git clone https://github.com/TwitchUnblock/TwitchUnblock.git
 cd TwitchUnblock
 xcodegen generate
 open TwitchUnblock.xcodeproj
@@ -2219,7 +2219,7 @@ Settings → About):
 * [ihavenoface](https://github.com/ihavenoface) — ad filtering on lives
 
 All contributors on GitHub:
-https://github.com/MXFia19/TwitchUnblock/graphs/contributors
+https://github.com/TwitchUnblock/TwitchUnblock/graphs/contributors
 
 ---
 

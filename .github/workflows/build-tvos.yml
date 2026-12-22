@@ -167,12 +167,12 @@ jobs:
               echo 'Apple TV build (unsigned), built from the `master` branch.'
               echo
               echo '**Automatic updates**: add this source in ATVLoadly (or another tool that reads AltStore sources):'
-              echo 'https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps-tv-stable.json'
+              echo 'https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/master/apps-tv-stable.json'
             else
               echo 'Apple TV test build (unsigned), built from the `test-17d298` branch.'
               echo
               echo '**Automatic updates**: add this source in ATVLoadly (or another tool that reads AltStore sources):'
-              echo 'https://raw.githubusercontent.com/MXFia19/TwitchUnblock/test-17d298/apps-tv.json'
+              echo 'https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/test-17d298/apps-tv.json'
             fi
             echo
             echo '**With Xcode**: pair the Apple TV with a Mac (Xcode → Window → Devices and Simulators), run'
@@ -197,7 +197,7 @@ jobs:
         env:
           VERSION: 0.1.${{ github.run_number }}
           BUILD: ${{ github.run_number }}
-          URL: https://github.com/MXFia19/TwitchUnblock/releases/download/${{ steps.vars.outputs.tag }}/${{ steps.vars.outputs.ipa }}
+          URL: https://github.com/TwitchUnblock/TwitchUnblock/releases/download/${{ steps.vars.outputs.tag }}/${{ steps.vars.outputs.ipa }}
           SOURCE: ${{ steps.vars.outputs.source }}
           CHANNEL: ${{ steps.vars.outputs.channel }}
         run: |
@@ -206,7 +206,7 @@ jobs:
           import json, os, subprocess
           src = os.environ['SOURCE']
           stable = os.environ['CHANNEL'] == 'stable'
-          icon = 'https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/assets/icon.png'
+          icon = 'https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/master/assets/icon.png'
           try:
               d = json.load(open(src, encoding='utf-8'))
           except Exception:
@@ -217,7 +217,7 @@ jobs:
                                   else 'Unsigned test builds of the TwitchUnblock Apple TV app, from the test-17d298 branch. ')
                                  + 'Add this source in ATVLoadly (or any tool that reads AltStore sources) to get updates automatically.',
                   'iconURL': icon,
-                  'website': 'https://github.com/MXFia19/TwitchUnblock',
+                  'website': 'https://github.com/TwitchUnblock/TwitchUnblock',
                   'tintColor': '#9146ff',
                   'featuredApps': ['com.mxfia19.TwitchUnblockTV'],
                   'apps': [{

@@ -72,8 +72,8 @@ final class UpdateChecker: ObservableObject {
     }
     static var sourceURL: String {
         isTestBuild
-            ? "https://raw.githubusercontent.com/MXFia19/TwitchUnblock/test-17d298/apps-test.json"
-            : "https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps.json"
+            ? "https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/test-17d298/apps-test.json"
+            : "https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/master/apps.json"
     }
     private let lastCheckKey = "update_last_check"
     private let dismissedKey = "update_dismissed_build"
@@ -198,7 +198,7 @@ final class UpdateChecker: ObservableObject {
     /// versions sur GitHub.
     static func openDownload(_ link: String?) {
         let target = link.flatMap(URL.init(string:))
-            ?? URL(string: "https://github.com/MXFia19/TwitchUnblock/releases")!
+            ?? URL(string: "https://github.com/TwitchUnblock/TwitchUnblock/releases")!
         UIApplication.shared.open(target)
     }
 

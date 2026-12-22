@@ -7,16 +7,16 @@
 **Watch Twitch without a subscription, at full quality, with the real chat.**<br>
 An open-source app for iPhone, iPad and Apple TV.
 
-[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FMXFia19%2FTwitchUnblock%2Fmaster%2Fapps.json&query=%24.apps%5B0%5D.version&label=version&color=9146ff)](https://github.com/MXFia19/TwitchUnblock/releases)
+[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FTwitchUnblock%2FTwitchUnblock%2Fmaster%2Fapps.json&query=%24.apps%5B0%5D.version&label=version&color=9146ff)](https://github.com/TwitchUnblock/TwitchUnblock/releases)
 [![iOS 16+](https://img.shields.io/badge/iOS-16%2B-111111?logo=apple&logoColor=white)](#-install)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/cEsMRdxsVq)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
-<a href="https://altdirect.app/?url=https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps.json"><img src="https://altdirect.app/assets/png/AltSource_Blue.png" alt="Add AltSource" width="190"></a>
+<a href="https://altdirect.app/?url=https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/master/apps.json"><img src="https://altdirect.app/assets/png/AltSource_Blue.png" alt="Add AltSource" width="190"></a>
 &nbsp;
-<a href="https://github.com/MXFia19/TwitchUnblock/releases/latest/download/TwitchUnblock.ipa"><img src="https://altdirect.app/assets/png/Download_Blue.png" alt="Download .ipa" width="190"></a>
+<a href="https://github.com/TwitchUnblock/TwitchUnblock/releases/latest/download/TwitchUnblock.ipa"><img src="https://altdirect.app/assets/png/Download_Blue.png" alt="Download .ipa" width="190"></a>
 
-[Website](https://twitchunblock-web.pages.dev) · [Android](https://github.com/MXFia19/TwitchUnblock-Android) · [Full documentation](DOCUMENTATION.md) · [Discord](https://discord.gg/cEsMRdxsVq)
+[Website](https://twitchunblock-web.pages.dev) · [Android](https://github.com/TwitchUnblock/TwitchUnblock-Android) · [Full documentation](DOCUMENTATION.md) · [Discord](https://discord.gg/cEsMRdxsVq)
 
 </div>
 
@@ -80,13 +80,13 @@ TwitchUnblock isn't on the App Store, so you sideload it.
 | **Test builds** | **TU Test**, in the same source: the newest features, installed next to the normal app. |
 | **Apple TV** (test) | ATVLoadly, or Xcode on a Mac: [steps and sources](DOCUMENTATION.md#-apple-tv-test). |
 | **Mac** (M1 or newer) | Open the `.ipa` with [PlayCover](https://playcover.io). |
-| **Anything else** | The [website](https://twitchunblock-web.pages.dev) works in any browser, and there is an [Android app](https://github.com/MXFia19/TwitchUnblock-Android). |
+| **Anything else** | The [website](https://twitchunblock-web.pages.dev) works in any browser, and there is an [Android app](https://github.com/TwitchUnblock/TwitchUnblock-Android). |
 
 <details>
 <summary>Source address, to add it by hand</summary>
 
 ```
-https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps.json
+https://raw.githubusercontent.com/TwitchUnblock/TwitchUnblock/master/apps.json
 ```
 
 </details>
@@ -94,7 +94,7 @@ https://raw.githubusercontent.com/MXFia19/TwitchUnblock/master/apps.json
 ## 🛠️ Build from source
 
 ```bash
-git clone https://github.com/MXFia19/TwitchUnblock.git && cd TwitchUnblock
+git clone https://github.com/TwitchUnblock/TwitchUnblock.git && cd TwitchUnblock
 xcodegen generate && open TwitchUnblock.xcodeproj
 ```
 

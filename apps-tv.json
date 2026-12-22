@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.84",
+          "buildVersion": "84",
+          "date": "2026-12-22T09:50:54Z",
+          "localizedDescription": "- Improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-84/TwitchUnblockTV-Test-0.1.84.ipa",
+          "size": 3176604,
+          "commit": "ba346ec5c9b4889046db26d9982477c68406b5d5"
+        },
+        {
           "version": "0.1.83",
           "buildVersion": "83",
           "date": "2026-12-20T12:04:26Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-61/TwitchUnblockTV.ipa",
           "size": 3005632,
           "commit": "9631fcd0aebc816764429881fc1df9140cbb53da"
-        },
-        {
-          "version": "0.1.60",
-          "buildVersion": "60",
-          "date": "2026-11-29T18:45:49Z",
-          "localizedDescription": "- A channel page no longer opens twice, categories refresh after 5 minutes, watch progress keeps the most recent videos, and a channel's delay is only reset once the new video loads.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-60/TwitchUnblockTV.ipa",
-          "size": 3003144,
-          "commit": "ef5204c11434f271803a3df598b51e81ea9b1faf"
         }
       ],
-      "version": "0.1.83",
-      "versionDate": "2026-12-20T12:04:26Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-83/TwitchUnblockTV-Test-0.1.83.ipa",
-      "size": 3176117
+      "version": "0.1.84",
+      "versionDate": "2026-12-22T09:50:54Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-84/TwitchUnblockTV-Test-0.1.84.ipa",
+      "size": 3176604
     }
   ]
 }

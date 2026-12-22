@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.133",
+          "buildVersion": "502",
+          "date": "2026-12-22T14:18:39Z",
+          "localizedDescription": "- New \"Live channels for you\" under your live followed channels on Home: up to 10 lives Twitch recommends, your account's own with the web session, otherwise generic ones in the app's language.\n- \"…'s viewers also watch\": 5 lives close to a channel, on its page (under the live preview) and at the bottom of a live's card in the player (tap the title).\n- New setting \"Recommendations\" (Settings → General, on by default) to turn both lists off.",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-502/TwitchUnblock-Test-1.7.133.ipa",
+          "size": 5604695,
+          "commit": "d01c6620eb938992e10d71e637a559b32f72c0c8"
+        },
+        {
           "version": "1.7.132",
           "buildVersion": "501",
           "date": "2026-12-22T10:01:30Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-468/TwitchUnblock.ipa",
           "size": 5285958,
           "commit": "a323aa798517b53ddcf5f86a901da44f2e312589"
-        },
-        {
-          "version": "1.7.98",
-          "buildVersion": "467",
-          "date": "2026-12-08T07:41:01Z",
-          "localizedDescription": "- The chat's ⋯ menu now shows who's in the chat, like Twitch's Community tab: the channel, its moderators, its VIPs and everyone else, with a search. Twitch only gives the full list to moderators; for everyone else, it lists the people who chatted.\n- Moderators get moderation tools on a person's card: delete a message, timeout (1 min to 24 h), ban and unban. The first time, they ask Twitch for one more permission.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-467/TwitchUnblock.ipa",
-          "size": 5285968,
-          "commit": "e3418994d370c4305e6c3c6d773c643b9ecb0777"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.132",
-      "versionDate": "2026-12-22T10:01:30Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-501/TwitchUnblock-Test-1.7.132.ipa",
-      "size": 5554197
+      "version": "1.7.133",
+      "versionDate": "2026-12-22T14:18:39Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-502/TwitchUnblock-Test-1.7.133.ipa",
+      "size": 5604695
     }
   ],
   "news": []

@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.142",
+          "buildVersion": "511",
+          "date": "2026-12-22T21:53:17Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-511/TwitchUnblock-Test-1.7.142.ipa",
+          "size": 5630099,
+          "commit": "f296563e6f0b82067d606363ee1f0dead06a23eb"
+        },
+        {
           "version": "1.7.141",
           "buildVersion": "510",
           "date": "2026-12-22T21:17:29Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-474/TwitchUnblock.ipa",
           "size": 5381044,
           "commit": "49323bb5887dc90d527a5e70a2748c341fa267d5"
-        },
-        {
-          "version": "1.7.104",
-          "buildVersion": "473",
-          "date": "2026-12-08T18:37:29Z",
-          "localizedDescription": "- Twitch Recap: when your new recap comes out each December, a card on Home tells you, and “See my recap” opens it. You can hide that card in Settings → Customize.\n- Twitch Recap: tapping a channel now closes Settings and opens its page right away (it used to open only after you closed Settings).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-473/TwitchUnblock.ipa",
-          "size": 5381046,
-          "commit": "7f3825dda476cc0c9447095df27ff6fb91159bf1"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.141",
-      "versionDate": "2026-12-22T21:17:29Z",
-      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-510/TwitchUnblock-Test-1.7.141.ipa",
-      "size": 5625458
+      "version": "1.7.142",
+      "versionDate": "2026-12-22T21:53:17Z",
+      "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-511/TwitchUnblock-Test-1.7.142.ipa",
+      "size": 5630099
     }
   ],
   "news": []

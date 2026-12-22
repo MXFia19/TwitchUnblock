@@ -792,7 +792,7 @@ iPhone apps.
   player or a channel page, asks for confirmation first; from the player, the
   same dialog can hide the button (Settings → Chat → Customization → Follow
   button above the chat).
-* 🎁 **Channel points** — balance, rewards, and automatic bonus chest claiming.
+* 🎁 **Channel Points** — balance, rewards, and automatic bonus chest claiming.
   While a chest is waiting, the points sheet has a "Claim bonus" button: once
   tapped (or while an automatic claim runs), it shows a spinner and stays
   greyed out until Twitch answers; extra taps are ignored.

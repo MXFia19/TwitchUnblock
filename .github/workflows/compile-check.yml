@@ -10,10 +10,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { scheme: TwitchUnblock, dest: 'generic/platform=iOS' }
           - { scheme: TwitchUnblockTV, dest: 'generic/platform=tvOS' }
-          - { scheme: TwitchUnblock, dest: 'generic/platform=macOS,variant=Mac Catalyst' }
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - run: |

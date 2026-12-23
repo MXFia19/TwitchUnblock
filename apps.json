@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.145",
+          "buildVersion": "514",
+          "date": "2026-12-23T10:04:01Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-514/TwitchUnblock-Test-1.7.145.ipa",
+          "size": 5633054,
+          "commit": "f509f6253e4a69e05ffb52b6100f17f208117d4a"
+        },
+        {
           "version": "1.7.143",
           "buildVersion": "512",
           "date": "2026-12-22T22:16:31Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-500/TwitchUnblock-Test-1.7.131.ipa",
           "size": 5553966,
           "commit": "ba346ec5c9b4889046db26d9982477c68406b5d5"
-        },
-        {
-          "version": "1.7.130",
-          "buildVersion": "499",
-          "date": "2026-12-20T12:07:17Z",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-499/TwitchUnblock-Test-1.7.130.ipa",
-          "size": 5535054,
-          "commit": "71e2f733e4685c9b5137ff026a918f80a7ab9b08"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.143",
-      "versionDate": "2026-12-22T22:16:31Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-512/TwitchUnblock-Test-1.7.143.ipa",
-      "size": 5630106
+      "version": "1.7.145",
+      "versionDate": "2026-12-23T10:04:01Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-514/TwitchUnblock-Test-1.7.145.ipa",
+      "size": 5633054
     }
   ],
   "news": []

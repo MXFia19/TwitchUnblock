@@ -5,8 +5,11 @@ import SwiftUI
 //
 // Un message publié depuis /stats (outils développeur) et gardé par le Worker
 // jusqu'à expiration. L'app le relit à l'ouverture et au retour au premier
-// plan (au plus toutes les 5 min) et l'affiche en haut de l'accueil, jusqu'à
-// ce qu'on le ferme ou qu'il expire.
+// plan, au plus toutes les 30 min, lancement compris (5 min, et à chaque
+// lancement, avant le 23/12/2026 : quota du Worker gratuit), et l'affiche en
+// haut de l'accueil, jusqu'à ce qu'on le ferme ou qu'il expire. Entre deux
+// lectures, la dernière réponse reçue reste affichée, même après une
+// relance de l'app.
 @MainActor
 final class AnnouncementService: ObservableObject {
     static let shared = AnnouncementService()
@@ -43,20 +46,47 @@ final class AnnouncementService: ObservableObject {
     /// Réaction de cet appareil, par annonce.
     @Published private(set) var reacted: [String: String] =
         UserDefaults.standard.dictionary(forKey: "announcement_reacted") as? [String: String] ?? [:]
-    private var lastFetch: Date? = nil
+    /// Dernière lecture réussie, pour ce Worker, gardée entre deux lancements.
+    private let lastFetch = PullStamp(defaultsKey: "announcement_fetched_at")
+    /// Dernière réponse du Worker (JSON brut), affichée entre deux lectures.
+    private let cacheKey = "announcement_cache"
+    static let refreshEvery: TimeInterval = 30 * 60
+    /// Lecture en cours : celle du lancement et celle du passage au premier
+    /// plan, presque en même temps, n'en font qu'une.
+    private var fetching = false
 
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: cacheKey),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            apply(json)
+        }
+    }
+
+    /// `force` : relue tout de suite (geste de l'utilisateur) ; sinon, au plus
+    /// une fois par 30 min.
     func refresh(force: Bool = false) async {
-        if !force, let lastFetch, Date().timeIntervalSince(lastFetch) < 5 * 60 { pruneExpired(); return }
+        if !force, fetching || !lastFetch.isStale(for: APIConfig.base, after: Self.refreshEvery) {
+            pruneExpired(); return
+        }
         // Réserve du quota du Worker (QuotaPause) : l'annonce déjà là reste, sans relecture.
         if QuotaPause.active { pruneExpired(); return }
         guard let url = URL(string: "\(APIConfig.base)/api/announcement") else { return }
+        fetching = true
+        defer { fetching = false }
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
         guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return }
         QuotaPause.note(resp)
         guard (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
-        lastFetch = Date()
+        lastFetch.set(for: APIConfig.base)
+        UserDefaults.standard.set(data, forKey: cacheKey)
+        apply(json)
+    }
+
+    /// Réponse du Worker ({ announcement: {…} | null }) : l'annonce affichée,
+    /// sauf fermée ici ou finie.
+    private func apply(_ json: [String: Any]) {
         guard let a = json["announcement"] as? [String: Any],
               let id = a["id"] as? String,
               let untilMs = a["until"] as? Double else { current = nil; return }
@@ -113,8 +143,12 @@ final class AnnouncementService: ObservableObject {
             await before?.value
             guard let self else { return }
             let code = await self.sendReaction(a.id, next)
-            // Annonce terminée côté serveur : retirée tout de suite.
-            if code == 410, self.current?.id == a.id { withAnimation { self.current = nil } }
+            // Annonce terminée côté serveur : retirée tout de suite, et de la
+            // dernière réponse gardée (elle reviendrait au prochain lancement).
+            if code == 410, self.current?.id == a.id {
+                withAnimation { self.current = nil }
+                UserDefaults.standard.removeObject(forKey: self.cacheKey)
+            }
             if code != 200, seq == self.reactSeq { self.setReaction(prev, for: a.id) }
         }
         reactChain = task

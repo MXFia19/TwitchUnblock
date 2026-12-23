@@ -268,8 +268,8 @@ iPhone apps.
   When the network refuses it outright (name not found, connection refused:
   often a DNS filter — NextDNS, AdGuard, Pi-hole…), a notice says so once
   per launch, with the address to allow.
-  The list of relays comes from my server at launch, like the
-  announcement: a relay in another country can be added, moved or turned off
+  The list of relays comes from my server at launch (🧪 at most once an
+  hour), like the announcement: a relay in another country can be added, moved or turned off
   without an app update, and shows under its country's name (see *Live source
   list* below).
   The relay gives every quality the same address (`…/api/proxy?url=…`,
@@ -814,7 +814,8 @@ iPhone apps.
   Passive points need the "minute watched" sent to Twitch's statistics address
   every minute; when an ad blocker or a filtering DNS cuts that address off,
   the minute goes through the TwitchUnblock server instead (your own Worker
-  first, if set), so it still counts. After two failures in a row the server
+  first, if set; 🧪 then the fallback server, the main one last), so it still
+  counts. After two failures in a row the server
   is used first, and the direct route is tried again every 15 minutes. When
   the device itself refuses the address — iOS 27.0 answers "bad URL" for
   Twitch's perfectly valid `https://spade.twitch.tv/track`, a filtering DNS
@@ -1091,7 +1092,9 @@ iPhone apps.
   are set aside on the device as they were when it signed out (unsent changes
   included) and come back when it signs in again (up to 5 accounts, more
   while one still has unsent changes), and what you watch while signed out
-  goes to the next account that signs in.
+  goes to the next account that signs in. 🧪 The backup is read again on
+  coming back to the app at most every 30 minutes (launch included), instead
+  of every 10; a send still reads it first.
 * ⚙️ **Synced settings** — signed in, your settings follow your Twitch account
   on the website and your other devices (Settings → Twitch Account → **Sync my
   settings**, on by default): the chat settings shared with the website
@@ -1114,7 +1117,7 @@ iPhone apps.
   changed on both sides are merged (something removed on one side stays
   removed). Changes leave a few seconds after the last one, or when the app
   goes to the background; the account's settings are read at the history's
-  pace (at most every 10 minutes). A device that never changed anything for
+  pace (at most every 30 minutes, launch included 🧪). A device that never changed anything for
   the account first takes what the account has, adding its own lists
   (pinned, hidden, hidden chat words and people); one still on default
   values never sends them. Off, nothing is sent or applied on this device.
@@ -1212,7 +1215,9 @@ iPhone apps.
   allows it. You see the results once you've voted, and everyone sees them
   once the poll is over. ✕ closes the card for good. To hide every poll,
   turn the card off in Settings → General → Customize the app → Home ·
-  cards.
+  cards. 🧪 The poll is read at launch and on coming back to the app at most
+  every 30 minutes; the last one received stays on Home in between, and a
+  vote is sent right away.
 * 📼 **My VODs** — the tab lists your downloads, then the VODs you played
   with how far you got. A tap resumes, **Remove from history** takes one
   out, and **Clear** (after “Confirm?”) empties the list.
@@ -1378,7 +1383,9 @@ iPhone apps.
   /stats or Discord, same as on the website and Android), with reactions.
   It can carry **Report a bug** and **Suggest an idea** buttons, which open
   the report form on that kind; ready-made templates ask for bug reports and
-  ideas (after an update, for instance).
+  ideas (after an update, for instance). 🧪 Read at launch and on coming back
+  to the app at most every 30 minutes; the last one received stays shown in
+  between.
 * 👥 **Switch account** — sign in with another Twitch account from Settings.
   After logging out, the next sign-in asks which account to use instead of
   quietly reusing the previous one.
@@ -2107,8 +2114,10 @@ If you **fork** the project and want your own backend, the Worker code and
 deployment notes are in [`worker/`](worker/); change `kAPIURL` in
 [`Sources/Constants.swift`](Sources/Constants.swift) to point at it.
 
-**Live source list**: at launch, then on coming back to the app (10 minutes
-apart at least) and after a relay didn't answer,
+**Live source list**: at launch and on coming back to the app (🧪 an hour
+after the last list received at least, kept between launches; a request
+without an answer is tried again 10 minutes later), and after a relay didn't
+answer,
 [`LiveSourceList`](Sources/Services/LiveSourceList.swift) reads
 `GET /api/sources` on the Worker — `{ v, sources: [{ id, url?, country?, name? }] }`,
 in the automatic order — and keeps the last answer on the device. Never
@@ -2132,6 +2141,15 @@ leaves that Worker until the given time instead of 10 minutes, and sends the
 minutes through the fallback. Past 95%, the main Worker answers playback like
 Cloudflare's daily limit (`1027`), and the app already moves to the fallback
 until midnight UTC.
+
+🧪 **Fewer requests to the main Worker**: the backup and the synced settings
+are read again at most every 30 minutes (launch included, the date is kept
+between launches), the announcement and the poll too (the last answer stays
+shown, a vote or a reaction leaves right away), the live source list at most
+once an hour, and the channel points relay (`/api/spade`) goes through the
+fallback Worker before the main one (that route doesn't touch the database).
+A send to the backup still reads it first: the Worker keeps the history it
+receives as it is.
 
 🧪 **Proxy session token**: [`ProxyToken`](Sources/Services/ProxyToken.swift) keeps
 the last `tu`/`tuExp` (24 h) of the Worker and relay answers, whose links already

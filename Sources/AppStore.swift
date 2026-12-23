@@ -1805,12 +1805,17 @@ final class AppStore: ObservableObject {
     /// Vrai pendant qu'une fusion venue du serveur s'applique.
     private var applyingSync = false
     private var lastSyncAt  = Date.distantPast
-    /// Dernière relecture RÉUSSIE : une relecture ratée se retente au
-    /// prochain passage au premier plan au lieu d'attendre 10 minutes.
-    private var lastPullAt  = Date.distantPast
+    /// Dernière relecture RÉUSSIE, pour ce compte et ce Worker (SyncTarget.key),
+    /// gardée entre deux lancements : une relecture ratée se retente au
+    /// prochain passage au premier plan au lieu d'attendre 30 minutes, et un
+    /// lancement à froid ne relit que si la dernière date de plus de 30 min.
+    private let lastPull = PullStamp(defaultsKey: "sync_pulled_at")
     private var syncTimer: Timer?
     private let syncEvery: TimeInterval = 600
-    private let pullEvery: TimeInterval = 600
+    /// Relecture au retour dans l'app (et au lancement) : 30 min au plus
+    /// (10 avant le 23/12/2026), pour le quota du Worker gratuit. L'envoi,
+    /// lui, relit toujours juste avant (syncOnce).
+    private let pullEvery: TimeInterval = 30 * 60
     /// Change avec le compte : un échange parti pour l'ancien ne touche plus
     /// aux données d'ici.
     private var syncGeneration = 0
@@ -1965,9 +1970,9 @@ final class AppStore: ObservableObject {
     ///   avec celui-ci) n'est pas à lui : ça reste ici et part sur le nouveau.
     /// - Aucun compte avant : tout le rejoint, comme avant.
     private func adoptSyncOwner(_ id: String) {
-        // Nouvelle connexion : relue tout de suite, pas 10 minutes plus tard
+        // Nouvelle connexion : relue tout de suite, pas 30 minutes plus tard
         // (réglages compris).
-        lastPullAt = .distantPast
+        lastPull.clear()
         lastSyncAt = .distantPast
         settingsAccountChanged()
         let detached = syncDetached
@@ -2082,13 +2087,15 @@ final class AppStore: ObservableObject {
     }
 
     /// Relit la sauvegarde si la dernière relecture réussie date de plus de
-    /// 10 minutes. Une lecture ne coûte presque rien. Les réglages du compte
-    /// suivent le même rythme, à part (SettingsSync.swift).
+    /// 30 minutes, lancement compris (date gardée entre deux lancements). Le
+    /// Worker gratuit compte chaque requête : c'était 10 minutes, et une
+    /// relecture à chaque lancement. Les réglages du compte suivent le même
+    /// rythme, à part (SettingsSync.swift).
     @MainActor
     func refreshFromCloudIfStale(userId: String? = nil) async {
         refreshSettingsIfStale()
         guard let target = syncTarget, userId == nil || userId == target.userId,
-              Date().timeIntervalSince(lastPullAt) > pullEvery else { return }
+              lastPull.isStale(for: target.key, after: pullEvery) else { return }
         await requestSync(push: false).value
     }
 
@@ -2208,7 +2215,7 @@ final class AppStore: ObservableObject {
             applyFromCloud(history: merged, progress: progress)
             syncBase = SyncBase(key: target.key, history: Self.terms(remote.history),
                                 progress: remote.progress, gens: gens)
-            lastPullAt = Date()
+            lastPull.set(for: target.key)
             syncDirty = changed
             logger.syncPull(items: merged.filter { !known.contains($0.term.lowercased()) }.count)
         }
@@ -2443,6 +2450,39 @@ final class BackgroundTaskBox {
         guard id != .invalid else { return }
         UIApplication.shared.endBackgroundTask(id)
         id = .invalid
+    }
+}
+
+/// Date de la dernière lecture réussie d'une donnée du Worker (sauvegarde,
+/// réglages, annonce, sondage), gardée entre deux lancements avec ce qu'elle
+/// concerne (`owner` : compte et Worker, ou Worker seul). Le Worker gratuit
+/// compte chaque requête : un lancement à froid ne relit plus si la dernière
+/// lecture est récente, et un autre compte ou un autre Worker relit tout de
+/// suite. Lue et écrite sur le fil principal.
+struct PullStamp {
+    let defaultsKey: String
+
+    /// .distantPast : jamais lue pour `owner` (ou horloge reculée depuis).
+    func date(for owner: String) -> Date {
+        guard let saved = UserDefaults.standard.dictionary(forKey: defaultsKey),
+              saved["owner"] as? String == owner,
+              let at = saved["at"] as? Double else { return .distantPast }
+        let date = Date(timeIntervalSince1970: at)
+        return date > Date() ? .distantPast : date
+    }
+
+    /// Plus de `interval` depuis la dernière lecture réussie pour `owner`.
+    func isStale(for owner: String, after interval: TimeInterval) -> Bool {
+        Date().timeIntervalSince(date(for: owner)) >= interval
+    }
+
+    func set(_ date: Date = Date(), for owner: String) {
+        UserDefaults.standard.set(["owner": owner, "at": date.timeIntervalSince1970], forKey: defaultsKey)
+    }
+
+    /// Relue au prochain passage, quoi qu'il arrive.
+    func clear() {
+        UserDefaults.standard.removeObject(forKey: defaultsKey)
     }
 }
 

@@ -426,13 +426,26 @@ final class ChannelPointsService: ObservableObject {
         return (resp as? HTTPURLResponse)?.statusCode ?? 0
     }
 
-    /// Envoi par le Worker (POST /api/spade { url, data }), dans l'ordre de la
-    /// lecture : Worker personnel, principal, secours. Code HTTP de Twitch ;
-    /// nil si aucun Worker n'a pu le transmettre.
+    /// Workers qui relaient les minutes : le personnel d'abord (s'il y en a
+    /// un), puis les secours, et le principal en dernier. La route ne touche
+    /// pas à la base : les secours la servent pareil, et le principal garde
+    /// son quota du jour (100 000 requêtes) pour la sauvegarde, les annonces
+    /// et la lecture. Une requête par minute et par chaîne regardée quand
+    /// l'envoi direct échoue : la route des apps la plus demandée au
+    /// principal (décembre 2026).
+    private static var spadeBases: [String] {
+        var out: [String] = APIConfig.custom.map { [$0] } ?? []
+        for base in kAPIFallbackURLs + [kAPIURL] where !out.contains(base) { out.append(base) }
+        return out
+    }
+
+    /// Envoi par le Worker (POST /api/spade { url, data }), dans l'ordre de
+    /// spadeBases : Worker personnel, secours, principal. Code HTTP de
+    /// Twitch ; nil si aucun Worker n'a pu le transmettre.
     private func relaySpade(_ spade: URL, _ b64: String) async -> Int? {
         guard let body = try? JSONSerialization.data(withJSONObject: ["url": spade.absoluteString, "data": b64])
         else { return nil }
-        for base in APIConfig.lookupBases where (Self.spadeWorkerSkip[base] ?? .distantPast) <= Date() {
+        for base in Self.spadeBases where (Self.spadeWorkerSkip[base] ?? .distantPast) <= Date() {
             guard let url = URL(string: base + "/api/spade") else { continue }
             var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
             req.httpMethod = "POST"

@@ -26,15 +26,17 @@ struct TwitchUnblockApp: App {
                 .task { await UsageService.shared.ping(enabled: store.shareUsage) }
                 // À chaque lancement : nouvelle version disponible ?
                 .task { await UpdateChecker.shared.checkIfDue(atLaunch: true) }
-                // Annonce du développeur en cours ?
-                .task { await AnnouncementService.shared.refresh(force: true) }
-                // Sources du direct : relais ajoutés ou coupés à distance.
+                // Annonce du développeur en cours ? (30 min au plus entre deux
+                // lectures, lancement compris : la dernière reste affichée.)
+                .task { await AnnouncementService.shared.refresh() }
+                // Sources du direct : relais ajoutés ou coupés à distance (une
+                // lecture par heure au plus, lancement compris).
                 .onReceive(NotificationCenter.default.publisher(for: LiveSourceList.changed)) { _ in
                     store.reloadLiveSources()
                 }
                 .task { await LiveSourceList.refresh() }
-                // Sondage en cours ?
-                .task { await PollService.shared.refresh(force: true) }
+                // Sondage en cours ? (Comme l'annonce : 30 min au plus.)
+                .task { await PollService.shared.refresh() }
                 // Réponses aux retours envoyés depuis l'app (pastille, bandeau),
                 // puis relues toutes les minutes tant que l'app est ouverte.
                 .task {
@@ -90,7 +92,7 @@ struct TwitchUnblockApp: App {
                         // on compte des journées actives.
                         Task { await UsageService.shared.ping(enabled: store.shareUsage) }
                         // Ce qui a été regardé ailleurs entre-temps (site,
-                        // autre appareil) — au plus une lecture par 10 min.
+                        // autre appareil) — au plus une lecture par 30 min.
                         Task { await store.refreshFromCloudIfStale() }
                         // Nouvelle version sur la source ? (au plus toutes les 6 h)
                         Task { await UpdateChecker.shared.checkIfDue() }

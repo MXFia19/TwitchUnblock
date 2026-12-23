@@ -30,7 +30,7 @@ import UIKit
 //  Mêmes règles et même format que le site (main.js, « Synchro des
 //  réglages »).
 //
-//  Lecture au rythme de l'historique (au plus une fois par 10 min : ouverture,
+//  Lecture au rythme de l'historique (au plus une fois par 30 min : ouverture,
 //  retour au premier plan, accueil), envoi quelques secondes après le dernier
 //  changement ou au passage en arrière-plan. « Synchroniser mes réglages »
 //  coupé, ou sans compte : rien ne part ni n'arrive.
@@ -98,8 +98,10 @@ enum SettingsSync {
 
     /// Délai entre le dernier changement et l'envoi.
     static let delay: TimeInterval = 4
-    /// Relecture au plus toutes les 10 minutes, comme l'historique.
-    static let pullEvery: TimeInterval = 600
+    /// Relecture au plus toutes les 30 minutes, comme l'historique (10 avant
+    /// le 23/12/2026 : quota du Worker gratuit). Un envoi relit toujours
+    /// juste avant (settingsExchange).
+    static let pullEvery: TimeInterval = 30 * 60
     /// Le Worker garde 64 Ko : au-delà, les masqués les plus anciens restent ici.
     static let maxBody = 60_000
     private static let stateKey = "prefs_sync"
@@ -109,6 +111,7 @@ enum SettingsSync {
         let userId: String
         let token: String
         let base: String
+        var key: String { "\(base)|\(userId)" }
     }
 
     /// Par section : `at` (version d'ici, en ms ; 0 = jamais changée pour ce
@@ -313,8 +316,9 @@ final class SettingsSyncState {
     var chain: Task<Void, Never>?
     var pullQueued = false
     var pushQueued = false
-    /// Dernière relecture réussie.
-    var lastPullAt = Date.distantPast
+    /// Dernière relecture réussie, pour ce compte et ce Worker (Target.key),
+    /// gardée entre deux lancements.
+    let lastPull = PullStamp(defaultsKey: "prefs_pulled_at")
 }
 
 extension AppStore {
@@ -352,25 +356,26 @@ extension AppStore {
         requestSettingsSync(pull: false)
     }
 
-    /// Relecture au rythme de l'historique : au plus une fois par 10 minutes.
+    /// Relecture au rythme de l'historique : au plus une fois par 30 minutes,
+    /// lancement compris.
     @MainActor
     func refreshSettingsIfStale() {
-        guard settingsTarget != nil,
-              Date().timeIntervalSince(prefsSync.lastPullAt) > SettingsSync.pullEvery else { return }
+        guard let target = settingsTarget,
+              prefsSync.lastPull.isStale(for: target.key, after: SettingsSync.pullEvery) else { return }
         requestSettingsSync(pull: true)
     }
 
-    /// Nouveau compte : ses réglages sont relus tout de suite, pas 10 minutes
+    /// Nouveau compte : ses réglages sont relus tout de suite, pas 30 minutes
     /// plus tard.
     func settingsAccountChanged() {
-        prefsSync.lastPullAt = .distantPast
+        prefsSync.lastPull.clear()
     }
 
     /// « Synchroniser mes réglages » réactivé : relu tout de suite.
     @MainActor
     func settingsSyncToggled() {
         guard syncSettings else { return }
-        prefsSync.lastPullAt = .distantPast
+        prefsSync.lastPull.clear()
         requestSettingsSync(pull: true)
     }
 
@@ -589,7 +594,7 @@ extension AppStore {
         guard let remote = await SettingsSync.fetch(target) else { return false }
         // Autre compte, déconnexion ou réglage coupé pendant la relecture.
         guard settingsTarget?.userId == target.userId else { return false }
-        prefsSync.lastPullAt = Date()
+        prefsSync.lastPull.set(for: target.key)
         // Changé pendant la relecture : daté avant de décider.
         noteSettingsChanges()
         adoptSettingsOwner(target.userId)

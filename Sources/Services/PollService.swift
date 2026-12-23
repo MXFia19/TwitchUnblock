@@ -7,7 +7,12 @@ import SwiftUI
 // par le Worker. Vote anonyme par appareil (même identifiant que les
 // réactions), modifiable jusqu'à la fin ; résultats montrés après avoir
 // voté, et à tous une fois fini (24 h). Relu à l'ouverture et au retour au
-// premier plan (au plus toutes les 5 min), affiché sous l'annonce.
+// premier plan, au plus toutes les 30 min, lancement compris (5 min, et à
+// chaque lancement, avant le 23/12/2026 : quota du Worker gratuit), affiché
+// sous l'annonce. Entre deux lectures, la dernière réponse reçue (celle d'un
+// vote comprise) reste affichée, même après une relance de l'app ; un vote
+// part tout de suite, et un sondage fini depuis est relu une fois (résultats
+// finaux).
 @MainActor
 final class PollService: ObservableObject {
     static let shared = PollService()
@@ -35,16 +40,49 @@ final class PollService: ObservableObject {
     @Published private(set) var notice: String? = nil
 
     private let dismissedKey = "poll_dismissed"
-    private var lastFetch: Date? = nil
+    /// Dernière lecture réussie, pour ce Worker, gardée entre deux lancements.
+    private let lastFetch = PullStamp(defaultsKey: "poll_fetched_at")
+    /// Dernière réponse du Worker (JSON brut), affichée entre deux lectures.
+    private let cacheKey = "poll_cache"
+    static let refreshEvery: TimeInterval = 30 * 60
+    /// Lecture en cours : celle du lancement et celle du passage au premier
+    /// plan, presque en même temps, n'en font qu'une.
+    private var fetching = false
 
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: cacheKey),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            apply(json)
+        }
+    }
+
+    /// `force` : relu tout de suite (vote refusé, sondage fini) ; sinon, au
+    /// plus une fois par 30 min.
     func refresh(force: Bool = false) async {
-        if !force, let lastFetch, Date().timeIntervalSince(lastFetch) < 5 * 60 { return }
+        if !force, fetching || (!lastFetch.isStale(for: APIConfig.base, after: Self.refreshEvery) && !endedSinceFetch) {
+            return
+        }
         // Réserve du quota du Worker (QuotaPause) : le sondage déjà là reste, sans relecture.
         if QuotaPause.active { return }
+        fetching = true
+        defer { fetching = false }
         let r = await post("/api/poll", ["device": UsageService.shared.installId])
         guard r.status == 200, let json = r.json else { return }
-        lastFetch = Date()
+        lastFetch.set(for: APIConfig.base)
+        keep(r.data)
         apply(json)
+    }
+
+    /// Sondage gardé, pas fini à la dernière lecture, fini depuis : relu une
+    /// fois, pour ses résultats finaux (la réponse suivante le dit fini).
+    private var endedSinceFetch: Bool {
+        guard let p = poll else { return false }
+        return !p.ended && p.until <= Date()
+    }
+
+    /// Réponse gardée pour le prochain lancement.
+    private func keep(_ data: Data?) {
+        if let data { UserDefaults.standard.set(data, forKey: cacheKey) }
     }
 
     /// Un seul choix : celui touché ; plusieurs : ceux cochés.
@@ -60,6 +98,7 @@ final class PollService: ObservableObject {
             notice = "poll_closed"
             await refresh(force: true)
         } else if r.status == 200, let json = r.json {
+            keep(r.data)
             apply(json)
         } else {
             notice = "poll_failed"
@@ -95,17 +134,17 @@ final class PollService: ObservableObject {
         }
     }
 
-    private func post(_ path: String, _ body: [String: Any]) async -> (json: [String: Any]?, status: Int) {
-        guard let url = URL(string: "\(APIConfig.base)\(path)") else { return (nil, 0) }
+    private func post(_ path: String, _ body: [String: Any]) async -> (json: [String: Any]?, status: Int, data: Data?) {
+        guard let url = URL(string: "\(APIConfig.base)\(path)") else { return (nil, 0, nil) }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.cachePolicy = .reloadIgnoringLocalCacheData
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return (nil, 0) }
+        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req) else { return (nil, 0, nil) }
         QuotaPause.note(resp)
         return (try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                (resp as? HTTPURLResponse)?.statusCode ?? 0)
+                (resp as? HTTPURLResponse)?.statusCode ?? 0, data)
     }
 }
 

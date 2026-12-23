@@ -3,15 +3,22 @@ import Foundation
 // ═══════════════════════════════════════════════════════════════════════════
 //  Sources du direct, données par le Worker (/api/sources)
 //
-//  Demandées au démarrage, comme l'annonce : un relais ajouté, rangé ou coupé
-//  depuis le tableau de bord du site arrive sans mise à jour de l'app. La
-//  dernière liste reçue est gardée ; jamais reçue, ou Worker muet : celle
-//  d'origine (LiveSourceRules.builtIn). Partagé avec l'Apple TV.
+//  Demandées au démarrage et au retour dans l'app, au plus une fois par
+//  heure : un relais ajouté, rangé ou coupé depuis le tableau de bord du site
+//  arrive sans mise à jour de l'app. La dernière liste reçue est gardée ;
+//  jamais reçue, ou Worker muet : celle d'origine (LiveSourceRules.builtIn).
+//  Partagé avec l'Apple TV.
 // ═══════════════════════════════════════════════════════════════════════════
 enum LiveSourceList {
     /// Liste changée (sur le fil principal) : l'ordre affiché se recalcule.
     static let changed = Notification.Name("tuLiveSourcesChanged")
     private static let key = "live_source_list"
+    /// Date de la dernière liste reçue (réponse valide, changée ou non),
+    /// gardée entre deux lancements.
+    private static let fetchedKey = "live_source_list_at"
+    /// Au plus une lecture par heure, lancement compris (10 min, et à chaque
+    /// lancement, avant le 23/12/2026 : quota du Worker gratuit).
+    private static let every: TimeInterval = 3600
 
     private static let lock = NSLock()
     private static var loaded: [LiveSourceItem]?
@@ -38,11 +45,12 @@ enum LiveSourceList {
         return item.name
     }
 
-    /// Relit la liste : à chaque lancement, puis au retour dans l'app, 10 min
-    /// au moins après la dernière lecture. `force` : un relais vient de ne pas
-    /// répondre, il a pu être remplacé (2 min au moins).
+    /// Relit la liste au lancement et au retour dans l'app, une heure au
+    /// moins après la dernière reçue (une demande sans réponse se retente
+    /// 10 min plus tard). `force` : un relais vient de ne pas répondre, il a
+    /// pu être remplacé (2 min au moins).
     static func refresh(force: Bool = false) async {
-        guard !QuotaPause.active, mayAsk(after: force ? 2 * 60 : 10 * 60),
+        guard !QuotaPause.active, force || isStale, mayAsk(after: force ? 2 * 60 : 10 * 60),
               let url = URL(string: "\(APIConfig.base)/api/sources") else { return }
         var req = URLRequest(url: url, timeoutInterval: 10)
         req.cachePolicy = .reloadIgnoringLocalCacheData
@@ -50,9 +58,18 @@ enum LiveSourceList {
         QuotaPause.note(resp)
         guard (resp as? HTTPURLResponse)?.statusCode == 200,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let list = LiveSourceRules.clean(json["sources"]), keep(list) else { return }
+              let list = LiveSourceRules.clean(json["sources"]) else { return }
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: fetchedKey)
+        guard keep(list) else { return }
         logger.info("LIVE", "Sources du direct reçues", list.map(\.id).joined(separator: ", "))
         await MainActor.run { NotificationCenter.default.post(name: changed, object: nil) }
+    }
+
+    /// Dernière liste reçue il y a plus d'une heure (ou jamais, ou horloge
+    /// reculée depuis).
+    private static var isStale: Bool {
+        let age = Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: fetchedKey)
+        return age < 0 || age >= every
     }
 
     private static func mayAsk(after wait: TimeInterval) -> Bool {

@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.95",
+          "buildVersion": "95",
+          "date": "2026-12-23T20:40:55Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/tv-test-95/TwitchUnblockTV-Test-0.1.95.ipa",
+          "size": 3172203,
+          "commit": "5f247e687a8bbe575b46c258bd8734fc2fc4a2f6"
+        },
+        {
           "version": "0.1.94",
           "buildVersion": "94",
           "date": "2026-12-23T13:40:01Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-69/TwitchUnblockTV.ipa",
           "size": 3073624,
           "commit": "757336eecb69ddd0a4faa269396f0394914a32e9"
-        },
-        {
-          "version": "0.1.68",
-          "buildVersion": "68",
-          "date": "2026-12-02T16:06:12Z",
-          "localizedDescription": "- Settings → Recent errors has the \"Detailed log\" switch and \"Send the log to the developer\".",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-68/TwitchUnblockTV.ipa",
-          "size": 3073040,
-          "commit": "2fe5561e0b67bd9767a3e211e9def8b91da016f9"
         }
       ],
-      "version": "0.1.94",
-      "versionDate": "2026-12-23T13:40:01Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/tv-test-94/TwitchUnblockTV-Test-0.1.94.ipa",
-      "size": 3171819
+      "version": "0.1.95",
+      "versionDate": "2026-12-23T20:40:55Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/tv-test-95/TwitchUnblockTV-Test-0.1.95.ipa",
+      "size": 3172203
     }
   ]
 }

@@ -1224,6 +1224,7 @@ struct TVAccountTab: View {
     /// Audio spatial : « off » par défaut sur Apple TV (TVApp), lu par
     /// SpatialAudio à la création de chaque élément.
     @AppStorage(SpatialAudio.key) private var spatialAudio = "off"
+    @AppStorage(AdBackupSetting.key) private var adBackup = true
     /// Feuille « Envoyer le journal » (TVSendLogView).
     @State private var sendingLog = false
 
@@ -1285,6 +1286,11 @@ struct TVAccountTab: View {
                                 options: [("off", session.t("tv_off")), ("auto", session.t("tv_on"))],
                                 selection: $spatialAudio)
                     Text(session.t("tv_spatial_sub")).foregroundColor(.secondary)
+                    // Pauses pub d'un direct : flux sans pub (AdBackup).
+                    TVChoiceRow(title: session.t("ad_backup"),
+                                options: [("on", session.t("tv_on")), ("off", session.t("tv_off"))],
+                                selection: Binding(get: { adBackup ? "on" : "off" }, set: { adBackup = $0 == "on" }))
+                    Text(session.t("tv_ad_backup_sub")).foregroundColor(.secondary)
                     // Rangée « Continuer à regarder » de Suivies : au-dessus
                     // des directs, en dessous, ou masquée.
                     TVChoiceRow(title: session.t("tv_resume_place"),

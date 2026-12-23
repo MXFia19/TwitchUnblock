@@ -97,6 +97,8 @@ targets:
       - path: Sources/Services/VodSilence.swift
       # Pauses pub du direct : VodUnmuteLoader.playerItem y fait appel.
       - path: Sources/Services/AdBreakMonitor.swift
+      # Flux sans pub pendant ces pauses : TVPlayer et MultiLive.
+      - path: Sources/Services/AdBackup.swift
       - path: Sources/Services/SpatialAudio.swift
       - path: Sources/Services/HiddenContent.swift
       - path: Sources/Services/ChannelDelay.swift

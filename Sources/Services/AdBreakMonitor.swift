@@ -163,6 +163,13 @@ final class AdBreakMonitor: NSObject, AVPlayerItemMetadataCollectorPushDelegate 
 
 // MARK: – Bord d'une playlist de direct
 extension AdBreakMonitor {
+    /// Pareil pour un lien du lecteur, enveloppé ou non (LivePlaylistLoader) :
+    /// recherche d'un flux sans pub pendant une pause (AdBackup.swift).
+    static func adWait(playing link: URL?, window: TimeInterval) async -> TimeInterval? {
+        guard let url = link.flatMap({ LivePlaylistLoader.unwrap($0) }) else { return nil }
+        return await adWait(at: url, window: window, timeout: 3)
+    }
+
     /// Secondes à attendre pour que les `window` dernières secondes de la
     /// playlist de direct `url` soient sans pub cousue (balises
     /// twitch-stitched-ad passées ou annoncées) : 0 si c'est déjà le cas, nil

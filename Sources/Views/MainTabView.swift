@@ -3186,7 +3186,7 @@ struct MainTabView: View {
         if hqLive == nil, left != nil, linksAreLive, dvrSourceChannel == nil,
            !switchingSource, !closingPlayer, liveSourceUsed != "account" {
             subAdFreeOnAdBreak()
-            if let left, playerPlaying { startAdBackup(remaining: left) }
+            if playerPlaying { startAdBackup() }
         }
         guard var live = hqLive, linksAreLive, dvrSourceChannel == nil,
               !switchingSource, !closingPlayer else { return }
@@ -3366,7 +3366,8 @@ struct MainTabView: View {
         // (leur pub y est filtrée et annoncée) ; au troisième échec, plus de
         // flux de secours pour ce direct.
         if adBackup.current != nil {
-            logger.warn("PUB", "Flux autoplay en échec", "retour à la source d'avant")
+            logger.warn("PUB", "Flux de secours en échec", "retour à la source d'avant")
+            if let key = adBackup.current?.key { adBackup.finder.fail(key) }
             adBackup.fails += 1
             if adBackup.fails >= 3 { adBackup.off = true }
             returnFromAdBackup()
@@ -3495,81 +3496,89 @@ struct MainTabView: View {
     /// d'une source manque souvent à l'autre (fb_mxj2xmid). Sinon le flux
     /// d'aperçu de Twitch (lecteur « autoplay », 360p au plus), que Twitch
     /// sert presque toujours sans pub. Chacun seulement si le bord de sa
-    /// playlist est sans pub ; sinon rien ne change (pub filtrée, compte à
-    /// rebours). Pas pendant les qualités supérieures (HQLive a sa propre
-    /// bascule), l'image verticale, ni l'enregistrement (DVR).
-    private func startAdBackup(remaining left: Int) {
-        guard store.adBackup, hqLive == nil, !verticalOn, adBackup.current == nil,
+    /// playlist est sans pub ; sinon la pub reste filtrée, avec son compte à
+    /// rebours, et les flux trouvés sont relus toutes les 5 s environ tant que
+    /// la pause est à l'écran : le premier libre est pris (AdFreeFinder).
+    /// Image verticale : d'abord une autre séance de la même image, puis
+    /// l'image habituelle (adFreePick). Pas pendant les qualités supérieures
+    /// (HQLive a sa propre bascule), ni l'enregistrement (DVR).
+    private func startAdBackup() {
+        guard store.adBackup, hqLive == nil, adBackup.current == nil,
               !adBackup.busy, !adBackup.off, linksAreLive, dvrSourceChannel == nil,
               case .live(let channel)? = playerMode, let main = qualityLinks, !main.isEmpty else { return }
-        // Un essai toutes les 20 s au plus : une pause sans flux propre ne
-        // relance pas une demande à chaque seconde du compte à rebours.
-        if let last = adBackup.lastTry, Date().timeIntervalSince(last) < 20 { return }
         adBackup.busy = true
-        adBackup.lastTry = Date()
         let gen = loadGeneration
         let mainVariants = qualityVariants
         let mainSource = liveSourceUsed
         Task { @MainActor in
-            let picked = await adFreePick(channel: channel, mainSource: mainSource, alternate: true, autoplay: true)
-            guard gen == loadGeneration else { return }
+            while true {
+                let picked = await adFreePick(channel: channel, mainSource: mainSource)
+                guard gen == loadGeneration else { return }
+                // Pause finie pendant la recherche, ou lecture changée entre-temps
+                // (autre source, qualités supérieures, image verticale, pause).
+                guard let now = adBackup.breakLeft, store.adBackup, qualityLinks == main, hqLive == nil,
+                      linksAreLive, dvrSourceChannel == nil, !switchingSource, !closingPlayer,
+                      playerPlaying, adBackup.current == nil else { break }
+                if let picked {
+                    // Pub revenue moins de 30 s après un retour : la pause n'était pas
+                    // finie, ou Twitch en remet (fin d'heure, pubs enchaînées). Le
+                    // séjour s'allonge (showAdBackup) : chaque bascule recharge l'image.
+                    let back = adBackup.lastReturn.map { Date().timeIntervalSince($0) } ?? .infinity
+                    adBackup.quickAds = back < 30 ? adBackup.quickAds + 1 : 0
+                    showAdBackup(picked, remaining: now,
+                                 from: AdBackupLive(main: main, mainVariants: mainVariants, mainSource: mainSource))
+                    break
+                }
+                try? await Task.sleep(nanoseconds: UInt64(AdFreeFinder.pace * 1_000_000_000))
+                guard gen == loadGeneration else { return }
+            }
             adBackup.busy = false
-            guard let picked else { return }
-            // Pause finie pendant la recherche, ou lecture changée entre-temps
-            // (autre source, qualités supérieures, image verticale, pause).
-            guard let now = adBackup.breakLeft, qualityLinks == main, hqLive == nil, !verticalOn,
-                  linksAreLive, dvrSourceChannel == nil, !switchingSource, !closingPlayer,
-                  playerPlaying, adBackup.current == nil else { return }
-            // Pub revenue moins de 30 s après un retour : la pause n'était pas
-            // finie, ou Twitch en remet (fin d'heure, pubs enchaînées). Le
-            // séjour s'allonge (showAdBackup) : chaque bascule recharge l'image.
-            let back = adBackup.lastReturn.map { Date().timeIntervalSince($0) } ?? .infinity
-            adBackup.quickAds = back < 30 ? adBackup.quickAds + 1 : 0
-            showAdBackup(picked, remaining: now,
-                         from: AdBackupLive(main: main, mainVariants: mainVariants, mainSource: mainSource))
         }
     }
 
-    /// Flux sans pub pour une pause : l'autre source dans ta qualité
-    /// (`alternate`), sinon le flux autoplay, 360p au plus (`autoplay`).
-    /// Chacun seulement si le bord de sa playlist est sans pub (sinon Twitch y
-    /// a mis la pub aussi, et la bascule ne gagnerait rien).
-    @MainActor private func adFreePick(channel: String, mainSource: String?, alternate: Bool, autoplay: Bool) async -> AdFreePick? {
+    /// Flux sans pub pour une pause : l'autre source dans ta qualité, sinon le
+    /// flux autoplay, 360p au plus, sinon les autres relais (adFreeCandidates).
+    /// Image verticale : une nouvelle séance de la même image, puis l'image
+    /// habituelle telle qu'on l'avait laissée, avant ceux-là. `except` : flux
+    /// déjà à l'écran. nil : tous ont une pub, ou ne répondent pas.
+    @MainActor private func adFreePick(channel: String, mainSource: String?,
+                                       except: String? = nil) async -> AdFreePick? {
         let login = channel.lowercased()
         let lowLatency = store.lowLatency
-        let gen = loadGeneration
-        if alternate, let alt = await alternateLive(login: login, current: mainSource, lowLatency: lowLatency) {
-            guard gen == loadGeneration else { return nil }
-            let links = LivePlaylistLoader.wrap(alt.master.links, lowLatency: lowLatency)
-            switch await adEdgeWait(links, alt.master.variants) {
-            case .some(0): return AdFreePick(links: links, variants: alt.master.variants, source: alt.source)
-            case .some:    logger.info("PUB", "Pub aussi sur l'autre source", alt.source)
-            case .none:    logger.warn("PUB", "Autre source injoignable", alt.source)
+        var candidates: [AdFreeCandidate] = []
+        var source = mainSource
+        if verticalOn {
+            candidates.append(AdFreeCandidate(key: "portrait") {
+                guard let portrait = await portraitLive(login: login, lowLatency: lowLatency) else { return nil }
+                return AdStream(links: LivePlaylistLoader.wrap(portrait.links, lowLatency: lowLatency),
+                                variants: portrait.variants, source: nil)
+            })
+            if let usual = verticalBackup {
+                source = usual.source
+                candidates.append(AdFreeCandidate(key: "usual") {
+                    AdStream(links: usual.links, variants: usual.variants, source: usual.source)
+                })
             }
         }
-        guard autoplay, gen == loadGeneration,
-              let master = await autoplayLive(login: login, lowLatency: lowLatency),
-              !master.links.isEmpty, gen == loadGeneration else { return nil }
-        let links = LivePlaylistLoader.wrap(master.links, lowLatency: lowLatency)
-        switch await adEdgeWait(links, master.variants) {
-        case .some(0): return AdFreePick(links: links, variants: master.variants, source: nil)
-        case .some:    logger.info("PUB", "Pub aussi sur le flux autoplay", "pub gardée")
-        case .none:    logger.warn("PUB", "Flux autoplay injoignable", "pub gardée")
-        }
-        return nil
+        candidates += adFreeCandidates(login: login, current: source, lowLatency: lowLatency, tightEdge: lowLatency)
+        guard let found = await adBackup.finder.pick(candidates.filter { $0.key != except }, edge: { stream in
+            await adEdgeWait(stream.links, stream.variants)
+        }) else { return nil }
+        return AdFreePick(key: found.key, links: found.stream.links, variants: found.stream.variants,
+                          source: found.stream.source)
     }
 
     /// Secondes de pub au bord de la playlist lue avec ces liens (0 : sans
     /// pub, nil : injoignable).
     @MainActor private func adEdgeWait(_ links: QualityLinks, _ variants: [String: VariantInfo]) async -> TimeInterval? {
-        guard let url = links[currentQuality(links, variants: variants)].flatMap({ URL(string: $0) })
-            .flatMap({ LivePlaylistLoader.unwrap($0) }) else { return nil }
-        return await AdBreakMonitor.adWait(at: url, window: hqEdgeWindow, timeout: 3)
+        await AdBreakMonitor.adWait(playing: links[currentQuality(links, variants: variants)].flatMap { URL(string: $0) },
+                                    window: hqEdgeWindow)
     }
 
     /// Passage au flux sans pub `picked` ; `live` : les liens à retrouver.
     private func showAdBackup(_ picked: AdFreePick, remaining left: Int, from live: AdBackupLive) {
         var live = live
+        live.key = picked.key
         live.altSource = picked.source
         adBackup.current = live
         qualityLinks = picked.links
@@ -3584,7 +3593,8 @@ struct MainTabView: View {
         } else {
             liveSourceUsed = live.mainSource
             showHQNotice(store.t("hq_ad_fallback").replacingOccurrences(of: "{q}", with: q), once: "hq_ad_fallback")
-            logger.info("PUB", "Pause pub : flux autoplay de Twitch", "\(q) · \(left) s")
+            logger.info("PUB", picked.key == "portrait" ? "Pause pub : autre séance de l'image verticale"
+                                                        : "Pause pub : flux autoplay de Twitch", "\(q) · \(left) s")
         }
         // Pubs revenues juste après un retour : une minute de plus à chaque
         // fois, cinq au plus. Avant, la deuxième arrêtait ce secours jusqu'à
@@ -3594,42 +3604,44 @@ struct MainTabView: View {
     }
 
     /// Pub sur le flux de secours lui-même (aux heures chargées, Twitch en met
-    /// partout) : la source d'avant si elle n'en a plus, sinon l'autre flux de
-    /// secours. Rien sans pub : elle reste, et le retour suit son cours. Une
-    /// recherche toutes les 20 s au plus.
+    /// partout) : la source d'avant si elle n'en a plus, sinon un autre flux de
+    /// secours. Rien sans pub : elle reste, le retour suit son cours, et la
+    /// recherche reprend toutes les 5 s environ tant que la pub est à l'écran.
     private func adOnBackup(remaining left: Int) {
         guard store.adBackup, !adBackup.busy, playerPlaying, linksAreLive, !switchingSource, !closingPlayer,
               let live = adBackup.current, case .live(let channel)? = playerMode, let played = qualityLinks else { return }
-        if let last = adBackup.lastBackupTry, Date().timeIntervalSince(last) < 20 { return }
         adBackup.busy = true
-        adBackup.lastBackupTry = Date()
         let gen = loadGeneration
         let variants = qualityVariants
         Task { @MainActor in
-            // Bandeau resté de la source d'avant, ou pub qui finit : rien à faire.
-            let own = await adEdgeWait(played, variants) ?? 0
-            guard gen == loadGeneration else { return }
-            guard own > 0 else {
-                adBackup.busy = false
-                return
+            while true {
+                // Bandeau resté de la source d'avant, ou pub qui finit : rien à faire.
+                let own = await adEdgeWait(played, variants) ?? 0
+                guard gen == loadGeneration else { return }
+                guard own > 0 else { break }
+                let free = await adEdgeWait(live.main, live.mainVariants) == 0
+                var next: AdFreePick? = nil
+                if !free, gen == loadGeneration {
+                    next = await adFreePick(channel: channel, mainSource: live.mainSource, except: live.key)
+                }
+                guard gen == loadGeneration else { return }
+                guard adBackup.current != nil, store.adBackup, qualityLinks == played, playerPlaying, linksAreLive,
+                      !switchingSource, !closingPlayer else { break }
+                if free {
+                    logger.info("PUB", "Pub sur le flux de secours aussi", "retour à la source d'avant")
+                    returnFromAdBackup()
+                    break
+                }
+                if let next {
+                    logger.info("PUB", "Pub sur le flux de secours aussi", "autre flux de secours")
+                    showAdBackup(next, remaining: adBackup.breakLeft ?? left, from: live)
+                    break
+                }
+                try? await Task.sleep(nanoseconds: UInt64(AdFreeFinder.pace * 1_000_000_000))
+                guard gen == loadGeneration else { return }
+                guard adBackup.breakLeft != nil, qualityLinks == played else { break }
             }
-            let free = await adEdgeWait(live.main, live.mainVariants) == 0
-            var next: AdFreePick? = nil
-            if !free, gen == loadGeneration {
-                next = await adFreePick(channel: channel, mainSource: live.mainSource,
-                                        alternate: live.altSource == nil, autoplay: live.altSource != nil)
-            }
-            guard gen == loadGeneration else { return }
             adBackup.busy = false
-            guard adBackup.current != nil, qualityLinks == played, playerPlaying, linksAreLive,
-                  !switchingSource, !closingPlayer else { return }
-            logger.info("PUB", "Pub sur le flux de secours aussi",
-                        free ? "retour à la source d'avant" : next == nil ? "pub gardée" : "autre flux de secours")
-            if free {
-                returnFromAdBackup()
-            } else if let next {
-                showAdBackup(next, remaining: adBackup.breakLeft ?? left, from: live)
-            }
         }
     }
 
@@ -3693,6 +3705,18 @@ struct MainTabView: View {
         store.liveSourceName(id).replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression)
     }
 
+    /// Image verticale prise ou quittée pendant une pause pub : les liens
+    /// d'avant la pause, sans avis ; plus de retour prévu.
+    private func dropAdBackup() {
+        adBackupTask?.cancel()
+        adBackupTask = nil
+        guard let live = adBackup.current else { return }
+        adBackup.current = nil
+        qualityLinks = live.main
+        qualityVariants = live.mainVariants
+        liveSourceUsed = live.mainSource
+    }
+
     /// Fin de la pause pub : retour aux liens d'avant, dans la qualité qu'ils
     /// avaient (la qualité choisie n'a pas changé pendant la pause).
     private func returnFromAdBackup() {
@@ -3746,7 +3770,9 @@ struct MainTabView: View {
     private func setVertical(_ on: Bool) {
         guard on != verticalOn, linksAreLive, dvrSourceChannel == nil, !switchingSource else { return }
         if on {
-            guard let portrait = portraitMaster, let links = qualityLinks else { return }
+            guard let portrait = portraitMaster, qualityLinks != nil else { return }
+            dropAdBackup()
+            guard let links = qualityLinks else { return }
             // Retour prévu : l'image habituelle telle qu'elle est — sauf pendant
             // les qualités supérieures sans abonnement, dont les liens du compte
             // ont des pubs que plus rien ne contournerait (hqLive s'arrête ici) :
@@ -3767,6 +3793,7 @@ struct MainTabView: View {
             verticalOn = true
             logger.info("LECTEUR", "Image verticale (Dual Format)", "\(portrait.links.count) qualités, par Twitch")
         } else {
+            dropAdBackup()
             if let back = verticalBackup {
                 qualityLinks = back.links
                 qualityVariants = back.variants
@@ -4002,17 +4029,17 @@ private struct HQLive {
 /// Pauses pub d'un direct passées sur une autre source ou le flux autoplay
 /// de Twitch (AppStore.adBackup ; MainTabView.startAdBackup), remis à zéro à
 /// chaque lecture (resetHQLive).
+@MainActor
 private struct AdBackupSession {
     /// Sur l'autre source ou le flux autoplay en ce moment : les liens
     /// d'avant, pour le retour.
     var current: AdBackupLive? = nil
     /// Secondes restantes de la pause à l'écran (adBreakChanged), nil hors pause.
     var breakLeft: Int? = nil
-    /// Recherche du flux autoplay en cours, et dernier essai.
+    /// Recherche d'un flux sans pub en cours, et les flux déjà ouverts pour
+    /// elle (relus tant qu'ils ont une pub).
     var busy = false
-    var lastTry: Date? = nil
-    /// Dernière recherche pour une pub sur le flux de secours (adOnBackup).
-    var lastBackupTry: Date? = nil
+    let finder = AdFreeFinder()
     /// Dernier retour, et pubs revenues juste après (voir startAdBackup).
     var lastReturn: Date? = nil
     var quickAds = 0
@@ -4021,8 +4048,10 @@ private struct AdBackupSession {
     var off = false
 }
 
-/// Flux sans pub trouvé pour une pause (adFreePick) ; `source` nil : flux autoplay.
+/// Flux sans pub trouvé pour une pause (adFreePick), `key` dans sa liste ;
+/// `source` nil : flux autoplay, ou autre séance de l'image verticale.
 private struct AdFreePick {
+    let key: String
     let links: QualityLinks
     let variants: [String: VariantInfo]
     let source: String?
@@ -4033,6 +4062,8 @@ private struct AdBackupLive {
     let main: QualityLinks
     let mainVariants: [String: VariantInfo]
     let mainSource: String?
+    /// Flux lu pendant la pause (AdFreePick.key).
+    var key: String? = nil
     /// Autre source lue pendant la pause (« twitch », « bg ») ; nil : flux autoplay.
     var altSource: String? = nil
 }

@@ -36,7 +36,11 @@ concurrency:
 jobs:
   build-mac:
     name: Build Mac Catalyst app
-    runs-on: macos-latest
+    # Image GitHub « xcode-27 » (Xcode 27.1), comme le build iPhone : en
+    # décembre 2026, les machines macos-latest (macOS arm64) manquaient chez
+    # GitHub et les builds restaient sans machine (« not acquired by Runner »).
+    # L'app Mac demande toujours macOS 13 ou plus (minimum iOS 16).
+    runs-on: xcode-27
     permissions:
       contents: write
     steps:

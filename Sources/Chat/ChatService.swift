@@ -124,6 +124,10 @@ final class ChatService: NSObject, ObservableObject {
     /// Le compte modère ce chat (badge `moderator`, `lead_moderator` ou
     /// `broadcaster` du USERSTATE) : outils de modération de la fiche.
     @Published private(set) var isModerator = false
+    /// Badges du compte dans ce salon, sans leur version (« subscriber »,
+    /// « vip »… du USERSTATE) ; nil tant que Twitch ne les a pas donnés (sans
+    /// compte, en lecture seule). Points de chaîne : message en mode abonnés.
+    @Published private(set) var roomBadges: Set<String>? = nil
 
     private func noteChatter(_ m: ChatMessage) {
         let login = m.userName.lowercased()
@@ -526,6 +530,7 @@ final class ChatService: NSObject, ObservableObject {
         isConnected = false; isAuthenticated = false
         localLogin = ""; localDisplayName = ""; localBadges = []
         isModerator = false
+        roomBadges = nil
         logger.info("CHAT", "IRC déconnecté")
     }
 
@@ -743,6 +748,13 @@ final class ChatService: NSObject, ObservableObject {
                 // Après un envoi : il est passé (voir removeRecentEcho).
                 if !sentEchoes.isEmpty { sentEchoes.removeFirst() }
                 handleUserInfo(irc)
+                // Avant l'attente des badges : un USERSTATE sans badge (tag
+                // vide) dit aussi « ni abonné, ni modo, ni VIP ».
+                if isAuthenticated && !readOnly {
+                    let names = (irc.tags["badges"] ?? "").split(separator: ",")
+                        .compactMap { $0.split(separator: "/").first.map(String.init) }
+                    roomBadges = Set(names)
+                }
                 if let raw = irc.tags["badges"] {
                     // ← badges résolu via BadgeService (URLs Helix réelles)
                     localBadges = await parseBadges(raw, channelId: channelId)

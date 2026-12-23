@@ -793,7 +793,11 @@ struct ChatView: View {
         }
         // ── Sheet points ─────────────────────────────────────────────
         .sheet(isPresented: $showPointsSheet) {
-            ChannelPointsSheet(service: pointsService) {
+            // Mode abonnés et badges du compte : « Envoyer un message en
+            // mode abonnés » n'est proposé qu'à qui ne peut pas y écrire.
+            ChannelPointsSheet(service: pointsService,
+                               subsOnly: chat.roomModes.subsOnly,
+                               roomBadges: chat.roomBadges) {
                 // L'utilisateur demande à connecter son compte pour les points.
                 // Session refusée (expirée, autre compte) : cookies effacés,
                 // sinon la page reprenait aussitôt l'ancienne session.

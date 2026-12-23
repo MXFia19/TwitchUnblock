@@ -888,5 +888,13 @@
  "Champ retiré de la requête": ["Field removed from the query", "Campo quitado de la consulta", "Поле удалено из запроса"],
  "Dernière année": ["Latest year", "Último año", "Последний год"],
  "Rétrospective disponible, annoncée sur l'accueil": ["Recap available, announced on Home", "Resumen disponible, anunciado en Inicio", "Итоги доступны, объявлены на главной"],
- "Rétrospective refusée par Twitch": ["Recap refused by Twitch", "Resumen rechazado por Twitch", "Twitch отказал в итогах"]
+ "Rétrospective refusée par Twitch": ["Recap refused by Twitch", "Resumen rechazado por Twitch", "Twitch отказал в итогах"],
+ "PiP parti seul en quittant l'app : lecture mise en pause": ["PiP started on its own when leaving the app: playback paused", "PiP iniciado solo al salir de la app: reproducción en pausa", "PiP запустился сам при выходе из приложения: воспроизведение на паузе"],
+ "✅ Message envoyé !": ["✅ Message sent!", "✅ ¡Mensaje enviado!", "✅ Сообщение отправлено!"],
+ "Envoi du message échoué (réseau)": ["Sending the message failed (network)", "Error al enviar el mensaje (red)", "Не удалось отправить сообщение (сеть)"],
+ "Message refusé": ["Message refused", "Mensaje rechazado", "Сообщение отклонено"],
+ "Abonnement lu": ["Subscription read", "Suscripción leída", "Подписка прочитана"],
+ "Abonnement illisible": ["Subscription unreadable", "Suscripción ilegible", "Не удалось прочитать подписку"],
+ "pas abonné": ["not subscribed", "no suscrito", "не подписан"],
+ "automatiques": ["automatic", "automáticas", "автоматических"]
 }

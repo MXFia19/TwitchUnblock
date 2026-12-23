@@ -3,6 +3,42 @@ import SwiftUI
 
 // MARK: – Models
 struct ChannelReward: Identifiable, Equatable {
+    /// Récompense personnalisée de la chaîne, ou l'une des deux récompenses
+    /// automatiques de Twitch gardées : message mis en évidence, message
+    /// en mode abonnés.
+    enum Kind: Equatable {
+        case custom, highlight, subMode
+
+        /// Type de Twitch (`automaticRewards { type }`) ; nil : un autre
+        /// (emotes, célébration…), pas gardé.
+        init?(automaticType: String) {
+            switch automaticType {
+            case "SEND_HIGHLIGHTED_MESSAGE":       self = .highlight
+            case "SINGLE_MESSAGE_BYPASS_SUB_MODE": self = .subMode
+            default: return nil
+            }
+        }
+
+        /// Mutation qui envoie le message ; nil : rachat ordinaire.
+        var mutationField: String? {
+            switch self {
+            case .custom:    return nil
+            case .highlight: return "sendHighlightedChatMessage"
+            case .subMode:   return "sendChatMessageThroughSubscriberMode"
+            }
+        }
+
+        /// Nom et ligne sous le nom (textes de l'app) ; nil : ceux de la chaîne.
+        var titleKey: String? {
+            switch self {
+            case .custom:    return nil
+            case .highlight: return "points_auto_highlight"
+            case .subMode:   return "points_auto_submode"
+            }
+        }
+        var descKey: String? { titleKey.map { $0 + "_desc" } }
+    }
+
     let id: String
     let title: String
     let cost: Int
@@ -13,7 +49,41 @@ struct ChannelReward: Identifiable, Equatable {
     let prompt: String?
     let backgroundColor: String
     let imageURL: String?
+    var kind: Kind = .custom
+    /// Récompense automatique que la chaîne cache à ses abonnés.
+    var isHiddenForSubs = false
     var canRedeem: Bool { isEnabled && isInStock && !isPaused }
+    var isAutomatic: Bool { kind != .custom }
+
+    /// Plus long message des récompenses automatiques, en points de code
+    /// (comme Twitch, le site et l'app Android).
+    static let maxMessage = 500
+
+    /// Message des récompenses automatiques : une ligne (espaces multiples,
+    /// tabulations et retours à la ligne repliés en un espace, bords coupés),
+    /// 500 points de code au plus.
+    static func cleanMessage(_ s: String) -> String {
+        var scalars = String.UnicodeScalarView()
+        for u in s.unicodeScalars {
+            scalars.append(u.properties.generalCategory == .control ? " " : u)
+        }
+        let line = String(scalars).split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        return capped(line).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Texte coupé à `limit` points de code, entre deux caractères : jamais
+    /// un emoji (ni une lettre accentuée) coupé en deux.
+    static func capped(_ s: String, _ limit: Int = ChannelReward.maxMessage) -> String {
+        guard s.unicodeScalars.count > limit else { return s }
+        var out = "", n = 0
+        for ch in s {
+            let c = ch.unicodeScalars.count
+            if n + c > limit { break }
+            out.append(ch)
+            n += c
+        }
+        return out
+    }
 }
 
 // MARK: – Service
@@ -30,6 +100,11 @@ final class ChannelPointsService: ObservableObject {
     @Published var pendingClaimId: String? = nil
     @Published var lastBalanceChange: Int = 0
     @Published var needsWebLogin = false   // true = token web absent/invalide → login WKWebView requis
+    /// Abonné à la chaîne, lu avec la session web quand le chat ne le sait
+    /// pas (pas de USERSTATE) ; nil : pas encore lu, ou Twitch n'a pas répondu.
+    @Published private(set) var isSubscriber: Bool? = nil
+    /// Lecture de l'abonnement déjà demandée pour cette chaîne et ce compte.
+    private var subscriptionAsked = false
 
     private var channelId    = ""
     private var channelLogin = ""
@@ -94,6 +169,8 @@ final class ChannelPointsService: ObservableObject {
         self.viewerId     = viewerId ?? ""
         needsWebLogin     = false
         balanceKnown      = false
+        isSubscriber      = nil
+        subscriptionAsked = false
 
         isLoading = true; errorMsg = nil
         let start = Date()
@@ -613,25 +690,22 @@ final class ChannelPointsService: ObservableObject {
             logger.warn("POINTS", "Solde insuffisant", "manque \(formatted(missing)) pts")
             errorMsg = "\(t("points_missing")) \(formatted(missing)) \(translatePlural("points_unit", missing, lang))"; return false
         }
+        // Récompense automatique de Twitch : sa propre mutation, avec le message.
+        if let field = reward.kind.mutationField {
+            return await sendAutomatic(reward, field: field, message: userInput ?? "")
+        }
         // Le vrai champ GQL Twitch est `redeemCommunityPointsCustomReward`.
         // ⚠️ Anti-triche `PROPERTIES_MISMATCH` : cost + title + prompt doivent
         // correspondre EXACTEMENT à la config serveur de la récompense.
         //   - reward SANS saisie → prompt = celui de la récompense (null si vide)
         //   - reward AVEC saisie requise → prompt = texte saisi par le viewer
-        /// Chaîne GraphQL exacte, guillemets compris (mêmes échappements que
-        /// JSON : retours à la ligne, tabulations…). Une invite sur deux lignes
-        /// devenait une seule : refusée (PROPERTIES_MISMATCH) à chaque rachat.
-        func gqlLiteral(_ s: String) -> String {
-            (try? JSONSerialization.data(withJSONObject: s, options: [.fragmentsAllowed]))
-                .flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
-        }
         let txId      = UUID().uuidString
         let promptText = reward.isUserInputRequired ? (userInput ?? "") : (reward.prompt ?? "")
-        let promptField = promptText.isEmpty ? "prompt: null" : "prompt: \(gqlLiteral(promptText))"
+        let promptField = promptText.isEmpty ? "prompt: null" : "prompt: \(Self.gqlLiteral(promptText))"
         let mutation = """
         mutation { redeemCommunityPointsCustomReward(input: {
             channelID: "\(gqlStr(channelId))", cost: \(reward.cost), \(promptField),
-            rewardID: "\(gqlStr(reward.id))", title: \(gqlLiteral(reward.title)), transactionID: "\(txId)"
+            rewardID: "\(gqlStr(reward.id))", title: \(Self.gqlLiteral(reward.title)), transactionID: "\(txId)"
         }) { redemption { id } error { code } } }
         """
         // Rachat en NATIF avec le token integrity.
@@ -656,6 +730,85 @@ final class ChannelPointsService: ObservableObject {
         return true
     }
 
+    /// Chaîne GraphQL exacte, guillemets compris (mêmes échappements que
+    /// JSON : retours à la ligne, tabulations…). Une invite sur deux lignes
+    /// devenait une seule : refusée (PROPERTIES_MISMATCH) à chaque rachat.
+    private static func gqlLiteral(_ s: String) -> String {
+        (try? JSONSerialization.data(withJSONObject: s, options: [.fragmentsAllowed]))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
+    }
+
+    // MARK: – Récompenses automatiques (message mis en évidence, mode abonnés)
+    /// Envoie le message par la mutation de la récompense, au prix lu (celui
+    /// de la chaîne, ou celui de Twitch par défaut), en natif avec le jeton
+    /// d'intégrité comme un rachat. Le message revient tout seul dans le
+    /// chat par l'IRC (`msg-id=highlighted-message` ou `skip-subs-mode-message`).
+    private func sendAutomatic(_ reward: ChannelReward, field: String, message: String) async -> Bool {
+        let text = ChannelReward.cleanMessage(message)
+        guard !text.isEmpty else { errorMsg = t("points_error"); return false }
+        let mutation = """
+        mutation { \(field)(input: {
+            channelID: "\(gqlStr(channelId))", cost: \(reward.cost),
+            message: \(Self.gqlLiteral(text)), transactionID: "\(UUID().uuidString)"
+        }) { error { code } } }
+        """
+        guard let json   = await nativeMutation(body: ["query": mutation], tag: field),
+              let data   = json["data"]  as? [String: Any],
+              let result = data[field]   as? [String: Any]
+        else {
+            logger.error("POINTS", "Envoi du message échoué (réseau)", nil)
+            errorMsg = t(integrityFailed ? "points_integrity_error" : "points_network_error")
+            return false
+        }
+        // `error` nul : envoyé. Présent sans code : refus quand même.
+        if let err = result["error"] as? [String: Any] {
+            let code = err["code"] as? String ?? "UNKNOWN"
+            logger.warn("POINTS", "Message refusé", code)
+            errorMsg = automaticErrorLabel(code); return false
+        }
+        let newBalance = max(0, balance - reward.cost)
+        logger.success("POINTS", "✅ Message envoyé !",
+                       "« \(reward.title) » · reste: \(formatted(newBalance)) pts")
+        balance = newBalance; errorMsg = nil
+        return true
+    }
+
+    /// Abonnement du compte à la chaîne (session web), pour le message en
+    /// mode abonnés et les récompenses cachées aux abonnés, quand le chat ne
+    /// le sait pas. Une fois par chaîne ; un échec permet un nouvel essai.
+    func loadSubscription() async {
+        guard !subscriptionAsked, isSubscriber == nil, !token.isEmpty, !channelLogin.isEmpty else { return }
+        subscriptionAsked = true
+        let login = channelLogin
+        let query = "{ user(login: \"\(gqlStr(login))\") { self { subscriptionBenefit { id } } } }"
+        let json = try? await gqlAuth(query, tag: "subscription") as? [String: Any]
+        guard login == channelLogin else { return }
+        guard let data = json?["data"] as? [String: Any],
+              let user = data["user"] as? [String: Any],
+              let me   = user["self"] as? [String: Any]
+        else {
+            subscriptionAsked = false
+            logger.warn("POINTS", "Abonnement illisible", nil)
+            return
+        }
+        let subscribed = (me["subscriptionBenefit"] as? [String: Any]) != nil
+        isSubscriber = subscribed
+        logger.debug("POINTS", "Abonnement lu", subscribed ? "abonné" : "pas abonné")
+    }
+
+    /// Refus d'un message des récompenses automatiques (`SendCopoMessageError`).
+    private func automaticErrorLabel(_ code: String) -> String {
+        let c = code.uppercased()
+        func has(_ parts: String...) -> Bool { parts.contains { c.contains($0) } }
+        if has("NOT_ENOUGH", "INSUFFICIENT") { return t("err_not_enough") }
+        if has("MISMATCH") { return t("err_properties_mismatch") }
+        if has("NOT_LIVE", "OFFLINE") { return t("err_stream_offline") }
+        if has("COOLDOWN", "LIMIT", "DISABLED", "PAUSED", "NOT_FOUND", "STOCK", "MAX", "ALREADY") {
+            return t("err_reward_unavailable")
+        }
+        return "\(t("points_error")) : \(code)"
+    }
+
     // MARK: – Fetch rewards (SANS auth — données publiques)
     private func fetchRewards() async -> [ChannelReward] {
         logger.debug("POINTS", "fetchRewards → channel(name:\(channelLogin))", nil)
@@ -666,6 +819,11 @@ final class ChannelPointsService: ObservableObject {
                 customRewards {
                     id title cost isEnabled isPaused isInStock
                     isUserInputRequired prompt backgroundColor
+                    image { url2x } defaultImage { url2x }
+                }
+                automaticRewards {
+                    id type cost defaultCost isEnabled isHiddenForSubs
+                    backgroundColor defaultBackgroundColor
                     image { url2x } defaultImage { url2x }
                 }
             }
@@ -681,7 +839,34 @@ final class ChannelPointsService: ObservableObject {
         guard settings["isEnabled"] as? Bool == true else {
             logger.info("POINTS", "Points désactivés", nil); return []
         }
-        guard let raw = settings["customRewards"] as? [[String: Any]] else {
+        let raw = settings["customRewards"] as? [[String: Any]] ?? []
+        // Récompenses automatiques de Twitch : les deux qui envoient un
+        // message, seulement si la chaîne les a allumées. Prix nul : celui
+        // de Twitch par défaut (la chaîne ne l'a pas changé).
+        let automatic: [ChannelReward] = (settings["automaticRewards"] as? [[String: Any]] ?? []).compactMap { r in
+            guard let id   = r["id"]   as? String,
+                  let type = r["type"] as? String,
+                  let kind = ChannelReward.Kind(automaticType: type),
+                  r["isEnabled"] as? Bool == true,
+                  let cost = (r["cost"] as? Int) ?? (r["defaultCost"] as? Int),
+                  cost > 0 else { return nil }
+            let color = [r["backgroundColor"], r["defaultBackgroundColor"]]
+                .compactMap { $0 as? String }
+                .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "#")) }
+                .first { !$0.isEmpty } ?? "9147FF"
+            return ChannelReward(
+                id: id, title: kind == .highlight ? "Highlight My Message" : "Send a Message in Sub-Only Mode",
+                cost: cost,
+                isEnabled: true, isInStock: true, isPaused: false,
+                isUserInputRequired: true, prompt: nil,
+                backgroundColor: color,
+                imageURL: (r["image"]        as? [String: Any])?["url2x"] as? String
+                       ?? (r["defaultImage"] as? [String: Any])?["url2x"] as? String,
+                kind: kind,
+                isHiddenForSubs: r["isHiddenForSubs"] as? Bool ?? false
+            )
+        }
+        guard !raw.isEmpty || !automatic.isEmpty else {
             logger.info("POINTS", "Aucune custom reward", nil); return []
         }
         let parsed: [ChannelReward] = raw.compactMap { r in
@@ -702,8 +887,9 @@ final class ChannelPointsService: ObservableObject {
             )
         }.filter { $0.isEnabled }
         logger.debug("POINTS", "Récompenses parsées",
-                     "\(parsed.count) actives · \(parsed.filter { $0.isPaused }.count) en pause")
-        return parsed
+                     "\(parsed.count) actives · \(parsed.filter { $0.isPaused }.count) en pause"
+                     + " · \(automatic.count) automatiques")
+        return parsed + automatic
     }
 
     // MARK: – Fetch balance (AVEC auth OAuth)

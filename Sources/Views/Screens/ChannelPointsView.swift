@@ -59,6 +59,11 @@ struct ChannelPointsButton: View {
 // MARK: – Sheet principale
 struct ChannelPointsSheet: View {
     @ObservedObject var service: ChannelPointsService
+    /// Chat en mode abonnés (réglages du chat, puis ROOMSTATE) : « Envoyer
+    /// un message en mode abonnés » n'est proposé que là.
+    var subsOnly = false
+    /// Badges du compte dans le salon (USERSTATE) ; nil : pas connus.
+    var roomBadges: Set<String>? = nil
     var onConnect: () -> Void = {}
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
@@ -76,6 +81,46 @@ struct ChannelPointsSheet: View {
 
     /// Coffre en cours de réclamation : roue, bouton grisé et inactif.
     private var claimBusy: Bool { claimTapped || service.isClaiming }
+
+    /// Badges qui laissent écrire en mode abonnés : le message payant ne
+    /// leur sert à rien.
+    private static let subsModeBadges: Set<String> = [
+        "subscriber", "founder", "moderator", "lead_moderator", "vip", "broadcaster"
+    ]
+
+    /// Abonné à la chaîne : badges du chat, sinon la session web ; nil : pas su.
+    private var isSubscriber: Bool? {
+        if let b = roomBadges { return b.contains("subscriber") || b.contains("founder") }
+        return service.isSubscriber
+    }
+
+    /// Peut écrire malgré le mode abonnés (abonné, modo, VIP, la chaîne) ;
+    /// sans les badges du chat, seul l'abonnement (session web) est connu.
+    private var bypassesSubsMode: Bool? {
+        if let b = roomBadges { return !b.isDisjoint(with: Self.subsModeBadges) }
+        return service.isSubscriber
+    }
+
+    /// Récompenses montrées : celles de la chaîne, « Mettre mon message en
+    /// évidence », et le message en mode abonnés seulement quand le chat
+    /// l'est et que le compte ne peut pas y écrire. Statut pas su : proposé
+    /// sans session web (le rachat demande alors de la connecter), caché sinon.
+    private var shownRewards: [ChannelReward] {
+        service.rewards.filter { r in
+            if r.isHiddenForSubs && isSubscriber == true { return false }
+            guard r.kind == .subMode else { return true }
+            guard subsOnly else { return false }
+            if let bypasses = bypassesSubsMode { return !bypasses }
+            return service.needsWebLogin
+        }
+    }
+
+    /// Abonnement à lire avec la session web : le chat ne le sait pas et une
+    /// récompense en dépend.
+    private var needsSubscription: Bool {
+        roomBadges == nil && service.isSubscriber == nil && !service.needsWebLogin && !service.isLoading
+            && service.rewards.contains { r in r.kind == .subMode ? subsOnly : r.isHiddenForSubs }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -195,7 +240,7 @@ struct ChannelPointsSheet: View {
                 }
                 Spacer()
 
-            } else if service.rewards.isEmpty {
+            } else if shownRewards.isEmpty {
                 Spacer()
                 VStack(spacing: 8) {
                     Image(systemName: "crown")
@@ -213,7 +258,7 @@ struct ChannelPointsSheet: View {
 
                         // ── Liste des récompenses ─────────────────────
                         LazyVStack(spacing: 1) {
-                            ForEach(service.rewards) { reward in
+                            ForEach(shownRewards) { reward in
                                 RewardRow(
                                     reward:    reward,
                                     // Solde inconnu : pas de « Insuff. » sur tout.
@@ -234,6 +279,10 @@ struct ChannelPointsSheet: View {
             }
         }
         .background(Color.tDark)
+        // Abonnement lu avec la session web quand le chat ne le sait pas.
+        .task(id: needsSubscription) {
+            if needsSubscription { await service.loadSubscription() }
+        }
         // ── Sheet saisie texte ──────────────────────────────────────
         .sheet(item: $rewardForInput) { reward in
             UserInputSheet(
@@ -247,7 +296,7 @@ struct ChannelPointsSheet: View {
                     isRedeeming = false
                     rewardForInput = nil
                     showResult(ok
-                        ? .success("« \(reward.title) » " + store.t("points_redeemed"))
+                        ? .success("« \(reward.displayTitle(store)) » " + store.t("points_redeemed"))
                         : .failure(service.errorMsg ?? store.t("points_error")))
                 }
             }
@@ -351,16 +400,17 @@ private struct RewardRow: View {
 
             // ── Titre + prompt ───────────────────────────────────────
             VStack(alignment: .leading, spacing: 3) {
-                Text(reward.title)
+                Text(reward.displayTitle(store))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(reward.canRedeem && canAfford ? .tText : .tMuted)
                     .lineLimit(2)
 
-                if let prompt = reward.prompt, !prompt.isEmpty {
+                if let prompt = reward.displayPrompt(store), !prompt.isEmpty {
                     Text(prompt)
                         .font(.system(size: 11))
                         .foregroundColor(.tMuted)
-                        .lineLimit(1)
+                        // Ligne de l'app (mode abonnés) : longue dans certaines langues.
+                        .lineLimit(reward.isAutomatic ? 2 : 1)
                 }
 
                 if !reward.isInStock {
@@ -395,7 +445,7 @@ private struct RewardRow: View {
                                 let ok = await service.redeem(reward: reward)
                                 localRedeeming = false
                                 onResult(ok
-                                    ? .success("« \(reward.title) » " + store.t("points_redeemed"))
+                                    ? .success("« \(reward.displayTitle(store)) » " + store.t("points_redeemed"))
                                     : .failure(service.errorMsg ?? store.t("points_error"))
                                 )
                             }
@@ -434,6 +484,19 @@ private struct RewardRow: View {
     }
 }
 
+// MARK: – Textes affichés
+private extension ChannelReward {
+    /// Nom : celui de la chaîne, ou le texte de l'app pour les récompenses
+    /// automatiques de Twitch (mêmes mots que le site et l'app Android).
+    func displayTitle(_ store: AppStore) -> String {
+        kind.titleKey.map { store.t($0) } ?? title
+    }
+    /// Ligne sous le nom : l'invite de la chaîne, ou celle de l'app.
+    func displayPrompt(_ store: AppStore) -> String? {
+        kind.descKey.map { store.t($0) } ?? prompt
+    }
+}
+
 // MARK: – Sheet saisie texte (pour les récompenses avec input)
 private struct UserInputSheet: View {
     let reward: ChannelReward
@@ -445,6 +508,14 @@ private struct UserInputSheet: View {
     @FocusState private var focused: Bool
     @Environment(\.dismiss) private var dismiss
 
+    /// Message envoyable : récompense automatique, une fois replié en une
+    /// ligne ; sinon du texte autre que des espaces.
+    private var canSend: Bool {
+        reward.isAutomatic
+            ? !ChannelReward.cleanMessage(userInput).isEmpty
+            : !userInput.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             // Handle
@@ -455,13 +526,13 @@ private struct UserInputSheet: View {
                 .padding(.bottom, 20)
 
             // Titre
-            Text(reward.title)
+            Text(reward.displayTitle(store))
                 .font(.system(size: 18, weight: .heavy))
                 .foregroundColor(.tText)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
 
-            if let prompt = reward.prompt, !prompt.isEmpty {
+            if let prompt = reward.displayPrompt(store), !prompt.isEmpty {
                 Text(prompt)
                     .font(.system(size: 13))
                     .foregroundColor(.tMuted)
@@ -491,6 +562,23 @@ private struct UserInputSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 20)
                 .lineLimit(3...6)
+                // Récompense automatique : 500 caractères au plus (points de
+                // code, comme Twitch), coupés sans casser un emoji.
+                .onChange(of: userInput) { value in
+                    guard reward.isAutomatic else { return }
+                    let capped = ChannelReward.capped(value)
+                    if capped != value { userInput = capped }
+                }
+
+            if reward.isAutomatic {
+                let count = userInput.unicodeScalars.count
+                Text(verbatim: "\(count)/\(ChannelReward.maxMessage)")
+                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                    .foregroundColor(count >= ChannelReward.maxMessage ? .tWarning : .tMuted)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 6)
+            }
 
             // Boutons
             HStack(spacing: 12) {
@@ -513,12 +601,11 @@ private struct UserInputSheet: View {
                         }
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(userInput.trimmingCharacters(in: .whitespaces).isEmpty
-                                ? Color.tMuted.opacity(0.4) : Color.tPrimary)
+                    .background(canSend ? Color.tPrimary : Color.tMuted.opacity(0.4))
                     .foregroundColor(.white)
                     .cornerRadius(12)
                 }
-                .disabled(userInput.trimmingCharacters(in: .whitespaces).isEmpty || isRedeeming)
+                .disabled(!canSend || isRedeeming)
             }
             .padding(.horizontal, 20)
             .padding(.top, 16)

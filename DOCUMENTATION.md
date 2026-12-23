@@ -820,6 +820,17 @@ iPhone apps.
   While a chest is waiting, the points sheet has a "Claim bonus" button: once
   tapped (or while an automatic claim runs), it shows a spinner and stays
   greyed out until Twitch answers; extra taps are ignored.
+  🧪 Twitch's own **Highlight My Message** and **Send a Message in Sub-Only
+  Mode** sit in the same list, sorted by price with the channel's rewards,
+  with Twitch's icon and color, when the channel turned them on and at its
+  price (or Twitch's default one): write a message (one line, 500 characters
+  at most, with a counter), it's sent with your web session and comes back in
+  the chat by itself, highlighted for the first (Settings → Chat → Plain
+  highlighted messages applies). The second only shows while the chat is
+  subscriber-only, and never to a subscriber, moderator, VIP or the channel
+  itself (badges from the chat, otherwise your subscription read with the
+  web session); a reward the channel hides from subscribers is hidden from
+  them too.
   Raids are joined with your Twitch web session, like on twitch.tv, so the raid
   bonus is earned too (main player; the raid banner shows it).
   Settings → Channel points tracks, like drops, the time watched and the points

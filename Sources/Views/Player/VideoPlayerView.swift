@@ -48,7 +48,9 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
         let vc = AVPlayerViewController()
         // Mode multitâche de LiveContainer : pas d'image dans l'image.
         vc.allowsPictureInPicturePlayback = !HostEnvironment.pipBlocked
-        vc.canStartPictureInPictureAutomaticallyFromInline = !HostEnvironment.pipBlocked
+        // Ni départ seul en quittant l'app avec « Lecture en arrière-plan »
+        // sur « Pause » (le bouton PiP reste).
+        vc.canStartPictureInPictureAutomaticallyFromInline = Coordinator.startsPiPWithApp
         if HostEnvironment.pipBlocked { HostEnvironment.notePiPBlocked() }
         vc.showsPlaybackControls = true
         vc.delegate = context.coordinator
@@ -404,6 +406,16 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
             logger.info("LECTEUR", "PiP démarré", "lecteur natif")
             PlayerPiP.shared.started(by: self)
             onPiPStart()
+            // Parti seul en quittant l'app alors que « Lecture en arrière-plan »
+            // est sur « Pause » (plein écran d'Apple : AVKit le démarre quoi
+            // qu'on lui dise, voir PlayerPiP.startedAgainstSetting) : la
+            // lecture s'arrête. Rien de public pour fermer la fenêtre ici.
+            if PlayerPiP.startedAgainstSetting, let player = playerRef,
+               player.timeControlStatus != .paused {
+                logger.info("LECTEUR", "PiP parti seul en quittant l'app : lecture mise en pause", "réglage · lecteur natif")
+                player.pause()
+                interruptions?.settle()
+            }
         }
         func playerViewController(_ playerViewController: AVPlayerViewController,
                                   failedToStartPictureInPictureWithError error: Error) {
@@ -431,6 +443,9 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
         /// retire pas, il en restait un par lecteur ouvert.
         private var spatialObserver: NSObjectProtocol?
         private var goLiveObserver: NSObjectProtocol?
+        /// Réglage « Lecture en arrière-plan » : app passée en arrière-plan,
+        /// et réglage changé lecteur ouvert (départ automatique du PiP).
+        private var backgroundObservers: [NSObjectProtocol] = []
 
         override init() {
             super.init()
@@ -442,6 +457,44 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
             ) { [weak self] _ in self?.goLive() }
             interruptions = PlaybackInterruptions(name: "lecteur natif") { [weak self] since in
                 self?.resumeAfterInterruption(since: since)
+            }
+            // Observé ici et pas par la vue : SwiftUI ne met plus rien à jour
+            // une fois l'app en arrière-plan.
+            backgroundObservers = [
+                NotificationCenter.default.addObserver(
+                    forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+                ) { [weak self] _ in self?.enteredBackground() },
+                NotificationCenter.default.addObserver(
+                    forName: .tuBackgroundPlaybackChanged, object: nil, queue: .main
+                ) { [weak self] _ in
+                    self?.playerVC?.canStartPictureInPictureAutomaticallyFromInline = Coordinator.startsPiPWithApp
+                },
+            ]
+        }
+
+        /// PiP qui démarre seul en quittant l'app : ni dans LiveContainer
+        /// (multitâche), ni avec « Lecture en arrière-plan » sur « Pause »
+        /// (PlayerPiP.startsWithApp).
+        static var startsPiPWithApp: Bool { !HostEnvironment.pipBlocked && PlayerPiP.startsWithApp }
+
+        /// App passée en arrière-plan sans PiP, « Lecture en arrière-plan »
+        /// sur « Pause » : la lecture s'arrête, comme dans le lecteur immersif
+        /// (ImmersivePlayerModel.enteredBackground). Ce lecteur ne suivait pas
+        /// le réglage : la vidéo continuait écran verrouillé et dans une autre
+        /// app. Une seconde plus tard, comme là-bas : un PiP demandé exprès
+        /// (bouton du lecteur) garde la lecture. « Son seul » n'existe que dans
+        /// le lecteur immersif : ici, la lecture continue.
+        private func enteredBackground() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self, !self.tornDown, !self.pipShown, !PlayerPiP.shared.active,
+                      UIApplication.shared.applicationState == .background,
+                      UserDefaults.standard.string(forKey: "cfg_background_playback") == "pause",
+                      let player = self.playerRef, player.currentItem != nil,
+                      player.timeControlStatus != .paused else { return }
+                logger.info("LECTEUR", "Arrière-plan : lecture mise en pause", "réglage · lecteur natif")
+                player.pause()
+                // Pause voulue : la fin d'une interruption ne la relance pas.
+                self.interruptions?.settle()
             }
         }
 
@@ -473,11 +526,13 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
             for token in [spatialObserver, goLiveObserver, jumpObserver, rateObserver, stallObserver] {
                 if let token { NotificationCenter.default.removeObserver(token) }
             }
+            backgroundObservers.forEach { NotificationCenter.default.removeObserver($0) }
             spatialObserver = nil
             goLiveObserver = nil
             jumpObserver = nil
             rateObserver = nil
             stallObserver = nil
+            backgroundObservers = []
         }
 
         /// Fin d'une interruption du son : la lecture repart. VOD, clip, VOD

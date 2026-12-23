@@ -577,12 +577,20 @@ final class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(pipOnLeave, forKey: "cfg_pip_on_leave") }
     }
 
-    /// Écran verrouillé ou autre app, sans PiP (lecteur immersif) :
-    /// "continue" (la lecture continue, comme avant), "audio" (qualité audio
-    /// le temps de l'arrière-plan, l'image revient au retour) ou "pause".
-    /// Propre à l'appareil.
+    /// Écran verrouillé ou autre app, sans PiP : "continue" (la lecture
+    /// continue, comme avant), "audio" (lecteur immersif : qualité audio le
+    /// temps de l'arrière-plan, l'image revient au retour) ou "pause" (les
+    /// deux lecteurs, et plus de PiP qui démarre seul en quittant l'app,
+    /// voir PlayerPiP.startsWithApp). Propre à l'appareil.
     @Published var backgroundPlayback: String = "continue" {
-        didSet { UserDefaults.standard.set(backgroundPlayback, forKey: "cfg_background_playback") }
+        didSet {
+            UserDefaults.standard.set(backgroundPlayback, forKey: "cfg_background_playback")
+            // Lecteur ouvert (mini-lecteur, PiP) : le départ automatique du
+            // PiP suit tout de suite, sans attendre une autre vidéo.
+            if backgroundPlayback != oldValue {
+                NotificationCenter.default.post(name: .tuBackgroundPlaybackChanged, object: nil)
+            }
+        }
     }
 
     /// Place du chat en paysage : colonne, superposé à l'image, ou replié.

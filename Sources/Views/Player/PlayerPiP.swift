@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import UIKit
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Image dans l'image (PiP) du lecteur principal, entre les lecteurs et
@@ -47,6 +48,30 @@ final class PlayerPiP: ObservableObject {
     /// le chat attend sa fin avant de se démonter (ChatView.scheduleTeardown),
     /// comme pour le plein écran.
     var keepsPlayerAlive: Bool { active || leaveFallback != nil }
+
+    /// PiP qui démarre seul en quittant l'app (canStartPictureInPicture-
+    /// AutomaticallyFromInline, les deux lecteurs) : pas avec « Lecture en
+    /// arrière-plan » sur « Pause ». Il l'emportait sur ce réglage, qui
+    /// laisse un PiP en place (ImmersivePlayerModel.enteredBackground) : la
+    /// vidéo continuait dans la fenêtre, puis écran verrouillé. Le bouton PiP
+    /// et « PiP en quittant le lecteur », demandés exprès, restent. Les
+    /// lecteurs le relisent à chaque changement du réglage
+    /// (.tuBackgroundPlaybackChanged).
+    static var startsWithApp: Bool {
+        UserDefaults.standard.string(forKey: "cfg_background_playback") != "pause"
+    }
+
+    /// PiP qui vient de démarrer alors que l'app n'est plus au premier plan
+    /// (le bouton PiP et « PiP en quittant le lecteur » partent, eux, de
+    /// l'app ouverte), réglage sur « Pause » : parti seul malgré tout. AVKit
+    /// démarre le PiP d'une vidéo en plein écran quand on quitte l'app, quel
+    /// que soit canStartPictureInPictureAutomaticallyFromInline (documentation
+    /// d'Apple), et peut le faire pour une image qui prend toute la largeur
+    /// de l'écran. Les lecteurs mettent alors la lecture en pause, et ferment
+    /// la fenêtre quand ils le peuvent (le natif n'a rien pour ça).
+    static var startedAgainstSetting: Bool {
+        !startsWithApp && UIApplication.shared.applicationState != .active
+    }
 
     // MARK: Lecteurs
     /// Lecteur immersif dont le PiP est prêt (attachPiP). Les fermetures le
@@ -135,4 +160,10 @@ final class PlayerPiP: ObservableObject {
         logger.warn("LECTEUR", "PiP pas démarré : mini-lecteur", nil)
         fallback()
     }
+}
+
+extension Notification.Name {
+    /// Réglage « Lecture en arrière-plan » changé (AppStore) : les lecteurs
+    /// ouverts revoient le départ automatique du PiP (PlayerPiP.startsWithApp).
+    static let tuBackgroundPlaybackChanged = Notification.Name("TUBackgroundPlaybackChanged")
 }

@@ -597,6 +597,7 @@ enum LogTranslator {
         "PiP démarré": ["PiP started", "PiP iniciado", "PiP запущен"],
         "PiP en quittant le lecteur": ["PiP when leaving the player", "PiP al salir del reproductor", "PiP при выходе из плеера"],
         "PiP impossible": ["PiP couldn't start", "No se pudo iniciar PiP", "Не удалось запустить PiP"],
+        "PiP parti seul en quittant l'app : lecture mise en pause": ["PiP started on its own when leaving the app: playback paused", "PiP iniciado solo al salir de la app: reproducción en pausa", "PiP запустился сам при выходе из приложения: воспроизведение на паузе"],
         "PiP pas démarré : mini-lecteur": ["PiP didn't start: mini player", "PiP no se inició: minirreproductor", "PiP не запустился: мини-плеер"],
         "Plancher du direct": ["Live floor", "Mínimo del directo", "Минимум трансляции"],
         "Planning de \"": ["Schedule of \"", "Horario de \"", "Расписание \""],

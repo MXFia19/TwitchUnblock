@@ -33,7 +33,11 @@ env:
 jobs:
   build-tvos:
     name: Build tvOS app
-    runs-on: macos-latest
+    # Image GitHub « xcode-27 » (Xcode 27.1, SDK tvOS 27), comme l'iPhone et le
+    # Mac : en décembre 2026, les machines macos-latest (macOS arm64)
+    # manquaient chez GitHub et les builds restaient sans machine (« not
+    # acquired by Runner »). L'app demande toujours tvOS 16 ou plus.
+    runs-on: xcode-27
     permissions:
       contents: write
     steps:

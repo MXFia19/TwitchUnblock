@@ -283,7 +283,7 @@ let kArabicStrings: [String: String] = [
     "playlists": "المجموعات",
     "play_all": "تشغيل الكل",
     "videos_count": "%d فيديو",
-    "no_playlists": "لا توجد تشكيلات",
+    "no_playlists": "لا توجد مجموعات",
     "err_clip": "تعذر العثور على هذا المقطع",
     "period_day": "24 ساعة",
     "period_week": "7 أيام",

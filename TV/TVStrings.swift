@@ -690,7 +690,7 @@ private let tvStrings: [Lang: [String: String]] = [
         "tv_clips": "المقاطع",
         "tv_collections": "المجموعات",
         "tv_no_clips": "لا توجد مقاطع لهذه الفترة.",
-        "tv_no_collections": "لا توجد تشكيلات.",
+        "tv_no_collections": "لا توجد مجموعات.",
         "tv_live_section": "البث المباشر",
         "tv_resume_place": "صف «متابعة المشاهدة»",
         "tv_resume_top": "أعلى القنوات التي تبث مباشرة",

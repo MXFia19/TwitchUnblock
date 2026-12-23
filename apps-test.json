@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.146",
+          "buildVersion": "515",
+          "date": "2026-12-23T10:52:11Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-515/TwitchUnblock-Test-1.7.146.ipa",
+          "size": 5652441,
+          "commit": "89756e7f865ecc0b0655fb1a24c89623a9d5b209"
+        },
+        {
           "version": "1.7.145",
           "buildVersion": "514",
           "date": "2026-12-23T10:04:01Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
           "size": 5404622,
           "commit": "cde17758cf2d7c05a41249202b4fa86ceee473c1"
-        },
-        {
-          "version": "1.7.109",
-          "buildVersion": "476",
-          "date": "2026-12-12T10:29:30Z",
-          "localizedDescription": "- Top streams: filter by tag, like in a category. The Tag button next to the language keeps only the streams carrying every tag you pick, also with Load more.\n- iOS 17: after swiping the player down to the mini bar, the app no longer stops responding to touches.\n- VOD chat: when you scroll up to read older messages, the chat no longer slides down by itself as new messages arrive.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-476/TwitchUnblock.ipa",
-          "size": 5404500,
-          "commit": "558c26e7ce72257e006ada6799aa80d9947805b3"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.145",
-      "versionDate": "2026-12-23T10:04:01Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-514/TwitchUnblock-Test-1.7.145.ipa",
-      "size": 5633054
+      "version": "1.7.146",
+      "versionDate": "2026-12-23T10:52:11Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-515/TwitchUnblock-Test-1.7.146.ipa",
+      "size": 5652441
     }
   ],
   "news": []

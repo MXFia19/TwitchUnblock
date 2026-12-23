@@ -3,6 +3,11 @@
 # serveur, redirections comprises (deux serveurs locaux, sans Internet).
 set -eu
 cd "$(dirname "$0")/.."
+# AVPlayer suit toute redirection : seul VodUnmuteLoader.asset lui donne une adresse.
+if grep -rnE '(AVPlayerItem|AVPlayer|AVURLAsset|AVAsset)\(url:' Sources TV --include='*.swift' | grep -v '^Sources/Services/VodUnmute.swift:'; then
+  echo "Lecture sans contrôle du jeton : passer par VodUnmuteLoader.asset(url:)" >&2
+  exit 1
+fi
 test_dir=$(mktemp -d)
 server=
 trap '[ -z "$server" ] || kill "$server" 2>/dev/null || true; rm -rf "$test_dir"' EXIT HUP INT TERM
@@ -10,7 +15,8 @@ target=
 [ "$(uname)" != Darwin ] || target="-target $(uname -m)-apple-macosx13.0"
 # shellcheck disable=SC2086
 swiftc $target -swift-version 5 -module-cache-path "$test_dir/modules" \
-  Sources/Services/ProxyToken.swift Tests/ProxyTokenSupport.swift Tests/ProxyTokenTests.swift -o "$test_dir/proxy-token-tests"
+  Sources/Services/ProxyToken.swift Sources/Services/TwitchAdPlaylist.swift \
+  Tests/ProxyTokenSupport.swift Tests/ProxyTokenTests.swift -o "$test_dir/proxy-token-tests"
 python3 Tests/ProxyTokenServer.py "$test_dir/ports" &
 server=$!
 tries=0

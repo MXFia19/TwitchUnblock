@@ -232,7 +232,11 @@ final class DiscoverFeed: ObservableObject {
         guard let links = data.links, !links.isEmpty else { return (nil, data.avatar) }
         let pref = NetworkStatus.shared.isCellular ? "160" : "360"
         let key = preferredQualityKey(Array(links.keys), pref: pref, variants: data.variants)
-        return (links[key].flatMap { URL(string: $0) }, data.avatar)
+        guard let link = links[key], let url = URL(string: link) else { return (nil, data.avatar) }
+        // Lien d'un relais, avec le jeton du proxy : lu par l'app, comme dans
+        // le lecteur (VodUnmuteLoader.asset) ; les autres, directement.
+        guard ProxyToken.carriesToken(url) else { return (url, data.avatar) }
+        return (URL(string: LivePlaylistRewriter.wrap(link, lowLatency: false)), data.avatar)
     }
 
     // MARK: Aperçu sur la page d'une chaîne
@@ -309,7 +313,7 @@ final class DiscoverFeed: ObservableObject {
 
     private func attach(_ url: URL, key: String, cacheKey: String, loop: Bool) {
         guard !DiscoverGate.shared.blocked else { return }
-        let item = AVPlayerItem(url: url)
+        let item = AVPlayerItem(asset: VodUnmuteLoader.asset(url: url))
         item.preferredForwardBufferDuration = 2
         // Aperçu : ses erreurs restent hors du diagnostic du lecteur.
         PlaybackDiagnostics.ignore(item)

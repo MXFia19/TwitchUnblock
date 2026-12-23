@@ -2157,7 +2157,12 @@ carry it, and adds `&tu=` only to the `/api/proxy?url=…` addresses the app bui
 itself (VODs with muted parts), for our servers only; none known: one
 `GET /api/token` (4 s), else the address goes without, as before. A redirect to
 another server isn't followed when the address can carry the token, and a token
-that arrives through one isn't kept (`tools/test-proxy-token.sh`).
+that arrives through one isn't kept (`tools/test-proxy-token.sh`). Same during
+playback: AVPlayer follows any redirect without asking, so the app itself reads
+a playlist whose address carries the token (`VodUnmuteLoader.asset`: VODs with
+muted parts, and Discover previews through a relay; live playlists already were).
+Not covered: an AirPlay receiver, which reads the address itself, and a personal
+Worker in plain `http`.
 
 ### TestFlight
 

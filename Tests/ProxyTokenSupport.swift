@@ -18,7 +18,8 @@ enum APIConfig {
 // demande. Sur macOS, c'est la vraie méthode, comme dans l'app.
 extension URLSession {
     func tracedData(for request: URLRequest, delegate: URLSessionTaskDelegate? = nil) async throws -> (Data, URLResponse) {
-        try await withCheckedThrowingContinuation { done in
+        let delegate = delegate ?? ProxyToken.redirectGuard(for: request.url)
+        return try await withCheckedThrowingContinuation { done in
             let session = URLSession(configuration: .default, delegate: Reader(asking: delegate, done), delegateQueue: nil)
             session.dataTask(with: request).resume()
             session.finishTasksAndInvalidate()
@@ -52,7 +53,7 @@ private final class Reader: NSObject, URLSessionDataDelegate {
 #else
 extension URLSession {
     func tracedData(for request: URLRequest, delegate: URLSessionTaskDelegate? = nil) async throws -> (Data, URLResponse) {
-        try await data(for: request, delegate: delegate)
+        try await data(for: request, delegate: delegate ?? ProxyToken.redirectGuard(for: request.url))
     }
 }
 #endif

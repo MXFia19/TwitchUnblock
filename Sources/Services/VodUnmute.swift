@@ -110,23 +110,19 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
     /// original sondé « servi » puis refusé (403) arrêtait la lecture à chaque
     /// essai, la playlist réécrite et la sonde étant gardées — et rien ne la
     /// relançait. Les originaux de cette VOD ne sont alors plus crus
-    /// (`distrustOriginals`). Déjà en `tumuted://`, ou pas une playlist (clip
+    /// (`distrustOriginals`). `tumuted://` vers le proxy d'un Worker : le CDN,
+    /// de même. Déjà en `tumuted://` sur le CDN, ou pas une playlist (clip
     /// MP4, fichier téléchargé) : telle quelle.
     static func mutedSafe(_ url: URL) -> URL {
         if url.scheme == scheme, let plain = unwrap(url) {
             distrustOriginals(plain)
             return URL(string: wrapped(plain.absoluteString, mutedScheme)) ?? url
         }
-        guard url.scheme == "https",
-              url.path.hasSuffix(".m3u8") || url.path.hasSuffix("/api/proxy") else { return url }
-        var plain = url
-        if url.path.hasSuffix("/api/proxy"),
-           let inner = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-               .queryItems?.first(where: { $0.name == "url" })?.value,
-           let cdn = URL(string: inner), cdn.scheme == "https" {
-            plain = cdn
-        }
-        return URL(string: wrapped(plain.absoluteString, mutedScheme)) ?? url
+        guard let plain = unwrap(url), plain.scheme == "https",
+              plain.path.hasSuffix(".m3u8") || plain.path.hasSuffix("/api/proxy") else { return url }
+        let cdn = LivePlaylistRewriter.proxiedTarget(plain)
+        guard cdn != nil || url.scheme != mutedScheme else { return url }
+        return URL(string: wrapped((cdn ?? plain).absoluteString, mutedScheme)) ?? url
     }
 
     static func unwrap(_ url: URL) -> URL? {
@@ -141,22 +137,30 @@ final class VodUnmuteLoader: NSObject, AVAssetResourceLoaderDelegate {
         return link
     }
 
-    /// Élément de lecture : passe par le bon chargeur pour une adresse maison
+    /// Ce que lit AVPlayer : passe par le bon chargeur pour une adresse maison
     /// (`tuunmute://` : passages coupés ; `tulive://` : direct au plus près).
-    static func playerItem(url: URL) -> AVPlayerItem {
-        let item: AVPlayerItem
+    /// Une playlist https qui porte le jeton du proxy (VOD à passages coupés,
+    /// réécrite par un Worker) aussi, en `tumuted://` : demandée par AVPlayer,
+    /// elle suivait une redirection vers n'importe quel serveur, jeton
+    /// compris (ProxyToken). Aucun autre AVURLAsset dans l'app
+    /// (tools/test-proxy-token.sh le vérifie).
+    static func asset(url: URL) -> AVURLAsset {
+        let url = ProxyToken.carriesToken(url) ? URL(string: wrapped(url.absoluteString, mutedScheme)) ?? url : url
+        let asset = AVURLAsset(url: url)
         switch url.scheme {
         case scheme, mutedScheme:
-            let asset = AVURLAsset(url: url)
             asset.resourceLoader.setDelegate(shared, queue: shared.queue)
-            item = AVPlayerItem(asset: asset)
         case LivePlaylistLoader.scheme, LivePlaylistLoader.bufferedScheme:
-            let asset = AVURLAsset(url: url)
             asset.resourceLoader.setDelegate(LivePlaylistLoader.shared, queue: LivePlaylistLoader.shared.queue)
-            item = AVPlayerItem(asset: asset)
         default:
-            item = AVPlayerItem(url: url)
+            break
         }
+        return asset
+    }
+
+    /// Élément de lecture (voir `asset`), avec les réglages de l'app.
+    static func playerItem(url: URL) -> AVPlayerItem {
+        let item = AVPlayerItem(asset: asset(url: url))
         // Réglage « Audio spatial » : tous les lecteurs passent par ici.
         SpatialAudio.apply(to: item)
         #if os(iOS)

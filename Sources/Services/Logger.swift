@@ -521,8 +521,11 @@ enum NetTrace {
 
 extension URLSession {
     /// `data(for:)` noté au journal détaillé (NetTrace). Réglage coupé :
-    /// `data(for:)` tel quel, sans rien de plus.
+    /// `data(for:)` tel quel, sans rien de plus. Une adresse qui porte le
+    /// jeton du proxy ne suit pas une redirection vers un autre serveur
+    /// (ProxyToken.redirectGuard).
     func tracedData(for request: URLRequest, delegate: URLSessionTaskDelegate? = nil) async throws -> (Data, URLResponse) {
+        let delegate = delegate ?? ProxyToken.redirectGuard(for: request.url)
         guard AppLogger.isDetailed else { return try await self.data(for: request, delegate: delegate) }
         let start = Date()
         do {
@@ -537,8 +540,7 @@ extension URLSession {
 
     /// `data(from:)` noté au journal détaillé.
     func tracedData(from url: URL) async throws -> (Data, URLResponse) {
-        guard AppLogger.isDetailed else { return try await self.data(from: url) }
-        return try await tracedData(for: URLRequest(url: url))
+        try await tracedData(for: URLRequest(url: url))
     }
 }
 

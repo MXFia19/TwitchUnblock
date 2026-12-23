@@ -35,6 +35,7 @@ enum ProxyTokenTests {
         defer { UserDefaults.standard.removeObject(forKey: "proxy_session_token") }
         addresses()
         reception()
+        playback()
         let ports = CommandLine.arguments.dropFirst().compactMap { Int($0) }
         expect(ports.count == 2, "Two ports expected")
         try await redirects(home: "http://127.0.0.1:\(ports[0])", elsewhere: "http://127.0.0.1:\(ports[1])")
@@ -108,11 +109,40 @@ enum ProxyTokenTests {
         expect(stays(kAPIURL, "https://bg.twitchunblock.tech/x"), "Between our servers")
         expect(!stays(kAPIURL, "http://main.workers.example/x"), "Never down to http")
         expect(!stays(custom, "http://me.example/x"), "Never down to http (personal Worker)")
+        expect(!stays(custom, "https://me.example:9000/x"), "Another port is another server")
+        expect(!stays(custom, "https://x.me.example:8443/x"), "Another host is another server")
+        expect(stays("https://old.example/x", "https://old.example/y"), "A former personal Worker still answers itself")
+        expect(!stays("https://old.example/x", kAPIURL) && !stays("https://old.example/x", "https://evil.example/x"), "And nobody else")
         APIConfig.custom = "http://me.example"
         expect(stays("http://me.example", "https://me.example/x"), "The personal Worker may move up to https")
         APIConfig.custom = "http://main.workers.example"
         expect(!stays("http://main.workers.example", kAPIURL), "Our token never goes back to http")
         APIConfig.custom = nil
+    }
+
+    // MARK: Lecture
+    /// Une playlist avec le jeton passe par l'app, pas par AVPlayer.
+    static func playback() {
+        func carries(_ link: String) -> Bool { ProxyToken.carriesToken(URL(string: link)!) }
+        let link = kAPIURL + query + "&tu=x"
+        expect(carries(link), "Token seen")
+        expect(!carries(kAPIURL + query), "No token")
+        expect(!carries("https://a.example/api/proxy?url=https%3A%2F%2Fb.example%2F%3Ftu%3Dx"), "Not the inner address's")
+        expect(!carries("https://a.example/x.m3u8?menu=1&stu=x#tu=x") && !carries("https://a.example/tu=x"), "Only the real parameter")
+        expect(ProxyToken.redirectGuard(for: URL(string: link)) != nil, "Checked with a token")
+        expect(ProxyToken.redirectGuard(for: URL(string: kAPIURL + query)) == nil, "Followed as usual without one")
+        expect(ProxyToken.redirectGuard(for: nil) == nil, "No address")
+
+        let wrapped = URL(string: LivePlaylistRewriter.wrap(link, lowLatency: false))!
+        expect(LivePlaylistRewriter.isWrapped(wrapped) && ProxyToken.carriesToken(wrapped), "Read by the app, token kept")
+        expect(LivePlaylistRewriter.unwrap(wrapped).absoluteString == link, "The server gets the original address")
+
+        // VOD relancée après un arrêt : sur le CDN, sans le proxy ni le jeton.
+        let cdn = LivePlaylistRewriter.proxiedTarget(URL(string: link)!)
+        expect(cdn?.absoluteString == "https://cdn.example/x.m3u8", "Back to the CDN")
+        for other in ["https://cdn.example/x.m3u8?url=https%3A%2F%2Fb.example", kAPIURL + "/api/proxy", kAPIURL + "/api/proxy?url=http%3A%2F%2Fb.example"] {
+            expect(LivePlaylistRewriter.proxiedTarget(URL(string: other)!) == nil, "Not a proxied playlist: \(other)")
+        }
     }
 
     // MARK: Vraies redirections
@@ -143,9 +173,18 @@ enum ProxyTokenTests {
         let moved = try await body(home + "/moved")
         expect(moved.status == 307, "The redirect to another server isn't followed")
 
+        // Toute autre requête de l'app (playlists du lecteur comprises).
+        let playlist = URLRequest(url: URL(string: home + "/moved" + query + "&tu=secret-token")!)
+        let played = try await URLSession.shared.tracedData(for: playlist)
+        expect((played.1 as? HTTPURLResponse)?.statusCode == 307, "A playlist with the token isn't followed elsewhere")
+        let near = try await URLSession.shared.tracedData(for: URLRequest(url: URL(string: home + "/inside" + query + "&tu=secret-token")!))
+        expect(String(decoding: near.0, as: UTF8.self).hasPrefix("#EXTM3U"), "A playlist moved on the same server is read")
+
         let (data, _) = try await URLSession.shared.data(for: URLRequest(url: URL(string: elsewhere + "/seen")!))
         let seen = try JSONSerialization.jsonObject(with: data) as? [String]
         expect(seen == [], "The other server received nothing: \(seen ?? [])")
+        let free = try await URLSession.shared.tracedData(for: URLRequest(url: URL(string: home + "/moved" + query)!))
+        expect((free.1 as? HTTPURLResponse)?.statusCode == 200, "Without a token, redirects are followed as before")
         APIConfig.custom = nil
     }
 }

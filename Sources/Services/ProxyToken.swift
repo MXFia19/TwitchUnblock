@@ -17,7 +17,10 @@ import FoundationNetworking
 //  Jamais vers une autre adresse qu'un /api/proxy de nos serveurs ; le
 //  Worker personnel (Réglages experts) n'a que ses jetons à lui, jamais les
 //  nôtres. Une redirection n'y change rien : ni le jeton envoyé ni le jeton
-//  reçu ne passent d'un serveur à un autre (staysHome). Partagé avec l'Apple TV.
+//  reçu ne passent d'un serveur à un autre (staysHome). Le lecteur d'Apple,
+//  lui, suit n'importe quelle redirection sans rien demander : une playlist
+//  dont l'adresse porte le jeton est donc lue par l'app
+//  (VodUnmuteLoader.asset), jamais par lui. Partagé avec l'Apple TV.
 // ═══════════════════════════════════════════════════════════════════════════
 enum ProxyToken {
     private static let key = "proxy_session_token"
@@ -54,12 +57,30 @@ enum ProxyToken {
 
     // MARK: Redirections
     /// Une adresse atteinte par redirection depuis `url` partage-t-elle son
-    /// jeton ? Même portée (nos serveurs entre eux, le Worker personnel avec
-    /// lui-même), ou le Worker personnel qui passe en https sur le même hôte.
+    /// jeton ? Nos serveurs entre eux ; un autre (Worker personnel) avec
+    /// lui-même seulement, ou s'il passe en https sur le même hôte.
     static func staysHome(from url: URL, to target: URL?) -> Bool {
-        guard let target, let scope = scopeKey(of: url) else { return false }
-        if let other = scopeKey(of: target) { return other == scope }
-        return scope != ours && target.scheme == "https" && target.host?.lowercased() == url.host?.lowercased()
+        guard let target else { return false }
+        let from = scopeKey(of: url), to = scopeKey(of: target)
+        if from == ours || to == ours { return from == to }
+        guard let host = url.host?.lowercased(), target.host?.lowercased() == host else { return false }
+        return (target.scheme == url.scheme && target.port == url.port)
+            || (target.scheme == "https" && url.scheme == "http")
+    }
+
+    /// L'adresse porte-t-elle un jeton (paramètre `tu`) ? Adresses maison
+    /// (`tuunmute://`, `tulive://`…) comprises.
+    static func carriesToken(_ url: URL) -> Bool {
+        guard url.query?.contains("tu=") == true else { return false }
+        return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "tu" } == true
+    }
+
+    /// Contrôle des redirections pour une adresse qui porte le jeton ; nil
+    /// pour les autres, suivies comme d'habitude. Posé sur toutes les
+    /// requêtes de l'app par URLSession.tracedData (Logger.swift).
+    static func redirectGuard(for url: URL?) -> URLSessionTaskDelegate? {
+        guard let url, carriesToken(url) else { return nil }
+        return RedirectGuard()
     }
 
     /// Redirection vers un autre serveur : pas suivie, la réponse 3xx revient
@@ -75,7 +96,8 @@ enum ProxyToken {
         }
     }
 
-    /// Lecture d'une adresse qui peut porter le jeton (`stamp`).
+    /// Lecture chez un de nos serveurs, redirections contrôlées avec ou sans
+    /// jeton dans l'adresse (`stamp`, /api/token).
     static func data(for request: URLRequest) async throws -> (Data, URLResponse) {
         try await URLSession.shared.tracedData(for: request, delegate: RedirectGuard())
     }

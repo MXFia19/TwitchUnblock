@@ -332,6 +332,16 @@ enum LivePlaylistRewriter {
         return plain
     }
 
+    /// Playlist demandée au proxy d'un Worker (`…/api/proxy?url=<https…>`) :
+    /// son adresse d'origine, sur le CDN ; nil pour toute autre adresse.
+    static func proxiedTarget(_ url: URL) -> URL? {
+        guard url.path.hasSuffix("/api/proxy"),
+              let inner = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                  .queryItems?.first(where: { $0.name == "url" })?.value,
+              let target = URL(string: inner), target.scheme == "https" else { return nil }
+        return target
+    }
+
     /// Empreinte courte et stable d'une adresse (FNV-1a, 8 chiffres
     /// hexadécimaux) : la même adresse donne toujours le même chemin.
     private static func digest(_ text: String) -> String {

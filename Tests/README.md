@@ -25,7 +25,8 @@ The website's copy of the probe has its own checks: `node tools/silence-check.mj
 
 Compiles `Sources/Services/ProxyToken.swift` with `ProxyTokenTests.swift` and `ProxyTokenSupport.swift` (stand-ins for the app's constants and logged requests). `ProxyTokenServer.py` starts two local servers, "home" (the personal Worker) and "elsewhere", which records everything it receives. Needs `python3`.
 - which addresses get the token: our servers and the personal Worker only, each with its own; lookalike hosts, plain `http`, other paths never;
-- redirects: a token sent to one server never reaches another, and a token received through a redirect to another server isn't kept.
+- redirects: a token sent to one server never reaches another, and a token received through a redirect to another server isn't kept;
+- playback: a playlist whose address carries the token is read by the app, not by AVPlayer, which follows any redirect (the script also refuses an `AVPlayerItem(url:)` outside `VodUnmute.swift`).
 
 ## Live playlists
 

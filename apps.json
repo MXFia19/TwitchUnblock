@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.146",
+          "buildVersion": "515",
+          "date": "2026-12-23T10:52:11Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-515/TwitchUnblock-Test-1.7.146.ipa",
+          "size": 5652441,
+          "commit": "89756e7f865ecc0b0655fb1a24c89623a9d5b209"
+        },
+        {
           "version": "1.7.145",
           "buildVersion": "514",
           "date": "2026-12-23T10:04:01Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-501/TwitchUnblock-Test-1.7.132.ipa",
           "size": 5554197,
           "commit": "b7066ca4c664b7bf86b04c96c5ca79ebe98c1fb9"
-        },
-        {
-          "version": "1.7.131",
-          "buildVersion": "500",
-          "date": "2026-12-22T09:52:13Z",
-          "localizedDescription": "- Dragging a live's progress bar all the way to the left now opens the recording at its very start instead of jumping back to the live edge.\n- Exported backups are named after the platform, the app version and the date (twitchunblock-ios-1.7.130-2026-12-22.json).\n- New setting \"Blurred background instead of black bars\" (Settings → Player, off by default): a blurred copy of the video fills the bars.\n- Flex mode on the iPhone Duo (iOS 27.1): half folded like a laptop, the video goes above the fold, with the chat or the playback controls below.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-500/TwitchUnblock-Test-1.7.131.ipa",
-          "size": 5553966,
-          "commit": "ba346ec5c9b4889046db26d9982477c68406b5d5"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.145",
-      "versionDate": "2026-12-23T10:04:01Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-514/TwitchUnblock-Test-1.7.145.ipa",
-      "size": 5633054
+      "version": "1.7.146",
+      "versionDate": "2026-12-23T10:52:11Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-515/TwitchUnblock-Test-1.7.146.ipa",
+      "size": 5652441
     }
   ],
   "news": []

@@ -1,0 +1,27 @@
+name: Ad backup tests
+
+on:
+  pull_request:
+    paths:
+      - 'Sources/Services/AdBackup.swift'
+      - 'Tests/AdBackup*'
+      - 'tools/test-ad-backup.sh'
+      - '.github/workflows/test-ad-backup.yml'
+  push:
+    paths:
+      - 'Sources/Services/AdBackup.swift'
+      - 'Tests/AdBackup*'
+      - 'tools/test-ad-backup.sh'
+      - '.github/workflows/test-ad-backup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the ad backup checks
+        run: sh tools/test-ad-backup.sh

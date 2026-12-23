@@ -1287,7 +1287,7 @@ private func usherLiveURL(login: String, token: (value: String, signature: Strin
 // MARK: – Pauses pub : flux autoplay de Twitch
 /// Flux d'aperçu de Twitch (lecteur « autoplay », platform « android » : la
 /// vidéo qui se lance seule dans les listes de Twitch), lu le temps d'une
-/// pause pub de la source en cours (MainTabView.startAdBackup). 360p au plus,
+/// pause pub de la source en cours (adFreeCandidates). 360p au plus,
 /// mais Twitch n'y coud presque jamais de pub : mesuré depuis la Belgique les
 /// 08 et 09/12, il était sans pub pendant 301 des 304 pubs d'un jeton
 /// « embed » ouvert en même temps la nuit, et 125 sur 125 l'après-midi.
@@ -1314,27 +1314,39 @@ func autoplayLive(login: String, lowLatency: Bool) async -> MasterPlaylist? {
     return master
 }
 
-/// Autre source du direct pour une pause pub (MainTabView.startAdBackup),
-/// dans toutes ses qualités : Twitch officiel (jeton « embed » demandé depuis
-/// l'appareil) si la source en cours en est une autre, sinon le premier
-/// relais de l'ordre (source « bg »…). Une nouvelle séance : Twitch coud ses pubs par séance, et une pause
-/// sur une source manque souvent à l'autre (fb_mxj2xmid). nil : rien de
-/// joignable à temps.
-func alternateLive(login: String, current: String?, lowLatency: Bool) async -> (master: MasterPlaylist, source: String)? {
+/// Flux à essayer pendant une pause pub de la source `current`, dans l'ordre
+/// (AdFreeFinder prend le premier dont le bord est sans pub) :
+/// 1. une autre source, dans toutes ses qualités : Twitch officiel (jeton
+///    « embed » demandé depuis l'appareil), ou le premier relais si c'est
+///    déjà lui. Twitch coud ses pubs par séance, et une pause sur une source
+///    manque souvent à l'autre (fb_mxj2xmid) ;
+/// 2. le flux autoplay, 360p au plus ;
+/// 3. les autres relais, demandés seulement si les deux premiers ont une pub
+///    eux aussi (ou ne répondent pas).
+/// `lowLatency` : demandé à Twitch ; `tightEdge` : playlist lue au bord du
+/// direct (LivePlaylistLoader.wrap).
+func adFreeCandidates(login: String, current: String?, lowLatency: Bool, tightEdge: Bool) -> [AdFreeCandidate] {
     let login = login.lowercased()
-    guard login.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }), !login.isEmpty else { return nil }
-    if current == "twitch" {
-        for id in liveSourceSteps() {
-            guard let relay = LiveSourceList.relay(id), !RelayDown.active(relay) else { continue }
-            let found = await relayLiveLinks(id, relay: relay, login: login)
-            return found.links.isEmpty ? nil : (master: found, source: id)
-        }
-        return nil
+    guard login.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }), !login.isEmpty else { return [] }
+    let stream = { (master: MasterPlaylist, source: String?) -> AdStream? in
+        guard !master.links.isEmpty else { return nil }
+        return AdStream(links: LivePlaylistLoader.wrap(master.links, lowLatency: tightEdge),
+                        variants: master.variants, source: source)
     }
-    guard let token = await getAccessToken(id: login, isLive: true) else { return nil }
-    let found = await usherLiveLinks(login: login, token: token, lowLatency: lowLatency, timeout: 5)
-    if found.links.isEmpty { return nil }
-    return (master: found, source: "twitch")
+    let twitch = AdFreeCandidate(key: "twitch") {
+        guard let token = await getAccessToken(id: login, isLive: true) else { return nil }
+        return stream(await usherLiveLinks(login: login, token: token, lowLatency: lowLatency, timeout: 5), "twitch")
+    }
+    let autoplay = AdFreeCandidate(key: "autoplay") {
+        guard let master = await autoplayLive(login: login, lowLatency: lowLatency) else { return nil }
+        return stream(master, nil)
+    }
+    var relays = liveSourceSteps().compactMap { id -> AdFreeCandidate? in
+        guard id != current, let relay = LiveSourceList.relay(id), !RelayDown.active(relay) else { return nil }
+        return AdFreeCandidate(key: id) { stream(await relayLiveLinks(id, relay: relay, login: login), id) }
+    }
+    let first = current != "twitch" ? twitch : relays.isEmpty ? nil : relays.removeFirst()
+    return [first, autoplay].compactMap { $0 } + relays
 }
 
 // MARK: – Lives verticaux (Dual Format)

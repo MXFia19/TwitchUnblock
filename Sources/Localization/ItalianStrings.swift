@@ -886,7 +886,7 @@ let kItalianStrings: [String: String] = [
     "higher_qualities": "Qualità superiori (se il canale le offre)",
     "higher_qualities_sub": "1440p e oltre, a volte in HEVC o AV1, sui canali che trasmettono con Enhanced Broadcasting. Twitch le fornisce solo a un account connesso: il 1440p passa dal tuo account (sessione web, impostazione qui sopra). Senza abbonamento né Turbo, durante le pause pubblicitarie di Twitch la riproduzione passa a 1080p senza pubblicità, poi torna. Decodificati da questo dispositivo: {c}. Si applica alla prossima diretta aperta.",
     "ad_backup": "Durante le pause pubblicitarie: altra sorgente o 360p",
-    "ad_backup_sub": "Quando Twitch inserisce una pausa pubblicitaria nella diretta, il player prova prima l’altra sorgente (Twitch ufficiale, o la Moldavia se guardi già tramite Twitch ufficiale) nella tua qualità; se ha anche lei una pubblicità, il flusso di anteprima di Twitch (“autoplay”), quasi sempre senza pubblicità ma al massimo in 360p. Torna alla tua sorgente a fine pausa. Se entrambi hanno una pubblicità, non cambia nulla.",
+    "ad_backup_sub": "Quando Twitch inserisce una pausa pubblicitaria nella diretta, il player prova prima l’altra sorgente (Twitch ufficiale, o la Moldavia se guardi già tramite Twitch ufficiale) nella tua qualità; se ha anche lei una pubblicità, il flusso di anteprima di Twitch (“autoplay”), quasi sempre senza pubblicità ma al massimo in 360p. Torna alla tua sorgente a fine pausa. Se tutti hanno una pubblicità, li controlla e passa al primo che si libera. Vale anche per le dirette multiple e il video verticale.",
     "q_auto": "Auto (segue la velocità)",
     "q_same_wifi": "Come con il Wi-Fi",
     "slow_network_quality": "Connessione lenta: qualità automatica",

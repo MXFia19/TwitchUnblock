@@ -424,9 +424,14 @@ iPhone apps.
   after it), it goes back, in the quality you had. In measurements on 8 and
   9 December 2026, that stream had no ad during 301 of the 304 ads of an
   embed-player token opened at the same time (night) and 125 of 125
-  (afternoon). If it has an ad too, or can’t be reached, nothing changes
-  (filtered ad, countdown), and the search goes on every 20 s for as long as
-  the break lasts. An ad on that stream itself sends the live back to its
+  (afternoon). If it has an ad too, or can’t be reached, the ad stays filtered
+  out (last picture, countdown) and the search goes on for as long as
+  the break lasts. 🧪 **Ads on every source at once**: the streams found stay
+  open and the edge of their playlists is read again every 5 to 10 s, so the
+  picture comes back on the first one whose ad ends, without waiting for the
+  whole break (a new session each time could start on an opening ad every
+  time); the other relays, if any, are asked then too. Until one is free, the
+  picture does stay still. An ad on that stream itself sends the live back to its
   source if it is free again, otherwise to the other backup; when ads come
   back within 30 s of a return, the next stay is one minute longer each time
   (5 at most) instead of giving up for the rest of the live, and only a
@@ -438,8 +443,13 @@ iPhone apps.
   edge of its playlist has no ad, its name shows in the player's source
   menu during the break, and the live goes back to your source the same
   way afterwards. Settings → Player → *During ad breaks: another source or
-  360p*, on by default. Main player only; Higher qualities through your
+  360p*, on by default. Higher qualities through your
   account keep their own switch to the 1080p ad-free source.
+  🧪 **Multi-live, vertical picture and Apple TV** do the same: each
+  multi-live tile switches on its own, in the mosaic's quality; the vertical
+  picture first tries a new session of itself, then your usual picture (shown
+  whole in the vertical frame), then the streams above; on Apple TV, the
+  player and the multi-live, with the setting in Account → Settings.
 * 🎚️ **A VOD quality the CDN refuses is skipped** — when Twitch's CDN refuses a
   quality of a VOD (HTTP 403/404, “You do not have permission…”), the player
   no longer stops on “Retry”: it sets that quality aside for this VOD and plays
@@ -1626,7 +1636,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Low latency mode** (*Mode latence basse*) — on by default · Stays as close to live as possible, like on Twitch. It may buffer a bit more on a slow connection. Applies to the next stream you open.
 - **Watch ad-free with my sub** (*Regarder sans pub avec mon abonnement*) — on by default · If you're subscribed to the channel (or have Turbo), the stream goes through your Twitch account: no ad breaks, just like on Twitch, and Twitch sees your account watching. Needs the web session. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
 - **Higher qualities (if the channel offers them)** (*Qualités supérieures (si la chaîne les propose)*) — off by default · 1440p and above, sometimes in HEVC or AV1, on channels using Enhanced Broadcasting; they go through your account (web session). Without a sub or Turbo, playback drops to 1080p without ads during Twitch ad breaks, then comes back. The row shows what this device can decode. Greyed out while “Watch ad-free with my sub” is off, and hidden while “No Twitch account” is on. Applies to the next stream you open.
-- **During ad breaks: another source or 360p** (*Pendant les pubs : autre source ou 360p*) — on by default · When Twitch puts an ad break (or an ad at the start) into the live, the player first tries the other source in your quality (official Twitch, or Moldova if you already watch through official Twitch); if it has an ad too, Twitch’s preview stream (the “autoplay” player, 360p at most), which Twitch almost never fills with ads. It comes back to your source and quality when the break is over. If both have an ad, nothing changes: the ad is filtered out and its countdown shows. Main player only (not multi-live), not with Higher qualities through your account (they have their own switch) nor the vertical picture. Synced with your Twitch account (Sync my settings).
+- **During ad breaks: another source or 360p** (*Pendant les pubs : autre source ou 360p*) — on by default · When Twitch puts an ad break (or an ad at the start) into the live, the player first tries the other source in your quality (official Twitch, or Moldova if you already watch through official Twitch); if it has an ad too, Twitch’s preview stream (the “autoplay” player, 360p at most), which Twitch almost never fills with ads. It comes back to your source and quality when the break is over. 🧪 If they all have an ad, it's filtered out, its countdown shows, and the player takes the first stream whose ad ends. 🧪 Also applies to multi-live and the vertical picture. Not with Higher qualities through your account (they have their own switch). Synced with your Twitch account (Sync my settings).
 - **Live source order** (*Ordre des sources du direct*) — default: Moldova (test), then Official Twitch (ads) (*Moldavie (test)*, *Twitch officiel (pubs)*) · Sources are tried in this order: if one doesn't answer, the next takes over. Reorder them with **Move up** / **Move down** (*Monter* / *Descendre*), or reset with **Default order** (*Ordre par défaut*). The list can gain or lose a relay without an app update: the default order follows it, and an order you changed keeps its first source. Your own sources and proxies go first, and picking a source in the player's menu moves it to the top. No source blocks the channel's own ad breaks; if you're subscribed, use “Watch ad-free with my sub”.
 - **My source** (*Ma source*) — empty by default · Address of your own luminous-ttv server (https://…); it goes to the top of the source order. **Add a source** (*Ajouter une source*) adds more, up to 5.
 - **My proxy** (*Mon proxy*) — empty by default · Your own HTTP proxy (host:port, e.g. a TTV LOL PRO proxy), with an optional **Username** and **Password** (*Identifiant* / *Mot de passe*). The playback token and the stream's playlists go through it; the video itself still comes from Twitch. It goes to the top of the source order, and the next source takes over if it doesn't answer. **Test the proxy** (*Tester le proxy*) checks it. Pasting user:pass@host:port fills the three fields, and **Add a proxy** (*Ajouter un proxy*) adds more, up to 5. The password stays in the device's keychain, never in the backup.
@@ -1773,6 +1783,7 @@ The Apple TV app keeps all its settings in the **Account** tab (*Compte*), the l
 - **Live source** (*Source du direct*) — Automatic · Where lives come from: *Automatic* (today the Moldova relay first, then official Twitch), *Moldova (test)* (a TwitchUnblock relay in Chisinau first) or *Official Twitch (ads)* (Twitch's own stream first, which can carry ads). When the first one doesn't answer, the next ones are tried, the TwitchUnblock server last; the player's **Live source** menu changes this setting too.
 - **Preferred quality** (*Qualité préférée*) — Source (original) · The quality lives, VODs and clips start in, or the closest one below when a stream doesn't have it: Source (original), 1080p, 720p, 480p, 360p, 160p or *Audio only* (sound alone). Picking a quality in the player's **Quality** menu replaces it; in multi-live, a lower choice also caps every tile.
 - **Spatial audio (headphones)** (*Audio spatial (écouteurs)*) — Off · Off keeps the sound in stereo, as in the Twitch app; On lets tvOS spatialize it in AirPods or headphones (a large-room effect). Applies from the next video.
+- **During ad breaks: another source or 360p** (*Pendant les pubs : autre source ou 360p*) 🧪 — On · When Twitch puts an ad in the live, the player and the multi-live switch to another source without ads, or to Twitch's preview stream (360p at most), then come back to your source and quality.
 - **“Continue watching” row** (*Rangée « Continuer à regarder »*) — Above live channels · Where Following shows the VODs you started on this Apple TV: *Above live channels*, *Below live channels* or *Hidden*. While the row shows, a **Live** title heads the live channels.
 - **Chat by default** (*Chat par défaut*) — Shown · Whether the chat sits on the picture of lives, VODs and clips (*Shown* or *Hidden*). A channel where you showed or hid it from the player's **Chat** menu keeps its own choice.
 - **Chat side** (*Côté du chat*) — Right · Default side of the chat on the picture: *Left* or *Right*. A channel where you moved it from the player keeps its own place.
@@ -1933,6 +1944,9 @@ publishes a stable `tv-N` release, with the iPhone app):
   shows its views, length, date and who clipped it.
 * Recognized live ad segments are filtered, with the same break countdown as
   on the iPhone. Playback waits when clean broadcast content is unavailable.
+  🧪 During a break, the player and each multi-live tile switch to another
+  source without ads, or to Twitch's preview stream (360p at most), then come
+  back, like on the iPhone.
 * During a channel's ad break the banner and its countdown show, but the sound
   isn't muted: tvOS's player has no button to bring it back.
 * Spatial audio is off by default: the sound stays stereo, as in the Twitch

@@ -850,7 +850,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "higher_qualities": "更高畫質（若頻道提供）",
     "higher_qualities_sub": "1440p 以上，有時為 HEVC 或 AV1，需頻道使用 Enhanced Broadcasting。Twitch 只提供給已登入的帳號：1440p 會走你的帳號（網頁工作階段，見上方設定）。沒有訂閱或 Turbo 時，Twitch 廣告時間會切到無廣告的 1080p，結束後再切回。由本裝置解碼：{c}。套用於你下次開啟的直播。",
     "ad_backup": "廣告時間：改用其他來源或 360p",
-    "ad_backup_sub": "Twitch 在直播中插入廣告時間時，播放器會先以你的畫質嘗試另一個來源（官方 Twitch；若你已透過官方 Twitch 觀看，則改用摩爾多瓦）；若它也有廣告，就切到 Twitch 的預覽串流（「autoplay」），它幾乎沒有廣告，但最高只有 360p。廣告時間結束後再回到你的來源。如果兩者都有廣告，則不會有任何改變。",
+    "ad_backup_sub": "Twitch 在直播中插入廣告時間時，播放器會先以你的畫質嘗試另一個來源（官方 Twitch；若你已透過官方 Twitch 觀看，則改用摩爾多瓦）；若它也有廣告，就切到 Twitch 的預覽串流（「autoplay」），它幾乎沒有廣告，但最高只有 360p。廣告時間結束後再回到你的來源。如果全部都有廣告，播放器會持續檢查，並切到第一個沒有廣告的來源。多直播和直式畫面也適用。",
     "q_auto": "自動（跟隨速度）",
     "q_same_wifi": "與 Wi-Fi 相同",
     "slow_network_quality": "連線較慢：自動畫質",

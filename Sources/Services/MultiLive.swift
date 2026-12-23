@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import SwiftUI
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -209,6 +210,10 @@ final class MultiTileModel: ObservableObject {
     /// Pause pub à l'écran (bandeau de la tuile), son coupé le temps qu'elle
     /// dure — seule la tuile qui a le son en a un à couper.
     let adBreaks = AdBreakWatcher()
+    /// Direct : pendant une pause pub, la tuile passe à un flux sans pub
+    /// (autre source, ou 360p), puis revient à sa source.
+    private let adBackup = AdBackupController()
+    private var adBreakSink: AnyCancellable?
     @Published private(set) var phase: Phase = .loading { didSet { onPlayState() } }
     /// En lecture mais à l'arrêt faute de données (roue légère sur la tuile).
     @Published private(set) var buffering = false
@@ -302,11 +307,51 @@ final class MultiTileModel: ObservableObject {
         self.onStarted = onStarted
         player.isMuted = true
         adBreaks.attach(player)
+        if vodId == nil { followAdBreaks() }
+    }
+
+    private func followAdBreaks() {
+        adBackup.candidates = { [weak self] main in
+            guard let self else { return [] }
+            return adFreeCandidates(login: self.login, current: main.source, lowLatency: false, tightEdge: false)
+        }
+        adBackup.edge = { [weak self] stream in
+            // Trois segments : le lecteur part de là (pas de faible latence ici).
+            await AdBreakMonitor.adWait(playing: self?.liveURL(stream), window: 20)
+        }
+        adBackup.ready = { [weak self] in
+            guard let self, self.phase == .playing || self.phase == .loading else { return false }
+            return self.player.currentItem != nil && self.player.timeControlStatus != .paused
+        }
+        adBackup.show = { [weak self] stream, _ in
+            guard let self, let url = self.liveURL(stream) else { return }
+            self.playLive(url)
+        }
+        // Le guetteur publie depuis le fil principal (sa minuterie).
+        adBreakSink = adBreaks.$remaining.sink { [weak self] left in
+            MainActor.assumeIsolated { self?.adBackup.breakChanged(left) }
+        }
+    }
+
+    /// Adresse à lire dans ces liens : la qualité de la mosaïque, ou la
+    /// variante audio_only d'une tuile en son seul.
+    private func liveURL(_ stream: AdStream) -> URL? {
+        (audioOnly ? MultiLive.audioOnlyURL(stream.links) : nil)
+            ?? MultiLive.pick(stream.links, count: count, variants: stream.variants)
+    }
+
+    private func playLive(_ url: URL) {
+        // Même fabrique que les autres lecteurs : audio spatial, pauses pub.
+        let item = VodUnmuteLoader.playerItem(url: url)
+        observe(item)
+        player.replaceCurrentItem(with: item)
+        player.play()
     }
 
     func start(count: Int) {
         self.count = count
         task?.cancel()
+        adBackup.end()
         stopMedia()
         phase = .loading
         if let vodId { startVod(vodId, count: count); return }
@@ -334,11 +379,8 @@ final class MultiTileModel: ObservableObject {
                 return
             }
             self.settleVariant(audio: audio != nil)
-            // Même fabrique que les autres lecteurs : audio spatial, pauses pub.
-            let item = VodUnmuteLoader.playerItem(url: url)
-            self.observe(item)
-            self.player.replaceCurrentItem(with: item)
-            self.player.play()
+            self.adBackup.begin(AdStream(links: links, variants: data.variants, source: data.source))
+            self.playLive(url)
         }
     }
 
@@ -435,6 +477,7 @@ final class MultiTileModel: ObservableObject {
         saveProgress()
         task?.cancel()
         task = nil
+        adBackup.end()
         stopMedia()
         adBreaks.detach()
     }
@@ -686,6 +729,12 @@ final class MultiTileModel: ObservableObject {
         if let item {
             guard failedItem !== item else { return }
             failedItem = item
+        }
+        // Flux de secours d'une pause pub : retour à la source de la tuile,
+        // sans compter une relance. Un élément déjà remplacé ne compte pas.
+        if adBackup.isActive {
+            if item == nil || item === player.currentItem { adBackup.failed() }
+            return
         }
         if let since = playingSince, Date().timeIntervalSince(since) >= 30 { restarts = 0 }
         playingSince = nil

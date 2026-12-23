@@ -1,6 +1,7 @@
 import SwiftUI
 import AVKit
 import AVFoundation
+import Combine
 
 // ═══════════════════════════════════════════════════════════════════════════
 //  Lecteur de l'app Apple TV : le lecteur natif de tvOS (barre de lecture,
@@ -154,6 +155,62 @@ final class TVPlayerModel: ObservableObject {
     /// tvOS n'a pas de bouton pour le remettre.
     let adBreaks = AdBreakWatcher(managesAudio: false, onBreak: { TVUsage.countAdBreak(roll: $0) })
 
+    /// Pendant une pause pub, le direct passe à un flux sans pub (autre
+    /// source, ou 360p), puis revient à sa source, comme sur l'iPhone.
+    private let adBackup = AdBackupController()
+    private var adBreakSink: AnyCancellable?
+    /// Qualité d'avant la pause, reprise au retour ; nil si une autre a été
+    /// choisie entre-temps (la qualité préférée la donne alors).
+    private var mainQuality: String?
+    /// Bascule dite une fois par lancement (avis du haut).
+    private static var adBackupTold = false
+
+    init() {
+        adBackup.candidates = { [weak self] main in
+            guard let self, case .live(let login, _)? = self.current else { return [] }
+            return adFreeCandidates(login: login, current: main.source, lowLatency: false, tightEdge: true)
+        }
+        adBackup.edge = { [weak self] stream in
+            guard let self else { return nil }
+            return await AdBreakMonitor.adWait(playing: stream.links[self.preferredQuality(stream)].flatMap { URL(string: $0) },
+                                               window: 20)
+        }
+        adBackup.ready = { [weak self] in
+            guard let self, self.isLive, let p = self.player, p.currentItem != nil else { return false }
+            return p.timeControlStatus != .paused
+        }
+        adBackup.show = { [weak self] stream, back in self?.showAdStream(stream, back: back) }
+        // Le guetteur publie depuis le fil principal (sa minuterie).
+        adBreakSink = adBreaks.$remaining.sink { [weak self] left in
+            MainActor.assumeIsolated { self?.adBackup.breakChanged(left) }
+        }
+    }
+
+    private func preferredQuality(_ stream: AdStream) -> String {
+        preferredQualityKey(Array(stream.links.keys), pref: session?.qualityPref ?? "source", variants: stream.variants)
+    }
+
+    /// Flux de secours d'une pause pub, ou retour à la source d'avant : liens,
+    /// qualités et source des menus suivent.
+    private func showAdStream(_ stream: AdStream, back: Bool) {
+        let before = back ? mainQuality : nil
+        if back {
+            mainQuality = nil
+        } else if links == adBackup.main?.links {
+            mainQuality = quality
+        }
+        links = stream.links
+        variants = stream.variants
+        liveSource = stream.source ?? adBackup.main?.source
+        TVUsage.adSource = liveSource
+        quality = before.flatMap { stream.links[$0] == nil ? nil : $0 } ?? preferredQuality(stream)
+        start(at: 0)
+        guard !back, !Self.adBackupTold else { return }
+        Self.adBackupTold = true
+        let height = variants[quality]?.height ?? 0
+        flash(tr("hq_ad_fallback").replacingOccurrences(of: "{q}", with: height > 0 ? "\(height)p" : quality), seconds: 6)
+    }
+
     /// VOD sans son chez Twitch (VodSilence) : sondée 4 s après le départ.
     private var silenceTask: Task<Void, Never>?
 
@@ -216,6 +273,8 @@ final class TVPlayerModel: ObservableObject {
             // lecteur tient le bord du direct au lieu de rester ~20 s derrière.
             links = LivePlaylistLoader.wrap(raw)
             variants = data.variants
+            mainQuality = nil
+            adBackup.begin(AdStream(links: links, variants: variants, source: data.source))
         case .vod(let id, let videoTitle, _):
             isLive = false
             title = videoTitle
@@ -359,6 +418,7 @@ final class TVPlayerModel: ObservableObject {
     /// Qualité choisie dans la barre : elle devient la qualité préférée.
     func setQuality(_ key: String, session: TVSession) {
         guard key != quality, links[key] != nil else { return }
+        mainQuality = nil
         logger.step("TV/LECTEUR", "Qualité choisie", "\(quality) → \(key)")
         quality = key
         if let pref = qualityPreference(for: key, among: Array(links.keys), variants: variants) {
@@ -394,6 +454,7 @@ final class TVPlayerModel: ObservableObject {
         itemFailed = false
         silenceTask?.cancel()
         silenceTask = nil
+        adBackup.end()
         adBreaks.detach()
         if let p = player, let id = vodId {
             let duration = p.currentItem?.duration.seconds ?? 0
@@ -435,6 +496,11 @@ final class TVPlayerModel: ObservableObject {
     /// sans avis ni relance, il fallait fermer et rouvrir.
     private func playbackFailed(_ url: URL, reason: String) {
         guard links[quality] == url.absoluteString, player != nil else { return }
+        // Flux de secours d'une pause pub : retour à la source d'avant.
+        if adBackup.isActive {
+            adBackup.failed()
+            return
+        }
         if url.scheme == VodUnmuteLoader.scheme {
             retryWithoutOriginals(url, reason: reason)
             return

@@ -1,0 +1,31 @@
+name: Compile check
+on:
+  push:
+    branches: [mxfia19/project-thread-k8p0as]
+permissions:
+  contents: read
+jobs:
+  compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { scheme: TwitchUnblock, dest: 'generic/platform=iOS' }
+          - { scheme: TwitchUnblockTV, dest: 'generic/platform=tvOS' }
+          - { scheme: TwitchUnblock, dest: 'generic/platform=macOS,variant=Mac Catalyst' }
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+          mkdir -p build
+          set +e
+          xcodebuild -project TwitchUnblock.xcodeproj -scheme ${{ matrix.scheme }} -configuration Release \
+            -derivedDataPath build/DD -destination '${{ matrix.dest }}' -skipPackagePluginValidation build \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS="" CODE_SIGNING_ALLOWED=NO > build/log 2>&1
+          S=$?
+          grep -E "error:|warning:.*(AdBackup|MultiLive|TVPlayer|MainTabView)" build/log | sort -u | head -60
+          grep -E "(AdBackup|MultiLive|TVPlayer|MainTabView)[^ ]*: warning" build/log | sort -u | head -30
+          tail -n 5 build/log
+          exit $S

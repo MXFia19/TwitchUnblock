@@ -1832,7 +1832,9 @@ These iPhone settings and features don't exist on the Apple TV, so there's nothi
 A first Apple TV app lives in `TV/` (target `TwitchUnblockTV`, tvOS 16+),
 built on its own by `.github/workflows/build-tvos.yml` and published as an
 unsigned `tv-test-N` pre-release (test builds; each push to `master`
-publishes a stable `tv-N` release, with the iPhone app):
+publishes a stable `tv-N` release, with the iPhone app). 🧪 Like the iPhone
+and Mac apps, it's compiled with Xcode 27.1 (tvOS 27 SDK, GitHub's `xcode-27`
+image):
 
 * Followed channels (sign in with a code or a QR code on twitch.tv/activate):
   the live ones, then the offline ones (most recently live first) to open
@@ -2042,6 +2044,8 @@ differently (no Live Activities, for instance).
 
 - It's built separately (`build-mac.yml`). A failure there blocks neither the
   iPhone nor the Apple TV builds.
+- 🧪 Like the iPhone app, it's compiled with Xcode 27.1 (GitHub's `xcode-27`
+  image), which finds a machine when `macos-latest` ones run short.
 - 🧪 It's compiled on every push to the test branch that changes `Sources/`,
   `Shared/`, `Info.plist`, `project.yml` or `build-mac.yml`, so an error that
   only affects the Mac shows up right away. These builds publish nothing: the

@@ -20,7 +20,8 @@ permissions:
 
 jobs:
   backup:
-    runs-on: xcode-27
+    # Foundation seulement : Swift est sur l'image Linux, moins demandée que les Mac.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Run the ad backup checks

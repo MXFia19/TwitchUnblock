@@ -21,6 +21,24 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.146",
+          "buildVersion": "515",
+          "date": "2026-12-23T10:52:11Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-515/TwitchUnblock-Test-1.7.146.ipa",
+          "size": 5652441,
+          "commit": "89756e7f865ecc0b0655fb1a24c89623a9d5b209"
+        },
+        {
+          "version": "1.7.145",
+          "buildVersion": "514",
+          "date": "2026-12-23T10:04:01Z",
+          "localizedDescription": "- Other improvements and fixes",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-514/TwitchUnblock-Test-1.7.145.ipa",
+          "size": 5633054,
+          "commit": "f509f6253e4a69e05ffb52b6100f17f208117d4a"
+        },
+        {
           "version": "1.7.143",
           "buildVersion": "512",
           "date": "2026-12-22T22:16:31Z",
@@ -271,34 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
           "size": 5404622,
           "commit": "cde17758cf2d7c05a41249202b4fa86ceee473c1"
-        },
-        {
-          "version": "1.7.109",
-          "buildVersion": "476",
-          "date": "2026-12-12T10:29:30Z",
-          "localizedDescription": "- Top streams: filter by tag, like in a category. The Tag button next to the language keeps only the streams carrying every tag you pick, also with Load more.\n- iOS 17: after swiping the player down to the mini bar, the app no longer stops responding to touches.\n- VOD chat: when you scroll up to read older messages, the chat no longer slides down by itself as new messages arrive.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-476/TwitchUnblock.ipa",
-          "size": 5404500,
-          "commit": "558c26e7ce72257e006ada6799aa80d9947805b3"
-        },
-        {
-          "version": "1.7.106",
-          "buildVersion": "475",
-          "date": "2026-12-11T11:56:52Z",
-          "localizedDescription": "- During an ad break, the live keeps going in 360p: the player switches to Twitch's preview stream, which almost never has ads, then comes back to your quality when the break is over (Settings → Player → During ad breaks: live in 360p, on by default).",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-475/TwitchUnblock.ipa",
-          "size": 5400686,
-          "commit": "6bf87ddd5ff610e408bfe04b3aeeec0909ef5f42"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.143",
-      "versionDate": "2026-12-22T22:16:31Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-512/TwitchUnblock-Test-1.7.143.ipa",
-      "size": 5630106
+      "version": "1.7.146",
+      "versionDate": "2026-12-23T10:52:11Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-515/TwitchUnblock-Test-1.7.146.ipa",
+      "size": 5652441
     }
   ],
   "news": []

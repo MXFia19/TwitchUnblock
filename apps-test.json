@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.151",
+          "buildVersion": "523",
+          "date": "2026-12-24T19:55:41Z",
+          "localizedDescription": "- Apple TV: you should no longer get signed out when the network drops while your session is being renewed\n- Arabic: corrected wording and terms across the app and the Apple TV app.\n- Channel Points: Highlight My Message and Send a Message in Sub-Only Mode, with the channel's price (the second only when the chat is subscriber-only)\n- Background playback set to Pause now really pauses: leaving the app no longer starts Picture-in-Picture on its own, and the video stops on the lock screen too (the PiP button still works)",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-523/TwitchUnblock-Test-1.7.151.ipa",
+          "size": 5672390,
+          "commit": "699f10db4b9dd46c363d334fdb395654422d70a7"
+        },
+        {
           "version": "1.7.146",
           "buildVersion": "515",
           "date": "2026-12-23T10:52:11Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-481/TwitchUnblock.ipa",
           "size": 5411103,
           "commit": "fb73e676d665421b52bbca399fa07a3a1b2bb1ab"
-        },
-        {
-          "version": "1.7.110",
-          "buildVersion": "479",
-          "date": "2026-12-12T18:39:30Z",
-          "localizedDescription": "- Opening a clip now says \"Loading clip...\" instead of \"Loading VOD...\"\n- The Playlists tab of a channel page now shows its playlists (Twitch refused the request, so it was always empty)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-479/TwitchUnblock.ipa",
-          "size": 5404622,
-          "commit": "cde17758cf2d7c05a41249202b4fa86ceee473c1"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.146",
-      "versionDate": "2026-12-23T10:52:11Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-515/TwitchUnblock-Test-1.7.146.ipa",
-      "size": 5652441
+      "version": "1.7.151",
+      "versionDate": "2026-12-24T19:55:41Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-523/TwitchUnblock-Test-1.7.151.ipa",
+      "size": 5672390
     }
   ],
   "news": []

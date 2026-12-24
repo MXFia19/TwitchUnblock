@@ -220,6 +220,12 @@ final class TVSession: ObservableObject {
     /// plus ; `unreachable` : pas de réponse (rien n'est effacé).
     func renew() async -> Renewal {
         if let renewing { return await renewing.value }
+        // Jeton de renouvellement à usage unique : app mise en arrière-plan
+        // (Apple TV en veille) avant la réponse, le nouveau était perdu et le
+        // suivant refusé. Le temps de finir est demandé à tvOS.
+        let time = TVBackgroundTime()
+        time.id = UIApplication.shared.beginBackgroundTask(withName: "renew") { time.end() }
+        defer { time.end() }
         let task = Task { await self.performRenew() }
         renewing = task
         let result = await task.value
@@ -228,17 +234,27 @@ final class TVSession: ObservableObject {
     }
 
     private func performRenew() async -> Renewal {
-        guard let refresh = Keychain.loadToken(Self.refreshKey) else { return .refused }
+        guard let refresh = Keychain.loadToken(Self.refreshKey) else {
+            logger.warn("TV/AUTH", "Renouvellement impossible : aucun jeton de renouvellement")
+            return .refused
+        }
         guard let json = await Self.post("https://id.twitch.tv/oauth2/token", [
             "client_id": kHelixClientID,
             "grant_type": "refresh_token",
             "refresh_token": refresh,
-        ]) else { return .unreachable }
+        ]) else {
+            logger.warn("TV/AUTH", "Renouvellement de la session : pas de réponse")
+            return .unreachable
+        }
         guard let access = json["access_token"] as? String else {
-            // Refus explicite (400 « Invalid refresh token ») seulement : une
-            // erreur du serveur de Twitch n'efface rien.
-            let status = json["status"] as? Int ?? 400
-            return (400 ..< 500).contains(status) ? .refused : .unreachable
+            // Refus explicite (400 « Invalid refresh token », 401) seulement :
+            // une erreur du serveur de Twitch, trop de demandes (429) ou une
+            // réponse qui ne vient pas de lui n'effacent rien.
+            let status = json["status"] as? Int ?? 0
+            let refused = status == 400 || status == 401
+            logger.warn("TV/AUTH", refused ? "Renouvellement de la session refusé" : "Renouvellement de la session en échec",
+                        "HTTP \(status) · \(json["message"] as? String ?? "?")")
+            return refused ? .refused : .unreachable
         }
         save(access: access, refresh: json["refresh_token"] as? String)
         return .renewed
@@ -367,6 +383,18 @@ final class TVSession: ObservableObject {
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         if code == 200 { return true }
         return code == 401 ? false : nil
+    }
+}
+
+/// Temps demandé à tvOS pour finir en arrière-plan (BackgroundTaskBox de
+/// l'app iPhone, dont AppStore.swift n'est pas dans l'app TV).
+private final class TVBackgroundTime {
+    var id: UIBackgroundTaskIdentifier = .invalid
+    // Pas d'annotation d'acteur : appelé aussi depuis le délai d'expiration.
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
     }
 }
 

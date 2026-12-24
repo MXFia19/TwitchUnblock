@@ -1863,6 +1863,10 @@ image):
   **Cancel** stops it, and an expired or refused code says so. The session is
   kept and renewed on its own (signed out only when Twitch refuses it, never
   for a network drop); **Sign out** removes the account from this Apple TV.
+  🧪 Twitch's renewal token works only once, so the session is renewed only
+  when Twitch rejects the current one (401), never after a failed load, and
+  the renewal finishes even if the app goes to the background. Only a 400 or
+  401 answer signs out, and each failed renewal is in **Recent errors**.
 * Offline followed channels (up to 200) show their avatar, their name and how
   long ago their last live ended (“2 days ago”); Select opens the channel's
   page.

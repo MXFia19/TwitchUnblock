@@ -496,16 +496,21 @@ struct TVFollowingTab: View {
         guard !loading else { return }
         lastLoad = Date()
         loading = true
-        if let list = try? await getFollowedStreams(token: token, userId: uid) {
-            streams = list
+        do {
+            streams = try await getFollowedStreams(token: token, userId: uid)
             failed = false
-        } else if let fresh = await session.renewToken(),
-                  let list = try? await getFollowedStreams(token: fresh, userId: uid) {
-            // Jeton expiré : renouvelé une fois.
-            streams = list
-            failed = false
-        } else {
-            failed = true
+        } catch {
+            // Jeton refusé (401) : renouvelé une fois. Jamais sur une panne
+            // réseau : le jeton de renouvellement ne sert qu'une fois, et une
+            // réponse perdue en route déconnectait l'Apple TV.
+            if (error as? URLError)?.code == .userAuthenticationRequired,
+               let fresh = await session.renewToken(),
+               let list = try? await getFollowedStreams(token: fresh, userId: uid) {
+                streams = list
+                failed = false
+            } else {
+                failed = true
+            }
         }
         loading = false
         // Ensuite : les lives s'affichent sans attendre la liste hors ligne.

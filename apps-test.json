@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.152",
+          "buildVersion": "524",
+          "date": "2026-12-26T09:07:25Z",
+          "localizedDescription": "- Sideloaded installs: tapping the Dynamic Island while a video plays should now open TwitchUnblock instead of another app (being tested)",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-524/TwitchUnblock-Test-1.7.152.ipa",
+          "size": 5674829,
+          "commit": "d6408b9aaa63084b457ea49fc1235ff644dbdc3c"
+        },
+        {
           "version": "1.7.151",
           "buildVersion": "523",
           "date": "2026-12-24T19:55:41Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-482/TwitchUnblock.ipa",
           "size": 5412842,
           "commit": "42191e9e1712e30b1c12a416b11fdabe75c07804"
-        },
-        {
-          "version": "1.7.112",
-          "buildVersion": "481",
-          "date": "2026-12-12T19:01:20Z",
-          "localizedDescription": "- During an ad break, the player now first tries your other source (official Twitch or Bulgaria) in your quality, and only falls back to the 360p preview stream if that one has an ad too\n- The ad-break setting is now called \"During ad breaks: another source or 360p\"\n- Your own channel no longer shows a Follow button (Twitch doesn't let an account follow itself)\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-481/TwitchUnblock.ipa",
-          "size": 5411103,
-          "commit": "fb73e676d665421b52bbca399fa07a3a1b2bb1ab"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.151",
-      "versionDate": "2026-12-24T19:55:41Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-523/TwitchUnblock-Test-1.7.151.ipa",
-      "size": 5672390
+      "version": "1.7.152",
+      "versionDate": "2026-12-26T09:07:25Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-524/TwitchUnblock-Test-1.7.152.ipa",
+      "size": 5674829
     }
   ],
   "news": []

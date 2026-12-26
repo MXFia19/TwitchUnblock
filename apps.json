@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.154",
+          "buildVersion": "526",
+          "date": "2026-12-26T15:32:17Z",
+          "localizedDescription": "- Background playback set to Audio only or Pause: leaving the app from a full-screen video no longer opens Picture in Picture",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-526/TwitchUnblock-Test-1.7.154.ipa",
+          "size": 5677688,
+          "commit": "30e0faf4655a350695c9028c28a1cfd5a2c43621"
+        },
+        {
           "version": "1.7.153",
           "buildVersion": "525",
           "date": "2026-12-26T13:04:31Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-509/TwitchUnblock-Test-1.7.140.ipa",
           "size": 5625687,
           "commit": "2fde7c616100437308b043ba743590bc664cbac3"
-        },
-        {
-          "version": "1.7.136",
-          "buildVersion": "505",
-          "date": "2026-12-22T16:20:54Z",
-          "localizedDescription": "- Predictions now say \"predict\" instead of \"bet\", like Twitch, and a few more Twitch names in every language\n- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-505/TwitchUnblock-Test-1.7.136.ipa",
-          "size": 5605244,
-          "commit": "ecc46af96c9d52ee5c0ba7940a4039e87a76048b"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.153",
-      "versionDate": "2026-12-26T13:04:31Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-525/TwitchUnblock-Test-1.7.153.ipa",
-      "size": 5675505
+      "version": "1.7.154",
+      "versionDate": "2026-12-26T15:32:17Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-526/TwitchUnblock-Test-1.7.154.ipa",
+      "size": 5677688
     }
   ],
   "news": []

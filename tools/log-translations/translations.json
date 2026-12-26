@@ -905,5 +905,6 @@
   "demandée": ["requested", "solicitada", "запрошено"],
   "signature illisible": ["signature unreadable", "firma ilegible", "подпись не читается"],
   "signée avec un autre identifiant": ["signed with another identifier", "firmada con otro identificador", "подписано с другим идентификатором"],
-  "signée avec son identifiant": ["signed with its own identifier", "firmada con su identificador", "подписано со своим идентификатором"]
+  "signée avec son identifiant": ["signed with its own identifier", "firmada con su identificador", "подписано со своим идентификатором"],
+  "PiP parti seul en quittant l'app : fenêtre fermée": ["PiP started on its own when leaving the app: window closed", "PiP iniciado solo al salir de la app: ventana cerrada", "PiP запустился сам при выходе из приложения: окно закрыто"]
 }

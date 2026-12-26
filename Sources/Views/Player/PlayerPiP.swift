@@ -50,27 +50,36 @@ final class PlayerPiP: ObservableObject {
     var keepsPlayerAlive: Bool { active || leaveFallback != nil }
 
     /// PiP qui démarre seul en quittant l'app (canStartPictureInPicture-
-    /// AutomaticallyFromInline, les deux lecteurs) : pas avec « Lecture en
-    /// arrière-plan » sur « Pause ». Il l'emportait sur ce réglage, qui
+    /// AutomaticallyFromInline, les deux lecteurs) : seulement avec « Lecture
+    /// en arrière-plan » sur « Continuer ». Sur « Audio uniquement », il
+    /// gardait l'image, et la Dynamic Island n'apparaissait pas (retour du
+    /// 26/12) ; sur « Pause », il l'emportait sur ce réglage, qui
     /// laisse un PiP en place (ImmersivePlayerModel.enteredBackground) : la
     /// vidéo continuait dans la fenêtre, puis écran verrouillé. Le bouton PiP
     /// et « PiP en quittant le lecteur », demandés exprès, restent. Les
     /// lecteurs le relisent à chaque changement du réglage
     /// (.tuBackgroundPlaybackChanged).
     static var startsWithApp: Bool {
-        UserDefaults.standard.string(forKey: "cfg_background_playback") != "pause"
+        !["audio", "pause"].contains(UserDefaults.standard.string(forKey: "cfg_background_playback") ?? "")
     }
 
     /// PiP qui vient de démarrer alors que l'app n'est plus au premier plan
     /// (le bouton PiP et « PiP en quittant le lecteur » partent, eux, de
-    /// l'app ouverte), réglage sur « Pause » : parti seul malgré tout. AVKit
+    /// l'app ouverte), réglage sur « Pause » ou « Audio uniquement » : parti
+    /// seul malgré tout. AVKit
     /// démarre le PiP d'une vidéo en plein écran quand on quitte l'app, quel
     /// que soit canStartPictureInPictureAutomaticallyFromInline (documentation
     /// d'Apple), et peut le faire pour une image qui prend toute la largeur
-    /// de l'écran. Les lecteurs mettent alors la lecture en pause, et ferment
-    /// la fenêtre quand ils le peuvent (le natif n'a rien pour ça).
+    /// de l'écran. Les lecteurs ferment alors la fenêtre quand ils le peuvent
+    /// (le natif n'a rien pour ça), et sur « Pause » mettent la lecture en
+    /// pause (`pausesInBackground`).
     static var startedAgainstSetting: Bool {
         !startsWithApp && UIApplication.shared.applicationState != .active
+    }
+
+    /// « Lecture en arrière-plan » sur « Pause ».
+    static var pausesInBackground: Bool {
+        UserDefaults.standard.string(forKey: "cfg_background_playback") == "pause"
     }
 
     // MARK: Lecteurs

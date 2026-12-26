@@ -410,7 +410,8 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
             // est sur « Pause » (plein écran d'Apple : AVKit le démarre quoi
             // qu'on lui dise, voir PlayerPiP.startedAgainstSetting) : la
             // lecture s'arrête. Rien de public pour fermer la fenêtre ici.
-            if PlayerPiP.startedAgainstSetting, let player = playerRef,
+            // Sur « Audio uniquement », elle continue donc dans la fenêtre.
+            if PlayerPiP.startedAgainstSetting, PlayerPiP.pausesInBackground, let player = playerRef,
                player.timeControlStatus != .paused {
                 logger.info("LECTEUR", "PiP parti seul en quittant l'app : lecture mise en pause", "réglage · lecteur natif")
                 player.pause()
@@ -473,8 +474,8 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
         }
 
         /// PiP qui démarre seul en quittant l'app : ni dans LiveContainer
-        /// (multitâche), ni avec « Lecture en arrière-plan » sur « Pause »
-        /// (PlayerPiP.startsWithApp).
+        /// (multitâche), ni avec « Lecture en arrière-plan » sur « Pause » ou
+        /// « Audio uniquement » (PlayerPiP.startsWithApp).
         static var startsPiPWithApp: Bool { !HostEnvironment.pipBlocked && PlayerPiP.startsWithApp }
 
         /// App passée en arrière-plan sans PiP, « Lecture en arrière-plan »

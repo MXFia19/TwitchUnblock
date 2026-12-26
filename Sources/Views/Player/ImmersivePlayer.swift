@@ -588,8 +588,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// App passée en arrière-plan sans PiP : la lecture continue (réglage par
     /// défaut), passe au son seul, ou s'arrête. Une seconde plus tard : le
     /// PiP automatique démarre juste après le passage, et l'emporte. Sur
-    /// « Pause », il ne démarre plus seul (PlayerPiP.startsWithApp) : seul un
-    /// PiP demandé exprès (bouton, lecteur quitté) garde la lecture.
+    /// « Pause » et « Audio uniquement », il ne démarre plus seul
+    /// (PlayerPiP.startsWithApp) : seul un PiP demandé exprès (bouton, lecteur
+    /// quitté) garde l'image.
     private func enteredBackground() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self, !self.tornDown, !self.pipActive, !PlayerPiP.shared.active,
@@ -1437,7 +1438,8 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         guard pip == nil, !tornDown, AVPictureInPictureController.isPictureInPictureSupported(),
               let p = AVPictureInPictureController(playerLayer: layer) else { return }
         p.delegate = self
-        // Pas avec « Lecture en arrière-plan » sur « Pause » (PlayerPiP.startsWithApp).
+        // Seulement avec « Lecture en arrière-plan » sur « Continuer »
+        // (PlayerPiP.startsWithApp).
         p.canStartPictureInPictureAutomaticallyFromInline = PlayerPiP.startsWithApp
         pip = p
         // Celui que « PiP en quittant le lecteur » et la mini-barre commandent.
@@ -1693,7 +1695,7 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
     /// vignette « lu en PiP », jusqu'à l'arrivée de l'image, puis filait vers
     /// le bas (fb_mx81145u).
     func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) {
-        // Parti seul malgré « Pause » (PlayerPiP.startedAgainstSetting) : le
+        // Parti seul malgré le réglage (PlayerPiP.startedAgainstSetting) : le
         // lecteur reste tel quel, la fenêtre va être refermée.
         guard !tornDown, !PlayerPiP.startedAgainstSetting else { return }
         onPiPWillStart()
@@ -1705,14 +1707,21 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
         // montrer, et ne doit rien retenir.
         guard !tornDown else { c.stopPictureInPicture(); return }
         // Parti seul en quittant l'app alors que « Lecture en arrière-plan »
-        // est sur « Pause » (PlayerPiP.startedAgainstSetting) : la lecture
-        // s'arrête et la fenêtre se ferme, comme sans PiP (enteredBackground).
+        // est sur « Pause » ou « Audio uniquement » (PlayerPiP.
+        // startedAgainstSetting) : la fenêtre se ferme, et la lecture s'arrête
+        // ou passe au son seul, comme sans PiP (enteredBackground).
         // Rien n'est noté comme PiP en cours : ni lecteur réduit, ni session
         // audio tenue.
         if PlayerPiP.startedAgainstSetting {
-            logger.info("LECTEUR", "PiP parti seul en quittant l'app : lecture mise en pause", "réglage")
             autoPiPRefused = true
-            setPlaying(false, fromApp: false)
+            if PlayerPiP.pausesInBackground {
+                logger.info("LECTEUR", "PiP parti seul en quittant l'app : lecture mise en pause", "réglage")
+                setPlaying(false, fromApp: false)
+            } else {
+                logger.info("LECTEUR", "PiP parti seul en quittant l'app : fenêtre fermée", "réglage")
+                // Le passage en arrière-plan a pu être traité avant ce départ.
+                enteredBackground()
+            }
             c.stopPictureInPicture()
             return
         }
@@ -1741,7 +1750,7 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
     func pictureInPictureController(_ c: AVPictureInPictureController,
                                     restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
         guard !tornDown else { completionHandler(false); return }
-        // Fenêtre refermée par le lecteur (PiP parti seul malgré « Pause ») :
+        // Fenêtre refermée par le lecteur (PiP parti seul malgré le réglage) :
         // il n'a pas bougé, rien à faire revenir.
         if autoPiPRefused { completionHandler(true); return }
         restoringUI = true

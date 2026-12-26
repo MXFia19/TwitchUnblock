@@ -580,8 +580,8 @@ final class AppStore: ObservableObject {
     /// Écran verrouillé ou autre app, sans PiP : "continue" (la lecture
     /// continue, comme avant), "audio" (lecteur immersif : qualité audio le
     /// temps de l'arrière-plan, l'image revient au retour) ou "pause" (les
-    /// deux lecteurs, et plus de PiP qui démarre seul en quittant l'app,
-    /// voir PlayerPiP.startsWithApp). Propre à l'appareil.
+    /// deux lecteurs). Sur ces deux derniers, plus de PiP qui démarre seul en
+    /// quittant l'app (PlayerPiP.startsWithApp). Propre à l'appareil.
     @Published var backgroundPlayback: String = "continue" {
         didSet {
             UserDefaults.standard.set(backgroundPlayback, forKey: "cfg_background_playback")

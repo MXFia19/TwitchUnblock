@@ -906,5 +906,7 @@
   "signature illisible": ["signature unreadable", "firma ilegible", "подпись не читается"],
   "signée avec un autre identifiant": ["signed with another identifier", "firmada con otro identificador", "подписано с другим идентификатором"],
   "signée avec son identifiant": ["signed with its own identifier", "firmada con su identificador", "подписано со своим идентификатором"],
-  "AVKit pas prêt après 2 s": ["AVKit not ready after 2 s", "AVKit no está listo tras 2 s", "AVKit не готов через 2 с"]
+  "AVKit pas prêt après 2 s": ["AVKit not ready after 2 s", "AVKit no está listo tras 2 s", "AVKit не готов через 2 с"],
+  "Arrière-plan : fenêtre PiP fermée": ["Background: PiP window closed", "Segundo plano: ventana PiP cerrada", "Фон: окно PiP закрыто"],
+  "PiP encore ouvert : source retirée": ["PiP still open: source removed", "PiP aún abierto: fuente retirada", "PiP всё ещё открыт: источник убран"]
 }

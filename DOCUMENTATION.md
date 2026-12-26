@@ -125,15 +125,17 @@ iPhone apps.
   On iOS 16, the app's player removes its controls a moment before it shrinks into the mini player: its seek bar used to stay drawn over the app. Once shrunk, it now moves behind the app: invisible, its video and chat could still take every touch, and the app stopped responding.
   A followed raid or the next VOD of **Play all** keeps playing in the same window: the player only changes what it plays (the window used to close while the sound went on).
 * 🌙 **Background playback** — Settings → Player: when the screen locks or you
-  switch to another app without Picture-in-Picture, the video keeps playing
+  switch to another app, the video keeps playing
   (default), switches to **audio only** (much less data; the picture comes
   back, same quality, when you return to the app), or **pauses**. 🧪 With
   **Pause** or **Audio only**, leaving the app no longer starts
   Picture-in-Picture on its own (it used to win over the setting: the video
   went on in the PiP window, and the Dynamic Island didn't show the player);
-  the PiP button still works. In full screen, iOS opened it anyway: the app's
-  player now only sets Picture-in-Picture up when you ask for it. The native player pauses too; it has no audio
-  only, so there the sound just goes on.
+  a window you opened yourself (PiP button, PiP when leaving the player) still
+  works inside the app and closes when you leave it. In full screen, iOS opened it anyway: the app's
+  player now only sets Picture-in-Picture up when you ask for it. The native player pauses too, but its
+  PiP window can't be closed by the app, and it has no audio only: there the
+  video or sound just goes on.
 * 🕰️ **Real time in VODs** — on a stream archive, the time of day each moment
   was streamed shows next to the timer and on the scrub bubble (“1:02:03 ·
   10:15 PM”), and ⋯ → **Go to a time of day** jumps straight to it (with the
@@ -1653,7 +1655,7 @@ A sheet opened with **Tabs, home, player, chat** (Settings → General → Custo
 - **Swipe from the edge to close** (*Fermer en glissant depuis le bord*) — off by default · Swipe in from the left edge of the screen to close the player, like ✕.
 - **Double-tap ±10 s on lives** (*Double appui en direct : ±10 s*) — on by default (a choice you made in an earlier version stays) · On a live, double-tap the left or right of the picture to go back or forward 10 s, like on a VOD and in the Android app. Turned off, double-tapping a live in landscape shows or hides the chat. With it on, double-tapping the middle third in landscape still shows or hides the chat.
 - **Volume and brightness by swiping** (*Volume et luminosité en glissant*) — off by default · In landscape, in the immersive player: swipe up or down on the right third of the picture for the volume, on the left third for the brightness. In the middle, swiping down still minimizes the player. Not offered on a Mac: the iPhone app through PlayCover, or the Mac app from its next build.
-- **Background playback** (*Lecture en arrière-plan*) — default: Keep playing · What happens with the screen locked or in another app, without PiP: **Keep playing**, **Audio only** (less data) or **Pause** (*Continuer / Audio uniquement / Pause*). Saved in the backup file. 🧪 With **Pause** or **Audio only**, PiP no longer starts on its own when you leave the app (both players); a PiP you start yourself keeps playing.
+- **Background playback** (*Lecture en arrière-plan*) — default: Keep playing · What happens with the screen locked or in another app, even in PiP: **Keep playing**, **Audio only** (less data) or **Pause** (*Continuer / Audio uniquement / Pause*). Saved in the backup file. 🧪 With **Pause** or **Audio only**, PiP no longer starts on its own when you leave the app (both players), and a PiP you opened yourself closes when you leave it (immersive player).
 - **Low latency mode** (*Mode latence basse*) — on by default · Stays as close to live as possible, like on Twitch. It may buffer a bit more on a slow connection. Applies to the next stream you open.
 - **Watch ad-free with my sub** (*Regarder sans pub avec mon abonnement*) — on by default · If you're subscribed to the channel (or have Turbo), the stream goes through your Twitch account: no ad breaks, just like on Twitch, and Twitch sees your account watching. Needs the web session. Hidden while “No Twitch account” is on. Synced with your Twitch account (Sync my settings).
 - **Higher qualities (if the channel offers them)** (*Qualités supérieures (si la chaîne les propose)*) — off by default · 1440p and above, sometimes in HEVC or AV1, on channels using Enhanced Broadcasting; they go through your account (web session). Without a sub or Turbo, playback drops to 1080p without ads during Twitch ad breaks, then comes back. The row shows what this device can decode. Greyed out while “Watch ad-free with my sub” is off, and hidden while “No Twitch account” is on. Applies to the next stream you open.

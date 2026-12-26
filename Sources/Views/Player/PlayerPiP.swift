@@ -56,7 +56,8 @@ final class PlayerPiP: ObservableObject {
     /// 26/12) ; sur « Pause », il l'emportait sur ce réglage, qui
     /// laisse un PiP en place (ImmersivePlayerModel.enteredBackground) : la
     /// vidéo continuait dans la fenêtre, puis écran verrouillé. Le bouton PiP
-    /// et « PiP en quittant le lecteur », demandés exprès, restent. Les
+    /// et « PiP en quittant le lecteur » marchent toujours dans l'app ; en la
+    /// quittant, leur fenêtre suit le réglage (closePiPForBackground). Les
     /// lecteurs le relisent à chaque changement du réglage
     /// (.tuBackgroundPlaybackChanged).
     static var startsWithApp: Bool {

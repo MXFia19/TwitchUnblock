@@ -999,7 +999,7 @@ let kItalianStrings: [String: String] = [
     "audio_comp": "Compressore audio",
     "audio_comp_sub": "Uniforma i suoni forti e i passaggi tranquilli, come quello di FrankerFaceZ.",
     "bg_playback": "Riproduzione in background",
-    "bg_playback_sub": "Schermo bloccato o altra app, senza PiP: la riproduzione continua, passa al solo audio (meno dati) o va in pausa.",
+    "bg_playback_sub": "Schermo bloccato o altra app, anche in PiP: la riproduzione continua, passa al solo audio (meno dati) o va in pausa.",
     "bg_playback_continue": "Continua",
     "bg_playback_audio": "Solo audio",
     "bg_playback_pause": "Pausa",

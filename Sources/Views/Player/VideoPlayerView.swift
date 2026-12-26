@@ -496,12 +496,12 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
         /// sur « Pause » : la lecture s'arrête, comme dans le lecteur immersif
         /// (ImmersivePlayerModel.enteredBackground). Ce lecteur ne suivait pas
         /// le réglage : la vidéo continuait écran verrouillé et dans une autre
-        /// app. Une seconde plus tard, comme là-bas : un PiP demandé exprès
-        /// (bouton du lecteur) garde la lecture. « Son seul » n'existe que dans
+        /// app. Une seconde plus tard, comme là-bas. PiP ouvert exprès : en
+        /// pause aussi, sa fenêtre reste (rien de public pour la fermer). « Son seul » n'existe que dans
         /// le lecteur immersif : ici, la lecture continue.
         private func enteredBackground() {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-                guard let self, !self.tornDown, !self.pipShown, !PlayerPiP.shared.active,
+                guard let self, !self.tornDown,
                       UIApplication.shared.applicationState == .background,
                       UserDefaults.standard.string(forKey: "cfg_background_playback") == "pause",
                       let player = self.playerRef, player.currentItem != nil,

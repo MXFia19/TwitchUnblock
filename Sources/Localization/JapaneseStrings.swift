@@ -996,7 +996,7 @@ let kJapaneseStrings: [String: String] = [
     "audio_comp": "オーディオコンプレッサー",
     "audio_comp_sub": "FrankerFaceZ のように、大きな音と静かな部分の差をならします。",
     "bg_playback": "バックグラウンド再生",
-    "bg_playback_sub": "画面ロック中や他のアプリ使用中（PiPなし）：再生を続ける、音声のみ（データ節約）にする、または一時停止します。",
+    "bg_playback_sub": "画面ロック中や他のアプリ使用中（PiPを含む）：再生を続ける、音声のみ（データ節約）にする、または一時停止します。",
     "bg_playback_continue": "続ける",
     "bg_playback_audio": "音声のみ",
     "bg_playback_pause": "一時停止",

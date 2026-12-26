@@ -403,6 +403,10 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     private weak var pipLayer: AVPlayerLayer?
     /// PiP demandé, contrôleur tout juste créé : démarre quand AVKit est prêt.
     private var pipReadyObs: NSKeyValueObservation?
+    /// PiP que l'app ferme en passant en arrière-plan (closePiPForBackground),
+    /// et lecture à reprendre ensuite : AVKit la met en pause avec la fenêtre.
+    private var closingPiP = false
+    private var resumesAfterPiP = false
     private var lastCatchUp = Date.distantPast
     private var latency = LiveLatencyController()
     /// Délai mis par la chaîne (ChannelDelay), annoncé quand il change.
@@ -587,26 +591,74 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// défaut), passe au son seul, ou s'arrête. Une seconde plus tard : le
     /// PiP automatique démarre juste après le passage, et l'emporte. Sur
     /// « Pause » et « Audio uniquement », il ne démarre plus seul
-    /// (PlayerPiP.startsWithApp) : seul un PiP demandé exprès (bouton, lecteur
-    /// quitté) garde l'image.
+    /// (PlayerPiP.startsWithApp), et un PiP ouvert exprès (bouton, lecteur
+    /// quitté) se ferme : il suit le réglage lui aussi (demande du 26/12).
     private func enteredBackground() {
+        if pipActive, !PlayerPiP.startsWithApp { closePiPForBackground(); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            guard let self, !self.tornDown, !self.pipActive, !PlayerPiP.shared.active,
-                  self.isPlaying, !self.failed,
+            guard let self, !self.tornDown,
                   UIApplication.shared.applicationState == .background else { return }
-            switch UserDefaults.standard.string(forKey: "cfg_background_playback") {
-            case "pause"?:
-                logger.info("LECTEUR", "Arrière-plan : lecture mise en pause", "réglage")
-                self.setPlaying(false, fromApp: false)
-            case "audio"?:
-                guard let audio = self.backgroundAudioURL, let now = self.currentURL, now != audio else { return }
-                logger.info("LECTEUR", "Arrière-plan : son seul", "réglage")
-                self.audioInUse = audio
-                self.urlBeforeBackground = now
-                self.switchQuality(to: audio)
-            default:
-                break
-            }
+            // PiP demandé juste avant de quitter l'app, démarré depuis.
+            if self.pipActive, !PlayerPiP.startsWithApp { self.closePiPForBackground(); return }
+            guard !self.pipActive, !PlayerPiP.shared.active else { return }
+            self.applyBackgroundSetting()
+        }
+    }
+
+    private func applyBackgroundSetting() {
+        guard isPlaying, !failed else { return }
+        switch UserDefaults.standard.string(forKey: "cfg_background_playback") {
+        case "pause"?:
+            logger.info("LECTEUR", "Arrière-plan : lecture mise en pause", "réglage")
+            setPlaying(false, fromApp: false)
+        case "audio"?:
+            guard let audio = backgroundAudioURL, let now = currentURL, now != audio else { return }
+            logger.info("LECTEUR", "Arrière-plan : son seul", "réglage")
+            audioInUse = audio
+            urlBeforeBackground = now
+            switchQuality(to: audio)
+        default:
+            break
+        }
+    }
+
+    /// PiP ouvert, app passée en arrière-plan sur « Pause » ou « Audio
+    /// uniquement » : la fenêtre se ferme, le lecteur reste réduit. AVKit peut
+    /// ignorer la demande en arrière-plan : 0,7 s plus tard, la source de la
+    /// fenêtre lui est retirée. Un délai est demandé à iOS : en pause, l'app
+    /// serait suspendue avant la fin.
+    private func closePiPForBackground() {
+        guard let pip, !closingPiP, !tornDown else { return }
+        closingPiP = true
+        logger.info("LECTEUR", "Arrière-plan : fenêtre PiP fermée", "réglage")
+        resumesAfterPiP = isPlaying && !PlayerPiP.pausesInBackground
+        let time = UIApplication.shared.beginBackgroundTask(withName: "pip-close")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { UIApplication.shared.endBackgroundTask(time) }
+        if isPlaying, PlayerPiP.pausesInBackground { setPlaying(false, fromApp: false) }
+        pip.stopPictureInPicture()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self, weak pip] in
+            guard let self, self.closingPiP, !self.tornDown, let pip else { return }
+            logger.debug("LECTEUR", "PiP encore ouvert : source retirée")
+            pip.delegate = nil
+            pip.contentSource = nil
+            self.pip = nil
+            self.pipClosedForBackground()
+        }
+    }
+
+    /// Fenêtre fermée (closePiPForBackground) : la lecture repart si elle
+    /// tournait, puis passe au son seul.
+    private func pipClosedForBackground() {
+        closingPiP = false
+        pipEnded()
+        DispatchQueue.main.async { [weak self] in self?.keepPiPForSetting() }
+        guard resumesAfterPiP else { return }
+        resumesAfterPiP = false
+        // Le temps que la pause d'AVKit arrive.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            guard let self, !self.tornDown, !self.failed else { return }
+            if !self.isPlaying { self.setPlaying(true) }
+            if UIApplication.shared.applicationState == .background { self.applyBackgroundSetting() }
         }
     }
 
@@ -1777,6 +1829,8 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
     func pictureInPictureController(_ c: AVPictureInPictureController,
                                     restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
         guard !tornDown else { completionHandler(false); return }
+        // Fermée par l'app en arrière-plan : le lecteur reste réduit.
+        if closingPiP { completionHandler(true); return }
         restoringUI = true
         logger.info("LECTEUR", "PiP : retour au lecteur", nil)
         onPiPRestore()
@@ -1787,6 +1841,7 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
 
     func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
         logger.trace("LECTEUR", "PiP arrêté")
+        if closingPiP { pipClosedForBackground(); return }
         pipEnded()
         // Au tour suivant : le contrôleur n'est pas libéré sous son délégué.
         DispatchQueue.main.async { [weak self] in self?.keepPiPForSetting() }

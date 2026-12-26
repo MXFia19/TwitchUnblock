@@ -963,7 +963,7 @@ let kTraditionalChineseStrings: [String: String] = [
     "audio_comp": "音訊壓縮器",
     "audio_comp_sub": "像 FrankerFaceZ 的一樣，拉平過大的聲音與安靜的段落。",
     "bg_playback": "背景播放",
-    "bg_playback_sub": "螢幕鎖定或切換到其他 App（未使用子母畫面）時：繼續播放、改為僅語音（較省流量）或暫停。",
+    "bg_playback_sub": "螢幕鎖定或切換到其他 App（包括子母畫面）時：繼續播放、改為僅語音（較省流量）或暫停。",
     "bg_playback_continue": "繼續",
     "bg_playback_audio": "僅語音",
     "bg_playback_pause": "暫停",

@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.155",
+          "buildVersion": "527",
+          "date": "2026-12-26T16:07:27Z",
+          "localizedDescription": "- Background playback set to Audio only or Pause: a Picture in Picture window you opened in the app now closes when you leave the app, and the sound goes on or pauses\n- Background playback set to Audio only or Pause: leaving the app from a full-screen video no longer opens Picture in Picture",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-527/TwitchUnblock-Test-1.7.155.ipa",
+          "size": 5678699,
+          "commit": "aead44d314629309e78c7f2c1f48700f316e7e54"
+        },
+        {
           "version": "1.7.154",
           "buildVersion": "526",
           "date": "2026-12-26T15:32:17Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-485/TwitchUnblock.ipa",
           "size": 5423931,
           "commit": "76634b3013d10115dd2271d2ddf2942dd130fe67"
-        },
-        {
-          "version": "1.7.115",
-          "buildVersion": "484",
-          "date": "2026-12-16T12:35:26Z",
-          "localizedDescription": "- New relays can now be added to the live sources without an app update\n- A live source order you never changed follows the recommended order; an order you changed keeps your first choice",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-484/TwitchUnblock.ipa",
-          "size": 5421439,
-          "commit": "fd001f1ea1e8b831905a8a980d269b96d0639c32"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.154",
-      "versionDate": "2026-12-26T15:32:17Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-526/TwitchUnblock-Test-1.7.154.ipa",
-      "size": 5677688
+      "version": "1.7.155",
+      "versionDate": "2026-12-26T16:07:27Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-527/TwitchUnblock-Test-1.7.155.ipa",
+      "size": 5678699
     }
   ],
   "news": []

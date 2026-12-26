@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.153",
+          "buildVersion": "525",
+          "date": "2026-12-26T13:04:31Z",
+          "localizedDescription": "- Background playback set to Audio only: leaving the app no longer opens Picture in Picture, so the Dynamic Island shows the player",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-525/TwitchUnblock-Test-1.7.153.ipa",
+          "size": 5675505,
+          "commit": "c7064d9a98803b1d8feb7931d94d9823fb76d88e"
+        },
+        {
           "version": "1.7.152",
           "buildVersion": "524",
           "date": "2026-12-26T09:07:25Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-505/TwitchUnblock-Test-1.7.136.ipa",
           "size": 5605244,
           "commit": "ecc46af96c9d52ee5c0ba7940a4039e87a76048b"
-        },
-        {
-          "version": "1.7.134",
-          "buildVersion": "503",
-          "date": "2026-12-22T15:20:10Z",
-          "localizedDescription": "- Translations now use Twitch's own words for its features (emotes, Drops, Highlights, Collections, Schedule, chat modes, stream delay…)",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-503/TwitchUnblock-Test-1.7.134.ipa",
-          "size": 5605115,
-          "commit": "672e11777bd7198c3351c481f1d0e776fc9e3a19"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.152",
-      "versionDate": "2026-12-26T09:07:25Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-524/TwitchUnblock-Test-1.7.152.ipa",
-      "size": 5674829
+      "version": "1.7.153",
+      "versionDate": "2026-12-26T13:04:31Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-525/TwitchUnblock-Test-1.7.153.ipa",
+      "size": 5675505
     }
   ],
   "news": []

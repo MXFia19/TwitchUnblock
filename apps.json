@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.152",
+          "buildVersion": "524",
+          "date": "2026-12-26T09:07:25Z",
+          "localizedDescription": "- Sideloaded installs: tapping the Dynamic Island while a video plays should now open TwitchUnblock instead of another app (being tested)",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-524/TwitchUnblock-Test-1.7.152.ipa",
+          "size": 5674829,
+          "commit": "d6408b9aaa63084b457ea49fc1235ff644dbdc3c"
+        },
+        {
           "version": "1.7.151",
           "buildVersion": "523",
           "date": "2026-12-24T19:55:41Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-503/TwitchUnblock-Test-1.7.134.ipa",
           "size": 5605115,
           "commit": "672e11777bd7198c3351c481f1d0e776fc9e3a19"
-        },
-        {
-          "version": "1.7.133",
-          "buildVersion": "502",
-          "date": "2026-12-22T14:18:39Z",
-          "localizedDescription": "- New \"Live channels for you\" under your live followed channels on Home: up to 10 lives Twitch recommends, your account's own with the web session, otherwise generic ones in the app's language.\n- \"…'s viewers also watch\": 5 lives close to a channel, on its page (under the live preview) and at the bottom of a live's card in the player (tap the title).\n- New setting \"Recommendations\" (Settings → General, on by default) to turn both lists off.",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-502/TwitchUnblock-Test-1.7.133.ipa",
-          "size": 5604695,
-          "commit": "d01c6620eb938992e10d71e637a559b32f72c0c8"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.151",
-      "versionDate": "2026-12-24T19:55:41Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-523/TwitchUnblock-Test-1.7.151.ipa",
-      "size": 5672390
+      "version": "1.7.152",
+      "versionDate": "2026-12-26T09:07:25Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-524/TwitchUnblock-Test-1.7.152.ipa",
+      "size": 5674829
     }
   ],
   "news": []

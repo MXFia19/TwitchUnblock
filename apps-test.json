@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.154",
+          "buildVersion": "526",
+          "date": "2026-12-26T15:32:17Z",
+          "localizedDescription": "- Background playback set to Audio only or Pause: leaving the app from a full-screen video no longer opens Picture in Picture",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-526/TwitchUnblock-Test-1.7.154.ipa",
+          "size": 5677688,
+          "commit": "30e0faf4655a350695c9028c28a1cfd5a2c43621"
+        },
+        {
           "version": "1.7.153",
           "buildVersion": "525",
           "date": "2026-12-26T13:04:31Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-484/TwitchUnblock.ipa",
           "size": 5421439,
           "commit": "fd001f1ea1e8b831905a8a980d269b96d0639c32"
-        },
-        {
-          "version": "1.7.114",
-          "buildVersion": "483",
-          "date": "2026-12-15T17:31:19Z",
-          "localizedDescription": "- The Bulgaria source is now called Moldova, since its relay runs in Chisinau; your source order is kept\n- The Bulgaria source's relay moved to a new server (now in Moldova, where Twitch places it correctly) and is reached at bg.twitchunblock.tech; lives no longer wait 8 s for the old one\n- When the Bulgaria relay doesn't answer, the app now leaves it aside for 30 minutes instead of waiting for it at every live",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-483/TwitchUnblock.ipa",
-          "size": 5413743,
-          "commit": "d34671aadf7300a90d56f435fef7d7cdb2446868"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.153",
-      "versionDate": "2026-12-26T13:04:31Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-525/TwitchUnblock-Test-1.7.153.ipa",
-      "size": 5675505
+      "version": "1.7.154",
+      "versionDate": "2026-12-26T15:32:17Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-526/TwitchUnblock-Test-1.7.154.ipa",
+      "size": 5677688
     }
   ],
   "news": []

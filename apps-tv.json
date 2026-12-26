@@ -25,6 +25,15 @@
       },
       "versions": [
         {
+          "version": "0.1.98",
+          "buildVersion": "98",
+          "date": "2026-12-26T18:12:58Z",
+          "localizedDescription": "- Following asks you to sign in again when your Twitch sign-in is no longer valid, instead of an endless error\n- Retry on a channel page when Twitch doesn't answer, and VOD chat that keeps going near the edge of a live recording",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/tv-test-98/TwitchUnblockTV-Test-0.1.98.ipa",
+          "size": 3183774,
+          "commit": "91bed3650fbb447e8e732667b6d9f310b8a14cb8"
+        },
+        {
           "version": "0.1.97",
           "buildVersion": "97",
           "date": "2026-12-24T20:01:31Z",
@@ -194,21 +203,12 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-71/TwitchUnblockTV.ipa",
           "size": 3087063,
           "commit": "a323aa798517b53ddcf5f86a901da44f2e312589"
-        },
-        {
-          "version": "0.1.70",
-          "buildVersion": "70",
-          "date": "2026-12-02T18:31:39Z",
-          "localizedDescription": "- Improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/tv-test-70/TwitchUnblockTV.ipa",
-          "size": 3074155,
-          "commit": "55a7b6d3c1b7390547b5b5a68ba08cf82884c3d2"
         }
       ],
-      "version": "0.1.97",
-      "versionDate": "2026-12-24T20:01:31Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/tv-test-97/TwitchUnblockTV-Test-0.1.97.ipa",
-      "size": 3176608
+      "version": "0.1.98",
+      "versionDate": "2026-12-26T18:12:58Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/tv-test-98/TwitchUnblockTV-Test-0.1.98.ipa",
+      "size": 3183774
     }
   ]
 }

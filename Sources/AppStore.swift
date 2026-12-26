@@ -968,6 +968,10 @@ final class AppStore: ObservableObject {
     @Published var showRecommendations: Bool = true {
         didSet { UserDefaults.standard.set(showRecommendations, forKey: "cfg_recommendations") }
     }
+    /// Ces mêmes chaînes en tête du fil Live de Découvrir, avant le top.
+    @Published var discoverRecommended: Bool = false {
+        didSet { UserDefaults.standard.set(discoverRecommended, forKey: "cfg_discover_recommended") }
+    }
     /// Recherche : les 10 derniers textes cherchés (résultats en onglets), sur
     /// cet appareil. Effaçables d'un geste, ou avec l'historique (Réglages).
     @Published var searchHistory: [String] = [] {
@@ -1396,6 +1400,7 @@ final class AppStore: ObservableObject {
         homeListLayout     = ud.bool(forKey: "cfg_home_list")
         showRecentChannels = ud.object(forKey: "cfg_recent") as? Bool ?? true
         showRecommendations = ud.object(forKey: "cfg_recommendations") as? Bool ?? true
+        discoverRecommended = ud.bool(forKey: "cfg_discover_recommended")
         searchHistory      = Array((ud.stringArray(forKey: "search_history") ?? []).prefix(10))
         if let saved = UICustomization.saved(ud) {
             customization = saved

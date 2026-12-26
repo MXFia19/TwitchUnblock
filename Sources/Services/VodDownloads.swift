@@ -1220,7 +1220,12 @@ final class VodDownloader: NSObject, URLSessionDownloadDelegate {
             let size = (try? fm.attributesOfItem(atPath: dest.path)[.size] as? NSNumber)?.int64Value ?? 0
             finished[downloadTask.taskIdentifier] = size
         } catch {
-            refused[downloadTask.taskIdentifier] = -1   // dossier supprimé entre-temps
+            // Dossier supprimé entre-temps (-1) : plus rien à ranger. Sinon
+            // (disque plein…) le morceau est perdu (-2) et compté comme tel :
+            // oublié, le téléchargement restait « en cours » pour toujours.
+            let gone = !fm.fileExists(atPath: dest.deletingLastPathComponent().path)
+            refused[downloadTask.taskIdentifier] = gone ? -1 : -2
+            if !gone { logger.warn("DOWNLOAD", "Morceau reçu mais pas rangé", error.localizedDescription) }
         }
     }
 
@@ -1237,6 +1242,7 @@ final class VodDownloader: NSObject, URLSessionDownloadDelegate {
         }
         if let code = refused.removeValue(forKey: task.taskIdentifier) {
             if code == -1 { return }
+            if code == -2 { retries[key] = nil; lose(job); return }
             // Erreur passagère (429, 5xx) : trois nouveaux essais avant de
             // conclure (un original passait sinon aussitôt en version muette).
             if code == 429 || code >= 500, (retries[key] ?? 0) < 3, let url = task.originalRequest?.url {

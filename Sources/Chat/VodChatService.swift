@@ -96,7 +96,11 @@ final class VodChatService: ObservableObject {
         stop()
         self.videoId = videoId
         logger.info("VODCHAT", "Démarrage chat VOD", "video \(videoId)")
-        await resolveOwner()
+        // Autre VOD ouverte pendant l'attente : la réponse de la première
+        // donnait sa chaîne (emotes, badges) à la seconde.
+        let gen = generation
+        await resolveOwner(gen: gen)
+        guard gen == generation else { return }
         ready = true
     }
 
@@ -256,14 +260,23 @@ final class VodChatService: ObservableObject {
         }
         buffer.sort { $0.offset < $1.offset }
         // Une page sans rien de neuf ferait reboucler sur la même position :
-        // on force l'avance de quelques secondes.
-        fetchedUntil = fresh > 0 ? newest : max(fetchedUntil, Double(offset)) + 5
-        hasNext = more || fresh > 0
+        // on force l'avance de quelques secondes. Plus rien après : le bout du
+        // chat, ou le bord d'un direct encore enregistré, dont la suite n'est
+        // pas écrite. Redemandé toutes les 30 s ; arrêté là, le chat restait
+        // muet jusqu'à la fermeture.
+        if fresh > 0 {
+            fetchedUntil = newest
+        } else if more {
+            fetchedUntil = max(fetchedUntil, Double(offset)) + 5
+        } else {
+            fetchedUntil = max(fetchedUntil, Double(offset))
+            retryAt = Date().addingTimeInterval(30)
+        }
         // Longue VOD : les pages ne reviennent que d'une ou deux minutes en
         // arrière, les identifiants plus anciens ne servent plus.
         if seen.count > 20_000 { seen = seen.filter { $0.value >= fetchedUntil - 600 } }
         logger.debug("VODCHAT", "Page chargée",
-                     "@\(offset) · +\(added) · tampon:\(buffer.count) · jusqu'à:\(Int(fetchedUntil)) · suite:\(hasNext)")
+                     "@\(offset) · +\(added) · tampon:\(buffer.count) · jusqu'à:\(Int(fetchedUntil)) · suite:\(more)")
     }
 
     /// Échec d'une page : nouvel essai au prochain tick après un délai
@@ -456,10 +469,11 @@ final class VodChatService: ObservableObject {
     }
 
     // MARK: Propriétaire de la VOD (pour charger les emotes/badges du canal)
-    private func resolveOwner() async {
+    private func resolveOwner(gen: Int) async {
         let q = "query { video(id: \"\(gqlStr(videoId))\") { owner { id login } } }"
-        guard let json  = await Self.rawGQL(q),
-              let d     = json["data"]   as? [String: Any],
+        let json = await Self.rawGQL(q)
+        guard gen == generation else { return }
+        guard let d     = json?["data"]  as? [String: Any],
               let video = d["video"]     as? [String: Any],
               let owner = video["owner"] as? [String: Any] else {
             logger.warn("VODCHAT", "Propriétaire de la VOD introuvable",

@@ -135,6 +135,10 @@ final class AdBackupController {
     private var lastReturn: Date?
     private var quickAds = 0
     private var fails = 0
+    private var lastFail: Date?
+    /// Échecs oubliés après ce délai : un direct laissé ouvert des heures
+    /// n'avait plus aucune bascule après trois ratés de sa première pause.
+    private static let failMemory: TimeInterval = 600
 
     init(enabled: @escaping () -> Bool = { AdBackupSetting.enabled },
          now: @escaping () -> Date = { Date() },
@@ -173,16 +177,21 @@ final class AdBackupController {
     }
 
     /// Le flux de secours s'est arrêté sur une erreur : retour à la source
-    /// d'avant ; au troisième échec, plus de bascule pour ce direct.
+    /// d'avant ; au troisième échec, plus de bascule pendant dix minutes.
     func failed() {
         guard let current else { return }
         fails += 1
+        lastFail = now()
         finder.fail(current.key)
         logger.warn("PUB", "Flux de secours en échec", "\(current.key) · retour à la source d'avant")
         goBack()
     }
 
     private func startSearch() {
+        if let lastFail, now().timeIntervalSince(lastFail) > Self.failMemory {
+            fails = 0
+            self.lastFail = nil
+        }
         guard inBreak, main != nil, search == nil, fails < 3 else { return }
         search = Task { [weak self, sleep] in
             while !Task.isCancelled {

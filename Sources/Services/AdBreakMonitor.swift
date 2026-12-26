@@ -181,7 +181,9 @@ extension AdBreakMonitor {
     /// lancement, qui l'attend.
     static func adWait(at url: URL, window: TimeInterval, timeout: TimeInterval = 6) async -> TimeInterval? {
         let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
-        guard let (data, resp) = try? await URLSession.shared.tracedData(for: req),
+        // Direct lancé par Mon proxy : relu par lui aussi (LivePlaylistLoader).
+        let session = LivePlaylistLoader.routedSession(for: url) ?? URLSession.shared
+        guard let (data, resp) = try? await session.tracedData(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         let text = String(decoding: data, as: UTF8.self)
         guard text.hasPrefix("#EXTM3U") else { return nil }

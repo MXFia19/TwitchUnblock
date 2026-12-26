@@ -1260,10 +1260,28 @@ struct MainTabView: View {
     /// paysage ; en portrait avec le chat coupé (l'image prend tout l'écran,
     /// centrée) ; en mode flex, où l'heure et le fond de la Dynamic Island
     /// poussaient l'image vers le bas de la moitié haute (retour d'un
-    /// testeur sur iPhone Duo, comme le fait YouTube).
+    /// testeur sur iPhone Duo, comme le fait YouTube) ; en portrait aussi sur
+    /// les deux écrans du Duo, pour la même raison.
     private func hidesSystemBars(landscape: Bool, geo: GeometryProxy) -> Bool {
         guard playerVisible, !chatOnly, !closingPlayer else { return false }
         return landscape || store.chatOff || flexFoldFrame(in: geo) != nil
+            || Self.isCompactScreen(size: geo.size, insets: geo.safeAreaInsets)
+    }
+
+    /// Écran d'iPhone moins allongé que du 16:9 : ceux de l'iPhone Duo, fermé
+    /// ou ouvert (les autres iPhone vont de 16:9 à 19,5:9). Jugé sur la zone
+    /// entière (taille + marges) : cacher la barre d'état ou ouvrir le
+    /// clavier n'y change rien, le résultat ne peut pas osciller.
+    private static func isCompactScreen(size: CGSize, insets: EdgeInsets) -> Bool {
+        #if targetEnvironment(macCatalyst)
+        return false
+        #else
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return false }
+        let width = size.width + insets.leading + insets.trailing
+        let height = size.height + insets.top + insets.bottom
+        guard width > 0, height > 0 else { return false }
+        return max(width, height) / min(width, height) < 1.7
+        #endif
     }
 
     /// iPhone Duo à moitié plié avec un pli horizontal (posé comme un
@@ -1344,10 +1362,17 @@ struct MainTabView: View {
         // prend toute la hauteur.
         // Mode flex : l'image jusqu'au pli avec le chat dessous ; sans chat,
         // tout l'écran (le lecteur se partage lui-même autour du pli).
+        // iPhone Duo en portrait (hors mode flex) : la colonne d'état prend
+        // une marge sur un côté, et l'image s'arrêtait à elle. Elle va d'un
+        // bord à l'autre, sa hauteur suit cette largeur ; le chat et les
+        // commandes restent dans la zone sûre.
+        let portraitBleed = !split && !chatOnly && fold == nil && store.immersivePlayer
+            && Self.isCompactScreen(size: size, insets: insets)
+        let pictureWidth = size.width + (portraitBleed ? insets.leading + insets.trailing : 0)
         let videoHeight: CGFloat? = {
             if flexChat, let fold { return max(fold.minY, 0) }
             if flexControls || split || verticalOverlay || chatOff { return nil }
-            return verticalOn ? min(size.width * 16 / 9, size.height * 0.62) : size.width * 9 / 16
+            return verticalOn ? min(size.width * 16 / 9, size.height * 0.62) : pictureWidth * 9 / 16
         }()
         let videoMaxHeight: CGFloat? = flexControls || split || verticalOverlay || chatOff ? CGFloat.infinity : nil
         // Chat posé sur le bas de l'image verticale : 40 % de la hauteur, là
@@ -1444,7 +1469,7 @@ struct MainTabView: View {
                                  controlsHalf: overlayHalf,
                                  verticalLayout: verticalOverlay,
                                  controlsBottomInset: controlsBottomInset,
-                                 sideBleed: videoSideBleed,
+                                 sideBleed: videoSideBleed || portraitBleed,
                                  flexFold: flexControls ? fold : nil,
                                  // Mode flex avec un chat : la tuile l'allume, le
                                  // bouton de la barre (chat sous le pli) le coupe.
@@ -3377,7 +3402,7 @@ struct MainTabView: View {
               dvrSourceChannel == nil, !switchingSource else { return }
         guard live.onAdFree else {
             logger.warn("LECTEUR", "Flux du compte en échec", "reste sur la source sans pub")
-            if live.adFreeStale { refreshAdFree { settleOnAdFree() } } else { settleOnAdFree() }
+            if live.adFreeStale { refreshAdFree(thenSettle: true) } else { settleOnAdFree() }
             return
         }
         logger.warn("LECTEUR", "Source sans pub en échec", "retour au flux du compte, source relue")
@@ -3398,9 +3423,13 @@ struct MainTabView: View {
     /// hqAccount) : des liens frais pour les pauses pub. Twitch officiel sans
     /// compte n'en est pas une (des pubs aussi). Ratée : les anciens liens ne
     /// servent plus, nouvel essai une minute plus tard au plus tôt
-    /// (switchToAdFree). `done` : après une relecture réussie, même lecture.
-    private func refreshAdFree(then done: (() -> Void)? = nil) {
-        guard var live = hqLive, !live.refreshing, case .live(let channel)? = playerMode else { return }
+    /// (switchToAdFree). `thenSettle` : flux du compte en échec, on passe à la
+    /// source sans pub ensuite, relecture déjà en route comprise. Ratée, avec
+    /// les anciens liens quand même : ils valent mieux qu'une lecture arrêtée.
+    private func refreshAdFree(thenSettle: Bool = false) {
+        guard var live = hqLive, case .live(let channel)? = playerMode else { return }
+        if thenSettle { live.settleAfterRefresh = true; hqLive = live }
+        guard !live.refreshing else { return }
         live.refreshing = true
         hqLive = live
         let gen = loadGeneration
@@ -3408,10 +3437,13 @@ struct MainTabView: View {
             let data = await getLive(channelName: channel)
             guard gen == loadGeneration, var now = hqLive else { return }
             now.refreshing = false
+            let settle = now.settleAfterRefresh
+            now.settleAfterRefresh = false
             guard let links = data.links, !links.isEmpty, data.source != "twitch" else {
                 now.refreshFailed = Date()
                 hqLive = now
-                logger.warn("PUB", "Source sans pub injoignable", "reste sur le flux du compte")
+                logger.warn("PUB", "Source sans pub injoignable", settle ? "anciens liens essayés" : "reste sur le flux du compte")
+                if settle { settleOnAdFree() }
                 return
             }
             now.adFree = LivePlaylistLoader.wrap(links, lowLatency: store.lowLatency)
@@ -3420,7 +3452,7 @@ struct MainTabView: View {
             now.adFreeAt = Date()
             now.refreshFailed = nil
             hqLive = now
-            done?()
+            if settle { settleOnAdFree() }
         }
     }
 
@@ -4013,6 +4045,8 @@ private struct HQLive {
     /// Relecture en cours (refreshAdFree), et dernière ratée.
     var refreshing = false
     var refreshFailed: Date? = nil
+    /// Flux du compte en échec : passer à la source sans pub après la relecture.
+    var settleAfterRefresh = false
     /// Sur la source sans pub en ce moment.
     var onAdFree = false
     /// Pause à l'écran sur la source sans pub (pause de la chaîne, écran

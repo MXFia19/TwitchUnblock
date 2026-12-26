@@ -580,12 +580,17 @@ struct ChatView: View {
                                         if !isDragging {
                                             isDragging = true
                                             // Clavier ouvert : ce geste le referme
-                                            // (scrollDismissesKeyboard) et le chat redescend
+                                            // (plus bas) et le chat redescend
                                             // à sa fermeture, comme avant — pas de mode
                                             // lecture pour lui, sauf s'il emmène le bas très
                                             // loin (sentinelle plus dessinée).
                                             bottomProbe.dragFromKeyboard = isInputFocused
                                             bottomProbe.flungOlderAt = .distantPast
+                                        }
+                                        // Clavier ouvert, doigt tiré vers le bas : fermé
+                                        // d'un coup (voir scrollDismissesKeyboard).
+                                        if bottomProbe.dragFromKeyboard, isInputFocused, v.translation.height > 24 {
+                                            _ = closesKeyboard()
                                         }
                                         guard autoScroll else { return }
                                         // Le doigt tire vers les anciens messages et le bas
@@ -620,7 +625,12 @@ struct ChatView: View {
                             // Clavier ouvert : faire glisser le chat vers le bas ou
                             // le toucher le referme, sans envoyer (Entrée était le
                             // seul moyen, au risque d'envoyer un brouillon).
-                            .scrollDismissesKeyboard(.interactively)
+                            // Le glissé est à nous (DragGesture ci-dessus), pas à
+                            // iOS (.interactively) : son clavier suit le doigt, la
+                            // zone du chat change de hauteur à chaque image, et le
+                            // recalage en bas coupait le geste en route — le
+                            // clavier restait bloqué à l'écran (1.7.5).
+                            .scrollDismissesKeyboard(.never)
                             .simultaneousGesture(TapGesture().onEnded {
                                 _ = closesKeyboard()
                             })

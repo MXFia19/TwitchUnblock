@@ -53,6 +53,14 @@ final class LivePlaylistLoader: NSObject, AVAssetResourceLoaderDelegate {
         routes.add(links.compactMap { URL(string: $0).map { LivePlaylistRewriter.unwrap($0) } }, session: session)
     }
 
+    /// Session de cette playlist si elle n'est pas lue en direct (Mon proxy),
+    /// pour l'adresse elle-même ou pour la maîtresse dont elle vient. Aussi
+    /// pour qui relit la playlist hors du chargeur (AdBreakMonitor.adWait) :
+    /// lue sans le proxy, Twitch voyait l'adresse de l'appareil.
+    static func routedSession(for url: URL) -> URLSession? {
+        routes.session(for: url) ?? shared.owners.owner(of: url).flatMap { routes.session(for: $0) }
+    }
+
     // MARK: Chargement
     func resourceLoader(_ resourceLoader: AVAssetResourceLoader,
                         shouldWaitForLoadingOfRequestedResource loadingRequest: AVAssetResourceLoadingRequest) -> Bool {
@@ -84,8 +92,7 @@ final class LivePlaylistLoader: NSObject, AVAssetResourceLoaderDelegate {
         let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
         // Direct lancé par Mon proxy : ses playlists (et les variantes d'une
         // maîtresse qui vient de lui) repassent par lui ; les autres, par nous.
-        let via = Self.routes.session(for: url)
-            ?? owners.owner(of: url).flatMap { Self.routes.session(for: $0) } ?? session
+        let via = Self.routedSession(for: url) ?? session
         guard let (data, resp) = try? await via.tracedData(for: req), !Task.isCancelled,
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         let text = String(decoding: data, as: UTF8.self)

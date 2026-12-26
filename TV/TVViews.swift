@@ -509,7 +509,10 @@ struct TVFollowingTab: View {
                 streams = list
                 failed = false
             } else {
-                failed = true
+                // Session refusée pour de bon : renewToken a déconnecté, la
+                // page propose de se reconnecter au lieu d'une erreur.
+                failed = session.token != nil
+                if session.token == nil { streams = []; offline = [] }
             }
         }
         loading = false
@@ -886,6 +889,9 @@ struct TVChannelView: View {
     @State private var avatar: String?
     @State private var live: TwitchStream?
     @State private var loaded = false
+    /// Twitch n'a pas répondu pour les vidéos : « Réessayer » à la place de
+    /// « Aucune vidéo ».
+    @State private var videosFailed = false
     @State private var autoplayed = false
     /// Clips les plus vus de la période choisie (100 au plus, comme la
     /// première page de l'iPhone). `clipsFor` : période des clips affichés ;
@@ -953,14 +959,7 @@ struct TVChannelView: View {
             // Collections en même temps que le reste : leur onglet n'apparaît
             // qu'avec elles.
             Task { await loadCollections() }
-            async let channelVideos = getChannelVideos(channelName: login)
-            async let liveStreams = getLiveStreamsGQL(logins: [login])
-            let result = await channelVideos
-            let streams = await liveStreams
-            videos = result.videos
-            avatar = result.avatar
-            live = streams?.first
-            loaded = true
+            await loadPage()
             if autoplay, !autoplayed {
                 autoplayed = true
                 if let live {
@@ -971,6 +970,24 @@ struct TVChannelView: View {
                 }
             }
         }
+    }
+
+    /// Vidéos et live de la chaîne ; aussi pour « Réessayer ». Sans réponse,
+    /// ce qui était affiché (retour du lecteur) reste.
+    private func loadPage() async {
+        async let channelVideos = getChannelVideos(channelName: login)
+        async let liveStreams = getLiveStreamsGQL(logins: [login])
+        let result = await channelVideos
+        let streams = await liveStreams
+        if result.error == "network" {
+            videosFailed = videos.isEmpty
+        } else {
+            videosFailed = false
+            videos = result.videos
+            avatar = result.avatar
+        }
+        if let streams { live = streams.first }
+        loaded = true
     }
 
     private var header: some View {
@@ -1001,7 +1018,14 @@ struct TVChannelView: View {
 
     /// Vidéos (lives passés), chargées avec la page.
     @ViewBuilder private var videosPart: some View {
-        if videos.isEmpty {
+        if videos.isEmpty, videosFailed, loaded {
+            TVMessage(text: session.t("tv_error"))
+            Button(session.t("retry")) {
+                loaded = false
+                Task { await loadPage() }
+            }
+            .frame(maxWidth: .infinity)
+        } else if videos.isEmpty {
             TVMessage(text: loaded ? session.t("tv_no_videos") : session.t("loading"))
         } else {
             LazyVGrid(columns: columns, spacing: 56) {
@@ -1107,13 +1131,17 @@ struct TVChannelView: View {
     /// Collections de la chaîne (getCollections, comme l'iPhone : 20 au plus,
     /// 50 vidéos chacune, vides écartées), demandées une seule fois, à
     /// l'ouverture de la page : pas au retour du lecteur, ni annulées si on
-    /// la quitte avant la réponse. Peu de chaînes en ont : sans aucune (ou
-    /// sans réponse, getCollections ne distingue pas les deux), l'onglet
-    /// n'apparaît pas.
+    /// la quitte avant la réponse. Peu de chaînes en ont : sans aucune,
+    /// l'onglet n'apparaît pas ; sans réponse, redemandées au prochain
+    /// affichage de la page.
     private func loadCollections() async {
         guard !collectionsAsked else { return }
         collectionsAsked = true
-        collections = await getCollections(login: login)
+        if let found = await getCollections(login: login) {
+            collections = found
+        } else {
+            collectionsAsked = false
+        }
     }
 }
 

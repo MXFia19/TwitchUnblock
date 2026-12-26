@@ -77,6 +77,8 @@ final class DiscoverFeed: ObservableObject {
     }()
 
     private var lang: String?
+    /// Recommandées demandées en tête, au dernier chargement.
+    private var recommended = false
     /// Dernier top chargé (relu après 10 min, au retour sur l'onglet).
     private var loadedAt = Date.distantPast
     private var next: String?
@@ -100,18 +102,31 @@ final class DiscoverFeed: ObservableObject {
 
     // MARK: Lives du top
     /// Top dans la langue du top, sans les chaînes et catégories masquées.
-    func loadLives(lang: String?, keep: (TwitchStream) -> Bool) async {
+    /// `recommended` : les chaînes que Twitch recommande (la liste « Chaînes
+    /// live pour toi »), à mettre avant ; nil : réglage coupé.
+    func loadLives(lang: String?, recommended: (() async -> [TwitchStream])? = nil, keep: (TwitchStream) -> Bool) async {
         livesFailed = false
-        guard let page = await getTopStreamsPageGQL(lang: lang, after: nil) else {
+        async let first = recommended?() ?? []
+        let top = await getTopStreamsPageGQL(lang: lang, after: nil)
+        let reco = await first.filter(keep)
+        guard let page = top else {
+            // Top en panne : les recommandées seules, et un nouvel essai au
+            // retour sur l'onglet (loadedAt reste ancien).
+            if lives.isEmpty, !reco.isEmpty {
+                lives = unique(reco)
+                next = nil
+                loadedAt = .distantPast
+            }
             livesFailed = lives.isEmpty
             livesLoaded = true
             return
         }
+        self.recommended = recommended != nil
         // Langue retenue une fois son top reçu : posée avant, un échec (hors
         // ligne) faisait passer l'ancien top pour celui de la nouvelle langue,
         // gardé 10 min.
         self.lang = lang
-        lives = unique(page.streams.filter(keep))
+        lives = unique(reco + page.streams.filter(keep))
         next = page.refused ? nil : page.next
         livesLoaded = true
         loadedAt = Date()
@@ -122,8 +137,8 @@ final class DiscoverFeed: ObservableObject {
 
     /// Top chargé dans cette langue il y a moins de 10 min : gardé tel quel
     /// au retour sur l'onglet (page, mode, son).
-    func isFresh(lang: String?) -> Bool {
-        !lives.isEmpty && self.lang == lang && Date().timeIntervalSince(loadedAt) < 600
+    func isFresh(lang: String?, recommended: Bool) -> Bool {
+        !lives.isEmpty && self.lang == lang && self.recommended == recommended && Date().timeIntervalSince(loadedAt) < 600
     }
 
     /// Chaînes et catégories masquées après le chargement (menu ⋯ d'une
@@ -414,6 +429,8 @@ struct DiscoverView: View {
 
     private var canPlay: Bool { active && scenePhase == .active && !gate.blocked }
     private var lang: String { TopLanguage.resolved(store.topLang) }
+    /// Recommandées par Twitch en tête du fil Live (réglages).
+    private var recommended: Bool { store.showRecommendations && store.discoverRecommended }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -428,11 +445,11 @@ struct DiscoverView: View {
             picker.padding(.top, 10)
         }
         .clipped()
-        .task(id: lang) {
+        .task(id: "\(lang)|\(recommended)") {
             // Retour sur l'onglet : le fil reprend où on l'a laissé, moins ce
             // qui a été masqué entre-temps. Relu au premier passage, quand la
             // langue du top change, et après 10 min.
-            guard feed.isFresh(lang: lang) else {
+            guard feed.isFresh(lang: lang, recommended: recommended) else {
                 await loadTop()
                 return
             }
@@ -495,11 +512,20 @@ struct DiscoverView: View {
     /// Top relu depuis sa première page, puis les clips si c'est leur mode.
     private func loadTop() async {
         feed.stopFeed()
-        await feed.loadLives(lang: lang, keep: store.showsStream)
+        await feed.loadLives(lang: lang, recommended: recommended ? recommendedLives : nil, keep: store.showsStream)
         feed.liveIndex = 0
         feed.clipIndex = 0
         if feed.mode == .clips { await feed.loadClips(force: true) }
         refresh()
+    }
+
+    /// Directs recommandés par Twitch, sans les chaînes suivies : elles ont
+    /// leur propre fil. Gardés 5 min (Recommendations).
+    private func recommendedLives() async -> [TwitchStream] {
+        let recs = Recommendations.shared
+        await recs.refreshForYou(webToken: store.twitchWebToken, lang: store.lang)
+        if store.twitchToken != nil, store.accountFollowLogins.isEmpty { await store.loadAccountFollowLogins() }
+        return recs.forYou.filter { !store.isFollowedOrPinned($0.login) }.map(\.stream)
     }
 
     /// L'aperçu de la page affichée, ou rien si le fil n'est pas à l'écran

@@ -504,7 +504,8 @@ iPhone apps.
 * 🔍 **Pinch to zoom** — in the app's player, like the Twitch app: the zoom
   (up to 4×) starts right where you pinch, and moving both fingers while
   pinching moves the picture around; once zoomed, one finger is enough to
-  look around. The picture never leaves its frame; pinch back out, or rotate
+  look around, or two fingers on a trackpad without clicking, like in Photos
+  (iPad, Mac 🧪). The picture never leaves its frame; pinch back out, or rotate
   the phone, to see it whole again. Works on every iOS version.
 * 🌙 **Sleep timer** — presets or a custom duration, with the countdown shown
   right in the player. It stops multi-live too. The screen only stays awake
@@ -749,7 +750,9 @@ iPhone apps.
   keyboard’s predicted words and autocorrect are on (Settings → Chat →
   Keyboard suggestions, to turn off if iOS corrects your emotes). Swipe the
   chat down or tap it to hide the keyboard without sending; reducing the
-  player hides it too.
+  player hides it too. 🧪 The swipe now closes the keyboard at once: following
+  the finger, the resizing chat interrupted the gesture halfway and the
+  keyboard stayed stuck on screen.
 * 🗑 **Deleted messages** — optionally kept struck through instead of vanishing.
 * 🎨 **Username colour** — changed through Helix (needs a re-login after the
   permission was added).
@@ -993,6 +996,10 @@ iPhone apps.
   **Following** (between Live and Clips) is the same feed with only the
   channels you follow that are live (Twitch account and this device), most
   watched first; it reloads after 2 minutes, or with Retry when none is live. 🧪
+  Settings → General → **Recommended in Discover** (off by default, under
+  Recommendations, kept in the backup; also in the Android app) puts the
+  channels Twitch recommends to you first in Live, before the top streams;
+  the ones you follow are left out, they have their own feed. 🧪
 * 📺 **Live preview on a channel page** — a live channel's page plays a muted
   preview of the live over its thumbnail, like on Twitch (360p, 160p on mobile
   data; same speaker button as Discover); a tap on it opens the live. Nothing
@@ -1315,6 +1322,41 @@ iPhone apps.
   half (the same goes for the video alone in portrait, chat turned off). Open
   the Duo flat or fold it the other way and the player goes back to normal.
   Not in Chat only or with Apple's player.
+* 🧪 📐 **iPhone Duo in portrait** (either display, not folded, the app's
+  player) — the clock is hidden in portrait too, with the chat on as with it
+  off, so it no longer pushes the video down, and the picture goes from edge
+  to edge instead of stopping at the status column. The chat and the player's
+  buttons stay clear of it. Any other iPhone is unchanged.
+* 🧪 🔎 **Search in Settings** — a field at the top of the menu looks through
+  every setting's name and explanation, in the app's language, ignoring
+  accents and capitals. Tap a result to open its page right at that setting.
+* 🧪 🛠 **Fixes from the December review** (not yet tried on devices):
+  * *My proxy*: the check that tells whether an ad break is over goes through
+    the proxy too, like the playlists it reads.
+  * *Channel pages*: when Twitch doesn't answer, VODs, highlights, playlists
+    and clips say so with **Retry** instead of “none” or “not found”; on the
+    Apple TV too, for videos.
+  * *VOD chat*: near the edge of a stream still being recorded, the chat asks
+    for more every 30 s instead of stopping for good (Apple TV too). Opening
+    another VOD quickly no longer gives it the first one's emotes.
+  * *Live chat*: messages kept while the app is in the background follow
+    moderation, and never show up in the next channel's chat.
+  * *Channel points*: a chest already there when you open the stream is
+    claimed automatically; rewards and balance of the previous channel no
+    longer appear after a quick switch.
+  * *Relays*: a network drop on the device no longer sets a relay aside for
+    30 minutes. A Worker that doesn't answer costs 8 s at most on VODs with
+    muted parts.
+  * *Ad breaks*: three failed backup streams no longer turn the switch off
+    until the stream is reopened (tried again after 10 minutes); when your
+    account's stream fails, the ad-free source is tried even if its links are
+    old.
+  * *Followed channels* beyond 1,000 are read too. *Live notifications*
+    aren't skipped when only the device's own follows fail to load.
+  * *Downloads*: a piece that can't be stored counts as missing instead of
+    leaving the download “in progress”.
+  * *Apple TV*: when Twitch refuses to renew the sign-in with the app open,
+    Following asks you to sign in again instead of showing an error forever.
 * 🧪 **Native tabs** (Settings → Features in testing, iOS 26 and later, off by
   default) — iOS's own Liquid Glass tab bar instead of the app's: it shrinks
   while you scroll and the system places it for each screen (iPad, iPhone Duo).
@@ -1543,6 +1585,7 @@ This page is hidden, like Drops and Channel points, while “No Twitch account�
 - **Streams as a list** (*Lives en liste*) — off by default · Shows live streams in a list like on Twitch (thumbnail on the left) instead of a grid, on Home, in categories and in search. The grid/list button on Home switches it too.
 - **Recent Streamers** (*Streamers récents*) — on by default · Shortcuts in Search to the channels you opened last. Turned off, opened channels are no longer remembered. Synced with your Twitch account (Sync my settings).
 - **Recommendations** (*Recommandations*) — on by default · “Live channels for you” under your followed channels on Home (your account's own with the web session, otherwise generic ones in the app's language), and “…'s viewers also watch” on a channel page and in a live's card in the player (tap its title). Turned off, both lists disappear and nothing is requested from Twitch. Kept in the backup file. 🧪
+- **Recommended in Discover** (*Recommandées dans Découvrir*) 🧪 — off by default, shown while Recommendations is on · The channels Twitch recommends to you come first in Discover's Live feed, before the top streams. In the backup file.
 
 #### Customize the app
 

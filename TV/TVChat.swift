@@ -298,8 +298,17 @@ final class TVChatModel: ObservableObject {
             buffer.append((at, node))
         }
         buffer.sort { $0.offset < $1.offset }
-        fetchedUntil = fresh > 0 ? newest : max(fetchedUntil, Double(offset)) + 5
-        hasNext = page.hasNext || fresh > 0
+        if fresh > 0 {
+            fetchedUntil = newest
+        } else if page.hasNext {
+            fetchedUntil = max(fetchedUntil, Double(offset)) + 5
+        } else {
+            // Bout du chat, ou bord d'un direct encore enregistré : redemandé
+            // toutes les 30 s (arrêté là, le chat restait muet).
+            fetchedUntil = max(fetchedUntil, Double(offset))
+            retryAt = Date().addingTimeInterval(30)
+        }
+        if page.gone { hasNext = false }
         // Longue VOD : les identifiants loin derrière ne servent plus.
         if seen.count > 20_000 { seen = seen.filter { $0.value >= fetchedUntil - 600 } }
     }
@@ -334,7 +343,8 @@ final class TVChatModel: ObservableObject {
     /// Une page de commentaires à partir d'une position (le curseur est
     /// refusé par Twitch). La requête nommée du site d'abord ; si Twitch ne
     /// la connaît plus (PersistedQueryNotFound), la même en clair.
-    private static func commentsPage(videoId: String, offset: Int) async -> (nodes: [[String: Any]], hasNext: Bool)? {
+    private static func commentsPage(videoId: String, offset: Int) async
+        -> (nodes: [[String: Any]], hasNext: Bool, gone: Bool)? {
         let vars: [String: Any] = ["videoID": videoId, "contentOffsetSeconds": offset]
         var res = await gql(["operationName": "VideoCommentsByOffsetOrCursor", "variables": vars,
                              "extensions": ["persistedQuery": ["version": 1,
@@ -353,11 +363,11 @@ final class TVChatModel: ObservableObject {
             // Sans erreur mais sans commentaires (VOD supprimée, chat
             // indisponible) : page vide et sans suite, le chat s'arrête comme
             // sur le site. Avec une erreur : nouvel essai plus tard.
-            if ((res?["errors"] as? [[String: Any]]) ?? []).isEmpty { return ([], false) }
+            if ((res?["errors"] as? [[String: Any]]) ?? []).isEmpty { return ([], false, true) }
             return nil
         }
         let hasNext = (comments["pageInfo"] as? [String: Any])?["hasNextPage"] as? Bool ?? false
-        return (edges.compactMap { $0["node"] as? [String: Any] }, hasNext)
+        return (edges.compactMap { $0["node"] as? [String: Any] }, hasNext, false)
     }
 
     private static func gql(_ body: [String: Any]) async -> [String: Any]? {

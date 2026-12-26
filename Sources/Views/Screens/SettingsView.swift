@@ -69,6 +69,10 @@ struct SettingsView: View {
     /// Page ouverte, nil = menu racine. Rouverte après un changement de la
     /// taille du texte, qui refait toute la feuille (voir SettingsReopen).
     @State private var page: Page? = SettingsReopen.page
+    /// Recherche dans les Réglages (SettingsSearch.swift), et le titre où la
+    /// page ouverte depuis un résultat s'arrête.
+    @State private var search = ""
+    @State private var searchTarget: String? = nil
     /// Taille du texte de l'app ("" : celle d'iOS), voir TextSize.
     @AppStorage(TextSize.key) private var textSize = ""
 
@@ -356,53 +360,72 @@ struct SettingsView: View {
     @ViewBuilder private var rootMenu: some View {
         ScrollView {
             VStack(spacing: TSpace.lg) {
-                if let login = store.twitchLogin {
-                    accountBanner(login: login)
+                SettingsSearchField(text: $search)
+                if search.contains(where: { !$0.isWhitespace }) {
+                    SettingsSearchResults(query: search) { open($0) }
+                    Spacer(minLength: 24)
+                } else {
+                    menuCards
                 }
-
-                VStack(spacing: 0) {
-                    // Sans compte Twitch : ni Compte, ni Drops, ni Points (le
-                    // partage d'utilisation passe dans « Autres »).
-                    if !store.accountHidden {
-                        menuRow(.account)
-                        rowSeparator
-                    }
-                    menuRow(.general)
-                    rowSeparator
-                    menuRow(.player)
-                    rowSeparator
-                    menuRow(.chat)
-                    rowSeparator
-                    if !store.accountHidden {
-                        menuRow(.drops)
-                        rowSeparator
-                        menuRow(.points)
-                        rowSeparator
-                        menuRow(.recap)
-                        rowSeparator
-                    }
-                    menuRow(.labs)
-                    rowSeparator
-                    menuRow(.other)
-                    rowSeparator
-                    menuRow(.changelog)
-                }
-                .tCard()
-
-                feedbackRow
-
-                if admin.isAdmin {
-                    adminFeedbackRow
-                }
-
-                Text(versionLabel)
-                    .font(.tMeta).foregroundColor(.tMuted)
-
-                Spacer(minLength: 24)
             }
             .padding(.horizontal, 12)
             .padding(.top, TSpace.sm)
         }
+        .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// Résultat touché : sa page, à la hauteur du réglage. Le menu garde la
+    /// recherche pour le retour.
+    private func open(_ found: SettingsSearchEntry) {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        searchTarget = found.anchorKey.isEmpty ? nil : store.t(found.anchorKey)
+        withAnimation(.easeInOut(duration: 0.22)) { page = found.page }
+    }
+
+    @ViewBuilder private var menuCards: some View {
+        if let login = store.twitchLogin {
+            accountBanner(login: login)
+        }
+
+        VStack(spacing: 0) {
+            // Sans compte Twitch : ni Compte, ni Drops, ni Points (le
+            // partage d'utilisation passe dans « Autres »).
+            if !store.accountHidden {
+                menuRow(.account)
+                rowSeparator
+            }
+            menuRow(.general)
+            rowSeparator
+            menuRow(.player)
+            rowSeparator
+            menuRow(.chat)
+            rowSeparator
+            if !store.accountHidden {
+                menuRow(.drops)
+                rowSeparator
+                menuRow(.points)
+                rowSeparator
+                menuRow(.recap)
+                rowSeparator
+            }
+            menuRow(.labs)
+            rowSeparator
+            menuRow(.other)
+            rowSeparator
+            menuRow(.changelog)
+        }
+        .tCard()
+
+        feedbackRow
+
+        if admin.isAdmin {
+            adminFeedbackRow
+        }
+
+        Text(versionLabel)
+            .font(.tMeta).foregroundColor(.tMuted)
+
+        Spacer(minLength: 24)
     }
 
     /// Bandeau du compte connecté : une photo et un pseudo valent mieux qu'une
@@ -572,13 +595,23 @@ struct SettingsView: View {
     /// dans swift_getTypeByMangledName → TypeDecoder::decodeMangledType).
     /// Effacé, chaque page n'est décodée que seule, et seulement ouverte.
     private func sectionPage(_ section: Page) -> AnyView {
-        AnyView(ScrollView {
-            VStack(spacing: 12) {
-                sectionContent(section)
-                Spacer(minLength: 32)
+        AnyView(ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 12) {
+                    sectionContent(section)
+                    Spacer(minLength: 32)
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 12)
             }
-            .padding(.horizontal, 12)
-            .padding(.top, 12)
+            // Page ouverte par la recherche : une fois glissée en place, elle
+            // défile jusqu'au réglage.
+            .task {
+                guard let target = searchTarget else { return }
+                searchTarget = nil
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(target, anchor: .top) }
+            }
         }
         .background(Color.tDark))
     }
@@ -828,6 +861,12 @@ struct SettingsView: View {
                 Divider().background(Color.tBorder)
                 toggleRow(store.t("cfg_recommendations"), store.t("cfg_recommendations_sub"),
                           $store.showRecommendations, log: "Recommandations", news: .recommendations)
+                // Les mêmes en tête du fil Live de Découvrir (DiscoverFeed).
+                if store.showRecommendations {
+                    Divider().background(Color.tBorder)
+                    toggleRow(store.t("discover_reco"), store.t("discover_reco_sub"),
+                              $store.discoverRecommended, log: "Recommandées dans Découvrir")
+                }
             }
         }
     }
@@ -2918,6 +2957,8 @@ struct SettingsView: View {
                     logger.settingChanged(log, value: v ? "activé" : "désactivé")
                 }
         }
+        // Repère de la recherche (sectionPage).
+        .id(title)
     }
 
     @ViewBuilder
@@ -2976,6 +3017,7 @@ struct SettingsView: View {
             Spacer(minLength: 0)
         }
         .padding(.bottom, 2)
+        .id(text)
     }
 
     @ViewBuilder

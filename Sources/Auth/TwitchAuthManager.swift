@@ -61,7 +61,11 @@ final class TwitchAuthManager: NSObject, ASWebAuthenticationPresentationContextP
                                         : "Login Twitch silencieux (force_verify: false)…",
                     isPrivate ? "session privée" : nil)
 
-        return await withCheckedContinuation { continuation in
+        return await withCheckedContinuation { (reply: CheckedContinuation<String?, Never>) in
+            // Une seule réponse, quoi qu'iOS appelle (session refusée au
+            // démarrage puis rappel quand même) : reprise deux fois, l'attente
+            // ferait planter l'app.
+            let continuation = SingleReply(reply)
             let s = ASWebAuthenticationSession(
                 url: authURL,
                 callbackURLScheme: "twitchunblock"
@@ -128,5 +132,21 @@ final class TwitchAuthManager: NSObject, ASWebAuthenticationPresentationContextP
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .first?.windows.first { $0.isKeyWindow } ?? ASPresentationAnchor()
+    }
+}
+
+/// Réponse d'une attente, donnée une fois : les suivantes sont ignorées.
+private final class SingleReply {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<String?, Never>?
+
+    init(_ continuation: CheckedContinuation<String?, Never>) { self.continuation = continuation }
+
+    func resume(returning value: String?) {
+        lock.lock()
+        let waiting = continuation
+        continuation = nil
+        lock.unlock()
+        waiting?.resume(returning: value)
     }
 }

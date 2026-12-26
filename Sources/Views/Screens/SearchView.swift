@@ -91,6 +91,11 @@ struct SearchView: View {
     @State private var goneIDs: Set<String> = []
     @State private var highlights: [VodData] = []
     @State private var highlightsFor = ""
+    /// Temps forts, puis playlists : Twitch n'a pas répondu (bouton pour
+    /// réessayer, au lieu de « aucun »).
+    @State private var highlightsFailed = false
+    @State private var playlistsFailed = false
+    @State private var clipsFailed = false
     @State private var loadingHighlights = false
     @State private var playlists: [PlaylistData] = []
     @State private var playlistsFor = ""
@@ -898,6 +903,13 @@ struct SearchView: View {
                         }
                     }
                 }
+            } else if liveData != nil, isLoadingMore {
+                TLoader()
+            } else if liveData != nil, vodsMoreFailed {
+                loadFailure {
+                    isLoadingMore = true
+                    Task { await loadMoreVods() }
+                }
             } else if liveData != nil, errorMsg == nil {
                 TEmptyState(icon: "film", title: store.t("no_vod"))
             }
@@ -952,6 +964,8 @@ struct SearchView: View {
     @ViewBuilder private var highlightsSection: some View {
         if loadingHighlights {
             TLoader()
+        } else if highlightsFailed {
+            loadFailure { Task { await loadHighlights() } }
         } else if highlights.isEmpty {
             TEmptyState(icon: "star", title: store.t("no_highlights"))
         } else {
@@ -980,17 +994,28 @@ struct SearchView: View {
         let login = searchedName.lowercased()
         guard !login.isEmpty, highlightsFor != login else { return }
         loadingHighlights = true
+        highlightsFailed = false
         let result = await getHighlights(login: login)
         guard login == searchedName.lowercased() else { return }
+        loadingHighlights = false
+        // Pas de réponse : redemandés au prochain passage sur l'onglet.
+        guard let result else { highlightsFailed = true; return }
         highlights = result
         highlightsFor = login
-        loadingHighlights = false
+    }
+
+    /// Twitch n'a pas répondu : le dire, avec de quoi réessayer.
+    private func loadFailure(_ retry: @escaping () -> Void) -> some View {
+        TEmptyState(icon: "wifi.exclamationmark", title: store.t("err_loading"),
+                    actionTitle: store.t("retry"), action: retry)
     }
 
     // MARK: – Playlists
     @ViewBuilder private var playlistsSection: some View {
         if loadingPlaylists {
             TLoader()
+        } else if playlistsFailed {
+            loadFailure { Task { await loadPlaylists() } }
         } else if playlists.isEmpty {
             TEmptyState(icon: "list.bullet.rectangle", title: store.t("no_playlists"))
         } else {
@@ -1048,11 +1073,13 @@ struct SearchView: View {
         let login = searchedName.lowercased()
         guard !login.isEmpty, playlistsFor != login else { return }
         loadingPlaylists = true
+        playlistsFailed = false
         let result = await getCollections(login: login)
         guard login == searchedName.lowercased() else { return }
+        loadingPlaylists = false
+        guard let result else { playlistsFailed = true; return }
         playlists = result
         playlistsFor = login
-        loadingPlaylists = false
     }
 
     // MARK: – Clips
@@ -1072,6 +1099,8 @@ struct SearchView: View {
             }
             if loadingClips {
                 TLoader()
+            } else if clipsFailed {
+                loadFailure { Task { await loadClips() } }
             } else if clips.isEmpty {
                 TEmptyState(icon: "scissors", title: store.t("no_clips"))
             } else {
@@ -1108,10 +1137,12 @@ struct SearchView: View {
         // Retour sur la période déjà affichée (« 24 h » puis aussitôt
         // « Semaine ») : la demande en route pour l'autre sera écartée, rien
         // ne remettrait le chargeur à faux.
-        if clipsFor == key, !clips.isEmpty { loadingClips = false; return }
+        if clipsFor == key, !clips.isEmpty { loadingClips = false; clipsFailed = false; return }
         loadingClips = true
+        clipsFailed = false
         let result = await getClipsPage(login: login, period: clipPeriod, after: nil)
         guard key == "\(searchedName.lowercased())|\(clipPeriod)" else { return }
+        clipsFailed = result == nil
         clips = result?.clips ?? []
         if let next = result?.next {
             clipsCursor = .gql(next)
@@ -1399,8 +1430,9 @@ struct SearchView: View {
         // Reconstruction de la chaîne précédente : abandonnée.
         recoverTask?.cancel(); recoverTask = nil
         resolvingID = nil; goneIDs = []
-        playlists = []; playlistsFor = ""; loadingPlaylists = false
-        highlights = []; highlightsFor = ""; loadingHighlights = false
+        playlists = []; playlistsFor = ""; loadingPlaylists = false; playlistsFailed = false
+        highlights = []; highlightsFor = ""; loadingHighlights = false; highlightsFailed = false
+        clipsFailed = false
         vodCursor = nil; hasMoreVods = false; isLoadingMore = false
         vodsRefused = false; vodsMoreFailed = false; searchingOlder = false
 
@@ -1452,6 +1484,9 @@ struct SearchView: View {
             vods        = ch.videos
             vodCursor   = ch.cursor
             hasMoreVods = ch.cursor != nil
+            // Pas de réponse pour les VODs seules : un bouton pour réessayer
+            // (loadMoreVods redemande alors la première page).
+            vodsMoreFailed = ch.error == "network"
             // VODs non listées : en arrière-plan, la grille s'affiche sans attendre.
             Task { await recovery.load(channel: login) }
             // Personnalisation changée pendant le chargement (réglages,
@@ -1476,7 +1511,9 @@ struct SearchView: View {
     /// ne la donne qu'au Client-ID d'Android (getChannelVideosPage).
     @MainActor private func loadMoreVods() async {
         let login = searchedName.lowercased()
-        guard let cursor = vodCursor, !login.isEmpty else {
+        // Sans curseur : la première page, si elle n'est jamais arrivée.
+        let cursor = vodCursor
+        guard cursor != nil || vodsMoreFailed, !login.isEmpty else {
             isLoadingMore = false; return
         }
         vodsMoreFailed = false

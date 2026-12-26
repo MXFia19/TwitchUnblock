@@ -261,9 +261,16 @@ final class TVSession: ObservableObject {
     }
 
     /// Nouveau jeton, ou nil si c'est impossible (refus ou pas de réponse).
+    /// Refus : déconnecté tout de suite, comme au lancement (performRestore).
+    /// Les deux jetons ne valent plus rien, et l'app ouverte restait sur
+    /// « Impossible de charger » jusqu'à la relancer.
     @discardableResult
     func renewToken() async -> String? {
-        await renew() == .renewed ? token : nil
+        switch await renew() {
+        case .renewed: return token
+        case .refused: logout(); return nil
+        case .unreachable: return nil
+        }
     }
 
     func logout() {

@@ -188,9 +188,14 @@ enum LiveNotifier {
         let local = ud.stringArray(forKey: "local_follows") ?? []
         if !local.isEmpty {
             let known = Set(streams.map { $0.userLogin.lowercased() })
-            guard let live = await getLiveStreamsGQL(logins: local) else { return false }
-            streams += live.filter { !known.contains($0.userLogin.lowercased()) }
-            reached = true
+            if let live = await getLiveStreamsGQL(logins: local) {
+                streams += live.filter { !known.contains($0.userLogin.lowercased()) }
+                reached = true
+            } else {
+                // Pas de réponse : les lives du compte, déjà lus, sont
+                // notifiés quand même ; liste partielle, rien n'est oublié.
+                partial = true
+            }
         }
         guard reached else { return false }
         let known = Set(ud.stringArray(forKey: knownKey) ?? [])

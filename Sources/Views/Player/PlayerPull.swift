@@ -297,6 +297,11 @@ final class PinchFocus {
     /// Déplacement du glissé à un doigt en cours (zéro sans glissé) : un
     /// doigt resté posé après le pincement continue de déplacer l'image.
     var drag: CGSize = .zero
+    /// Image agrandie : deux doigts glissés sur un trackpad la déplacent.
+    fileprivate var zoomed = false
+    /// Déplacement au trackpad depuis le précédent appel ; `glide` : l'élan
+    /// des doigts levés, à finir en douceur.
+    fileprivate var onScroll: ((_ delta: CGSize, _ glide: Bool) -> Void)?
 
     /// Doigts posés sur la surface, pas encore levés.
     var fingers: [UITouch] { touches.filter { $0.phase != .ended && $0.phase != .cancelled } }
@@ -323,13 +328,22 @@ final class PinchFocus {
 /// tant qu'il y est.
 struct PinchFocusAnchor: UIViewRepresentable {
     let focus: PinchFocus
+    let zoomed: Bool
+    let onScroll: (_ delta: CGSize, _ glide: Bool) -> Void
 
     func makeUIView(context: Context) -> PinchFocusView { PinchFocusView(focus: focus) }
-    func updateUIView(_ uiView: PinchFocusView, context: Context) {}
+    func updateUIView(_ uiView: PinchFocusView, context: Context) {
+        focus.zoomed = zoomed
+        focus.onScroll = onScroll
+    }
 }
 
-final class PinchFocusView: UIView {
+final class PinchFocusView: UIView, UIGestureRecognizerDelegate {
     private let recognizer: PinchFocusRecognizer
+    /// Glissé à deux doigts sur un trackpad (iPad, Mac), sans clic : UIKit le
+    /// livre comme un défilement, que DragGesture ne voit pas. Il ne prend
+    /// aucun toucher de l'écran ni aucun clic (voir shouldReceive).
+    private let trackpad = UIPanGestureRecognizer()
 
     init(focus: PinchFocus) {
         recognizer = PinchFocusRecognizer(target: nil, action: nil)
@@ -339,6 +353,10 @@ final class PinchFocusView: UIView {
         // Ne retient ni n'annule aucun toucher.
         recognizer.cancelsTouchesInView = false
         recognizer.delaysTouchesEnded = false
+        trackpad.allowedScrollTypesMask = .continuous
+        trackpad.cancelsTouchesInView = false
+        trackpad.delegate = self
+        trackpad.addTarget(self, action: #selector(trackpadMoved))
         isUserInteractionEnabled = false
         backgroundColor = .clear
     }
@@ -348,8 +366,44 @@ final class PinchFocusView: UIView {
     /// Sur la fenêtre où se trouve le lecteur, retiré avec lui.
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        recognizer.view?.removeGestureRecognizer(recognizer)
-        window?.addGestureRecognizer(recognizer)
+        for gesture in [recognizer, trackpad] as [UIGestureRecognizer] {
+            gesture.view?.removeGestureRecognizer(gesture)
+            window?.addGestureRecognizer(gesture)
+        }
+    }
+
+    @objc private func trackpadMoved() {
+        guard let focus = recognizer.focus else { return }
+        switch trackpad.state {
+        case .began, .changed:
+            let move = trackpad.translation(in: self)
+            trackpad.setTranslation(.zero, in: self)
+            focus.onScroll?(CGSize(width: move.x, height: move.y), false)
+        case .ended:
+            let speed = trackpad.velocity(in: self)
+            focus.onScroll?(CGSize(width: speed.x * 0.12, height: speed.y * 0.12), true)
+        default:
+            break
+        }
+    }
+
+    /// Défilement seulement : ni doigt sur l'écran, ni clic maintenu.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive event: UIEvent) -> Bool {
+        event.type == .scroll
+    }
+
+    /// Image agrandie, pointeur dessus. Sur ce qui défile (chat posé sur
+    /// l'image, feuille ouverte), le glissé reste à lui.
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        guard gesture === trackpad else { return super.gestureRecognizerShouldBegin(gesture) }
+        guard recognizer.focus?.zoomed == true, let window,
+              bounds.contains(gesture.location(in: self)) else { return false }
+        var under = window.hitTest(gesture.location(in: window), with: nil)
+        while let view = under {
+            if view is UIScrollView, !isDescendant(of: view) { return false }
+            under = view.superview
+        }
+        return true
     }
 }
 

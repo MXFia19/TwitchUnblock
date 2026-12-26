@@ -908,5 +908,15 @@
   "signée avec son identifiant": ["signed with its own identifier", "firmada con su identificador", "подписано со своим идентификатором"],
   "AVKit pas prêt après 2 s": ["AVKit not ready after 2 s", "AVKit no está listo tras 2 s", "AVKit не готов через 2 с"],
   "Arrière-plan : fenêtre PiP fermée": ["Background: PiP window closed", "Segundo plano: ventana PiP cerrada", "Фон: окно PiP закрыто"],
-  "PiP encore ouvert : source retirée": ["PiP still open: source removed", "PiP aún abierto: fuente retirada", "PiP всё ещё открыт: источник убран"]
+  "PiP encore ouvert : source retirée": ["PiP still open: source removed", "PiP aún abierto: fuente retirada", "PiP всё ещё открыт: источник убран"],
+  "anciens liens essayés": ["old links tried", "se prueban los enlaces antiguos", "пробуются старые ссылки"],
+  "Masquer les séries de visionnage": ["Hide watch streaks", "Ocultar las rachas de visualización", "Скрыть серии просмотров"],
+  "Messages mis en évidence sans couleur": ["Plain highlighted messages", "Mensajes destacados sin color", "Выделенные сообщения без цвета"],
+  "Mode flex : chat coupé": ["Flex mode: chat off", "Modo flex: chat desactivado", "Режим flex: чат выключен"],
+  "Morceau reçu mais pas rangé": ["Piece received but not stored", "Fragmento recibido pero no guardado", "Фрагмент получен, но не сохранён"],
+  "Recommandées dans Découvrir": ["Recommended in Discover", "Recomendados en Descubrir", "Рекомендованные в «Обзоре»"],
+  "Relais sans réponse, gardé : réseau absent": ["Relay didn't answer, kept: no network", "Relé sin respuesta, conservado: sin red", "Ретранслятор не ответил, оставлен: нет сети"],
+  "Un chat sous chaque vidéo": ["A chat under each video", "Un chat bajo cada vídeo", "Чат под каждым видео"],
+  "Un seul chat à côté de la mosaïque": ["A single chat next to the mosaic", "Un solo chat junto al mosaico", "Один чат рядом с мозаикой"],
+  "VODs de \"": ["VODs of \"", "VOD de \"", "Записи \""]
 }

@@ -607,7 +607,8 @@ private func workingProxyBase(for url: String) async -> String? {
         // et les adresses de playableMutedLinks.
         await ProxyToken.ensure(base: base)
         guard let u = URL(string: proxiedPlaylistURL(url, base: base)),
-              let (data, resp) = try? await ProxyToken.data(for: URLRequest(url: u)) else { continue }
+              // 8 s au plus : un Worker muet retenait le lancement 60 s.
+              let (data, resp) = try? await ProxyToken.data(for: URLRequest(url: u, timeoutInterval: 8)) else { continue }
         // Jeton refusé (clé changée, expiré) : oublié, redemandé la prochaine fois.
         ProxyToken.noteRefusal(resp, for: u)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
@@ -1110,6 +1111,14 @@ private func luminousLiveLinks(hosts: [String], login: String, lowLatency: Bool)
     return ([:], [:])
 }
 
+/// Twitch répond, quel que soit le code : le réseau de l'appareil marche.
+private func twitchReachable() async -> Bool {
+    guard let url = URL(string: "https://gql.twitch.tv/") else { return false }
+    var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+    req.httpMethod = "HEAD"
+    return (try? await URLSession.shared.tracedData(for: req)) != nil
+}
+
 /// Un de nos relais (source « bg », Moldavie, et ceux que le Worker ajoute à
 /// la liste, LiveSourceList) : il prend le jeton, la liste maîtresse et les
 /// playlists de la vidéo depuis son pays — ses liens passent par lui —, les
@@ -1140,10 +1149,19 @@ private func relayLiveLinks(_ id: String, relay: String, login: String) async ->
     } catch {
         logger.error("LIVE", "❌ Erreur relais", error.localizedDescription)
         // Sans réponse : écarté 30 min, et liste des sources relue (il a pu
-        // être remplacé). Pas pour un direct quitté en route.
+        // être remplacé). Pas pour un direct quitté en route, ni quand c'est
+        // le réseau de l'appareil qui manque (vérifié auprès de Twitch, à part
+        // pour ne pas retarder la source suivante) : une coupure d'un instant
+        // écartait le bon relais une demi-heure.
         if !(error is CancellationError), (error as? URLError)?.code != .cancelled {
-            RelayDown.mark(relay)
-            Task { await LiveSourceList.refresh(force: true) }
+            Task {
+                guard await twitchReachable() else {
+                    logger.info("LIVE", "Relais sans réponse, gardé : réseau absent", relay)
+                    return
+                }
+                RelayDown.mark(relay)
+                await LiveSourceList.refresh(force: true)
+            }
         }
         // Nom introuvable ou connexion refusée : souvent un filtre DNS (dit
         // une fois par lancement, MainTabView).
@@ -1521,6 +1539,8 @@ func getChannelVideosPage(channelName: String, cursor: String? = nil) async
     }
 
     let data: [String: Any]?
+    /// Première page : Twitch n'a rien répondu du tout (réseau, HTTP 5xx).
+    var unanswered = false
     if let cursor {
         // Suite : même règle que les autres listes (gqlNextRequest) : refus
         // d'intégrité ou rejet en 400/401/403 = refus, nil = panne.
@@ -1547,7 +1567,13 @@ func getChannelVideosPage(channelName: String, cursor: String? = nil) async
             logger.warn("VIDEOS", "Chapitres des VODs refusés : liste sans eux", channelName)
             first = plain
         }
+        unanswered = first == nil
         data = first
+    }
+    // Pas de réponse : ni « introuvable », ni « aucune vidéo ».
+    if unanswered {
+        logger.warn("VIDEOS", "VODs de \"\(channelName)\" : pas de réponse (réseau)")
+        return (videos: [], avatar: nil, error: "network", cursor: nil, refused: false)
     }
     guard let user = data?["user"] as? [String: Any] else {
         logger.error("VIDEOS", "Streamer \"\(channelName)\" introuvable")
@@ -2798,11 +2824,13 @@ func getChannelsGQL(logins: [String]) async -> [ChannelBrief]? {
     return out
 }
 
-/// Toutes les chaînes suivies par le compte (Helix, pages de 100, 1 000 au plus).
+/// Toutes les chaînes suivies par le compte (Helix, pages de 100). Twitch
+/// en permet 2 000 par compte ; arrêtée à 1 000, la liste rangeait les
+/// suivantes parmi les non suivies.
 func getFollowedLogins(token: String, userId: String) async -> [String]? {
     var logins: [String] = []
     var cursor: String? = nil
-    // 10 pages au plus, et arrêt sur une page vide : une page vide avec un
+    // 25 pages au plus, et arrêt sur une page vide : une page vide avec un
     // curseur faisait tourner la boucle sans fin.
     var pages = 0
     repeat {
@@ -2827,7 +2855,7 @@ func getFollowedLogins(token: String, userId: String) async -> [String]? {
             if let l = f["broadcaster_login"] as? String { logins.append(l) }
         }
         cursor = page.isEmpty ? nil : (json["pagination"] as? [String: Any])?["cursor"] as? String
-    } while cursor != nil && logins.count < 1000 && pages < 10
+    } while cursor != nil && pages < 25
     return logins
 }
 
@@ -3595,17 +3623,18 @@ private func icalText(_ raw: String) -> String {
     return out.trimmingCharacters(in: .whitespaces)
 }
 
-/// Highlights d'une chaîne (les 50 plus récents).
-func getHighlights(login: String) async -> [VodData] {
+/// Highlights d'une chaîne (les 50 plus récents) ; nil si Twitch n'a pas
+/// répondu (réseau, refus), vide si la chaîne n'en a pas.
+func getHighlights(login: String) async -> [VodData]? {
     let q = """
     query($l: String!) { user(login: $l) { videos(first: 50, type: HIGHLIGHT, sort: TIME) {
       edges { node { id title lengthSeconds createdAt previewThumbnailURL(width: 320, height: 180) } }
     } } }
     """
-    guard let d = await gqlRequest(q, ["l": login.lowercased()]),
-          let user = d["user"] as? [String: Any],
-          let videos = user["videos"] as? [String: Any],
-          let edges = videos["edges"] as? [[String: Any]] else { return [] }
+    guard let d = await gqlRequest(q, ["l": login.lowercased()]) else { return nil }
+    guard let user = d["user"] as? [String: Any] else { return [] }
+    guard let videos = user["videos"] as? [String: Any],
+          let edges = videos["edges"] as? [[String: Any]] else { return nil }
     return edges.compactMap { e in
         guard let v = e["node"] as? [String: Any], let id = v["id"] as? String else { return nil }
         return VodData(id: id,
@@ -3616,8 +3645,9 @@ func getHighlights(login: String) async -> [VodData] {
     }
 }
 
-/// Playlists (collections) d'une chaîne, avec leurs vidéos — vides exclues.
-func getCollections(login: String) async -> [PlaylistData] {
+/// Playlists (collections) d'une chaîne, avec leurs vidéos — vides exclues ;
+/// nil si Twitch n'a pas répondu.
+func getCollections(login: String) async -> [PlaylistData]? {
     let q = """
     query($l: String!) { user(login: $l) { collections(first: 20) { edges { node {
       id title description
@@ -3626,10 +3656,10 @@ func getCollections(login: String) async -> [PlaylistData] {
       } } } }
     } } } } }
     """
-    guard let d = await gqlRequest(q, ["l": login.lowercased()]),
-          let user = d["user"] as? [String: Any],
-          let cols = user["collections"] as? [String: Any],
-          let edges = cols["edges"] as? [[String: Any]] else { return [] }
+    guard let d = await gqlRequest(q, ["l": login.lowercased()]) else { return nil }
+    guard let user = d["user"] as? [String: Any] else { return [] }
+    guard let cols = user["collections"] as? [String: Any],
+          let edges = cols["edges"] as? [[String: Any]] else { return nil }
     return edges.compactMap { e -> PlaylistData? in
         guard let n = e["node"] as? [String: Any], let id = n["id"] as? String,
               let items = n["items"] as? [String: Any] else { return nil }

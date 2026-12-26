@@ -518,6 +518,7 @@ final class ChatService: NSObject, ObservableObject {
         if !keepPending {
             publishGeneration &+= 1   // abandonne les messages encore en attente de synchro
             pending.removeAll()
+            backgroundBatch.removeAll()   // sinon rendus dans le chat suivant
             releaseTask?.cancel(); releaseTask = nil
             deletedIds = [:]; bannedUsers = [:]; purgedAt = nil
         }
@@ -757,7 +758,9 @@ final class ChatService: NSObject, ObservableObject {
                 }
                 if let raw = irc.tags["badges"] {
                     // ← badges résolu via BadgeService (URLs Helix réelles)
-                    localBadges = await parseBadges(raw, channelId: channelId)
+                    let badges = await parseBadges(raw, channelId: channelId)
+                    guard generation == gen else { break }
+                    localBadges = badges
                     // Modérateur de ce chat : outils de la fiche (pas en
                     // lecture seule, où le compte n'est pas connecté).
                     isModerator = isAuthenticated && !readOnly && Self.modBadges(raw)
@@ -821,7 +824,10 @@ final class ChatService: NSObject, ObservableObject {
 
     // MARK: – PRIVMSG → ChatMessage
     private func handlePrivmsg(_ irc: IRCMessage) async {
-        guard let message = await buildMessage(irc, historical: false) else { return }
+        // Autre chaîne ouverte pendant la mise en forme (emotes, badges) : ce
+        // message n'est pas pour elle.
+        let room = publishGeneration
+        guard let message = await buildMessage(irc, historical: false), publishGeneration == room else { return }
         noteTraffic()
         noteChatter(message)
         publish(message)
@@ -912,7 +918,8 @@ final class ChatService: NSObject, ObservableObject {
 
     // MARK: – USERNOTICE (abonnements, séries de visionnage, raids…)
     private func handleUsernotice(_ irc: IRCMessage) async {
-        guard let message = await buildNotice(irc, historical: false) else { return }
+        let room = publishGeneration
+        guard let message = await buildNotice(irc, historical: false), publishGeneration == room else { return }
         publish(message)
         logger.debug("CHAT", "USERNOTICE \(irc.tags["msg-id"] ?? "")", message.systemMsg ?? "")
     }
@@ -1201,6 +1208,7 @@ final class ChatService: NSObject, ObservableObject {
             // attendaient l'image partent avec.
             messages.removeAll()
             pending.removeAll()
+            backgroundBatch.removeAll()
             purgedAt = Date()
             logger.warn("CHAT", "Chat effacé par un modérateur")
         }
@@ -1227,11 +1235,17 @@ final class ChatService: NSObject, ObservableObject {
         Self.rememberModeration(&deletedIds, targetId)
     }
 
-    /// Retire les messages visés, ou les barre si le réglage le demande.
+    /// Retire les messages visés, ou les barre si le réglage le demande. Ceux
+    /// gardés pour le retour au premier plan aussi : la modération retenue est
+    /// oubliée après 90 s, l'app peut rester en arrière-plan bien plus.
     private func mark(where predicate: (ChatMessage) -> Bool) {
         guard keepDeleted else {
             messages.removeAll(where: predicate)
+            backgroundBatch.removeAll(where: predicate)
             return
+        }
+        for i in backgroundBatch.indices where predicate(backgroundBatch[i]) {
+            backgroundBatch[i].isDeleted = true
         }
         for i in messages.indices where predicate(messages[i]) {
             messages[i].isDeleted = true

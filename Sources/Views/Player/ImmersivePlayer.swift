@@ -235,6 +235,8 @@ private struct ZoomedVideoSurface: View {
     let onLayer: (AVPlayerLayer) -> Void
     /// Taille de la boîte, à l'apparition et à chaque changement.
     let onSize: (CGSize) -> Void
+    /// Glissé à deux doigts sur un trackpad (voir PinchFocusView).
+    let onScroll: (CGSize, Bool) -> Void
 
     var body: some View {
         GeometryReader { geo in
@@ -243,7 +245,7 @@ private struct ZoomedVideoSurface: View {
                 .offset(pan)
                 .frame(width: geo.size.width, height: geo.size.height)
                 .clipped()
-                .background(PinchFocusAnchor(focus: pinch))
+                .background(PinchFocusAnchor(focus: pinch, zoomed: zoom > 1, onScroll: onScroll))
                 .onAppear { onSize(geo.size) }
                 .onChange(of: geo.size) { onSize($0) }
         }
@@ -1932,7 +1934,8 @@ struct ImmersivePlayer: View {
     var fillScreen: Bool = false
     /// Paysage : l'image va aussi sous les marges des côtés, rien ne l'y
     /// cachant (MainTabView décide : colonne d'état de l'iPhone Duo, marge
-    /// du côté sans île).
+    /// du côté sans île). En portrait : iPhone Duo seulement, dont la colonne
+    /// d'état prend une marge sur un côté.
     var sideBleed: Bool = false
     /// On regarde le DVR d'un direct : proposer d'y retourner.
     var canReturnToLive: Bool = false
@@ -2315,7 +2318,8 @@ struct ImmersivePlayer: View {
                                    surfaceSize = size
                                    pan = clampedPan(pan)
                                    panBase = pan
-                               })
+                               },
+                               onScroll: scrollPan)
             // En paysage la surface va jusqu'en haut et en bas de l'écran
             // (indicateur d'accueil compris) : l'image reste centrée sur l'écran
             // réel. Sur les côtés, elle s'arrête à la zone sûre quand l'île (ou
@@ -2325,10 +2329,12 @@ struct ImmersivePlayer: View {
             // de l'iPhone Duo, marge du côté sans île. « Remplir l'écran » va
             // toujours jusqu'aux bords, île comprise.
             //
-            // En portrait, jamais : la boîte est déjà en 16:9, déborder ne
-            // faisait que la rendre plus haute que large et rogner les côtés.
-            .ignoresSafeArea(isLandscape ? SafeAreaRegions.all : [],
-                             edges: isLandscape && !croppingFill && !sideBleed ? .vertical : .all)
+            // En portrait, jamais vers le haut ou le bas : la boîte est déjà en
+            // 16:9, déborder ne faisait que la rendre plus haute que large et
+            // rogner les côtés. Sur les côtés, l'iPhone Duo seul (`sideBleed`).
+            .ignoresSafeArea(isLandscape || sideBleed ? SafeAreaRegions.all : [],
+                             edges: !isLandscape ? .horizontal
+                                 : !croppingFill && !sideBleed ? .vertical : .all)
 
             // Double-tap ±10 s en VOD. En direct : en paysage, le double-tap
             // affiche ou masque le chat, et le bouton « Direct » des commandes
@@ -3919,6 +3925,19 @@ struct ImmersivePlayer: View {
                 PlayerPull.noteMove(y)
                 onPullEnd(y, value.predictedEndTranslation.height)
             }
+    }
+
+    /// Image agrandie déplacée à deux doigts sur un trackpad, comme dans
+    /// Photos : sans cliquer. `glide` : l'élan, doigts levés.
+    private func scrollPan(_ delta: CGSize, glide: Bool) {
+        guard zoom > 1, !pinching else { return }
+        let target = clampedPan(CGSize(width: pan.width + delta.width, height: pan.height + delta.height))
+        if glide {
+            withAnimation(.easeOut(duration: 0.35)) { pan = target }
+        } else {
+            pan = target
+        }
+        panBase = target
     }
 
     /// Glissé vers le haut : plein écran, comme le bouton de rotation et là où

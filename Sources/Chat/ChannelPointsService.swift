@@ -177,6 +177,9 @@ final class ChannelPointsService: ObservableObject {
 
         // Les récompenses sont publiques → toujours récupérables, même sans token web.
         let r = await fetchRewards()
+        // Autre chaîne ouverte (ou direct quitté) pendant l'attente : ces
+        // récompenses et ce solde ne s'écrivent pas sous son nom.
+        guard gen == presenceGeneration else { abandonLoad(of: channelId); return }
         rewards = r.sorted { $0.cost < $1.cost }
 
         // Le solde est privé → nécessite le token de session web (cookie auth-token).
@@ -194,6 +197,7 @@ final class ChannelPointsService: ObservableObject {
                     "compte: @\(userLogin ?? "?")")
 
         let b = await fetchBalance()
+        guard gen == presenceGeneration else { abandonLoad(of: channelId); return }
         let elapsed = String(format: "%.0f ms", Date().timeIntervalSince(start) * 1000)
 
         if let b {
@@ -208,9 +212,6 @@ final class ChannelPointsService: ObservableObject {
         if rewards.isEmpty {
             logger.info("POINTS", "Aucune récompense", "canal sans custom rewards")
         }
-        // Direct quitté pendant le chargement (stopPolling entre-temps) : rien
-        // n'est relancé (minuteries orphelines, présence pour la chaîne quittée).
-        guard gen == presenceGeneration else { isLoading = false; return }
         // On ne lance le polling et la présence que si le token web est valide.
         if !needsWebLogin {
             startPolling()
@@ -221,13 +222,22 @@ final class ChannelPointsService: ObservableObject {
         // (il était déjà « en attente ») et il n'était jamais réclamé seul.
         // À part : attendu ici, il retardait de plusieurs secondes ce que
         // l'appelant lance après le chargement (épinglé, drops, suivi, événements).
+        // Repère relevé ici : startPolling vient de l'incrémenter, celui du
+        // début du chargement ne valait plus et le coffre n'était pas réclamé.
         if autoClaim, pendingClaimId != nil {
+            let current = presenceGeneration
             Task { [weak self] in
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
-                guard let self, gen == self.presenceGeneration else { return }
+                guard let self, current == self.presenceGeneration else { return }
                 await self.claimBonus()
             }
         }
+    }
+
+    /// Chargement dépassé : la roue s'arrête, sauf si c'est maintenant celle
+    /// d'une autre chaîne.
+    private func abandonLoad(of id: String) {
+        if channelId == id { isLoading = false }
     }
 
     // MARK: – Polling
@@ -264,7 +274,8 @@ final class ChannelPointsService: ObservableObject {
     // MARK: – Refresh balance (60s)
     private func refreshBalance() async {
         // Polling silencieux : on ne logge que les vrais changements (gains/pertes/coffre).
-        guard let b = await fetchBalance(quiet: true) else { return }
+        let gen = presenceGeneration
+        guard let b = await fetchBalance(quiet: true), gen == presenceGeneration else { return }
         let delta = b.balance - balance
         if !balanceKnown {
             // Première lecture réussie (celle de l'ouverture du chat avait
@@ -305,7 +316,9 @@ final class ChannelPointsService: ObservableObject {
             self { communityPoints { availableClaim { id } } }
         } }
         """
+        let gen = presenceGeneration
         guard let json    = try? await gqlAuth(query, tag: "checkBonus", quiet: true) as? [String: Any],
+              gen == presenceGeneration,
               let data    = json["data"]                                   as? [String: Any],
               let channel = data["channel"]                                as? [String: Any],
               let selfObj = channel["self"]                                as? [String: Any],
@@ -333,10 +346,14 @@ final class ChannelPointsService: ObservableObject {
             // broadcastId + spade en parallèle ; viewerId résolu si absent.
             async let bid   = fetchBroadcastId()
             async let spade = resolveSpadeURL()
-            if viewerId.isEmpty { viewerId = (await fetchViewerId()) ?? "" }
-            broadcastId = await bid
+            let viewer = viewerId.isEmpty ? (await fetchViewerId()) ?? "" : viewerId
+            let (foundBroadcast, foundSpade) = await (bid, spade)
+            // Direct quitté entre-temps : ces valeurs ne sont pas au suivant.
+            guard gen == presenceGeneration else { return }
+            viewerId = viewer
+            broadcastId = foundBroadcast
             broadcastIdAt = Date()
-            spadeURL    = await spade
+            spadeURL    = foundSpade
 
             guard let bcast = broadcastId, let url = spadeURL, !viewerId.isEmpty, !url.isEmpty else {
                 logger.warn("POINTS/WATCH", "Présence désactivée",
@@ -345,7 +362,6 @@ final class ChannelPointsService: ObservableObject {
             }
             logger.success("POINTS/WATCH", "Présence active",
                            "minute-watched /\(Int(watchPollInterval))s · broadcast: \(bcast.prefix(8))…")
-            guard gen == presenceGeneration else { return }
             PointsTracker.shared.begin(channelLogin)
             await sendMinuteWatched()
             guard gen == presenceGeneration else { return }

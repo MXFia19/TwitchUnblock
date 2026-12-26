@@ -399,10 +399,10 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
     /// Retour au lecteur demandé par la fenêtre PiP, en cours : AVKit arrête
     /// lui-même le PiP, rien à arrêter de plus (stopPiPForPlayer).
     private var restoringUI = false
-    /// PiP parti seul malgré « Lecture en arrière-plan » sur « Pause »,
-    /// refermé aussitôt (voir pictureInPictureControllerDidStartPictureInPicture) :
-    /// sa fin ne ramène rien dans le lecteur.
-    private var autoPiPRefused = false
+    /// Couche de la vidéo, gardée pour créer le PiP à la demande (attachPiP).
+    private weak var pipLayer: AVPlayerLayer?
+    /// PiP demandé, contrôleur tout juste créé : démarre quand AVKit est prêt.
+    private var pipReadyObs: NSKeyValueObservation?
     private var lastCatchUp = Date.distantPast
     private var latency = LiveLatencyController()
     /// Délai mis par la chaîne (ChannelDelay), annoncé quand il change.
@@ -579,9 +579,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
             // démarre seul en quittant l'app suit (PlayerPiP.startsWithApp).
             NotificationCenter.default.addObserver(
                 forName: .tuBackgroundPlaybackChanged, object: nil, queue: .main
-            ) { [weak self] _ in
-                self?.pip?.canStartPictureInPictureAutomaticallyFromInline = PlayerPiP.startsWithApp
-            },
+            ) { [weak self] _ in self?.keepPiPForSetting() },
         ]
     }
 
@@ -1436,12 +1434,9 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         // marche pas) — ni bouton, ni départ en quittant l'app ou le lecteur.
         if HostEnvironment.pipBlocked { HostEnvironment.notePiPBlocked(); return }
         guard pip == nil, !tornDown, AVPictureInPictureController.isPictureInPictureSupported(),
-              let p = AVPictureInPictureController(playerLayer: layer) else { return }
-        p.delegate = self
-        // Seulement avec « Lecture en arrière-plan » sur « Continuer »
-        // (PlayerPiP.startsWithApp).
-        p.canStartPictureInPictureAutomaticallyFromInline = PlayerPiP.startsWithApp
-        pip = p
+              pipLayer == nil else { return }
+        pipLayer = layer
+        keepPiPForSetting()
         // Celui que « PiP en quittant le lecteur » et la mini-barre commandent.
         PlayerPiP.shared.register(self,
                                   start: { [weak self] in self?.startPiPOnLeave() ?? false },
@@ -1455,20 +1450,71 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         }
     }
 
+    /// Contrôleur PiP selon « Lecture en arrière-plan ». « Continuer » : créé
+    /// d'avance, le PiP part seul en quittant l'app. « Audio uniquement » et
+    /// « Pause » : aucun contrôleur tant qu'un PiP n'est pas demandé. AVKit en
+    /// démarre un pour une image en plein écran ou sur toute la largeur, quoi
+    /// que dise canStartPictureInPictureAutomaticallyFromInline ; le refermer
+    /// aussitôt ne marchait pas non plus, l'app déjà en arrière-plan (vidéo du
+    /// 26/12 : la fenêtre restait sur « Pause » ; sur « Audio uniquement »,
+    /// elle se fermait après 2 s et la lecture s'arrêtait avec elle).
+    private func keepPiPForSetting() {
+        guard !tornDown else { return }
+        if PlayerPiP.startsWithApp {
+            makePiP()
+            pip?.canStartPictureInPictureAutomaticallyFromInline = true
+        } else if let pip, !pipActive, !pip.isPictureInPictureActive, pipReadyObs == nil {
+            pip.delegate = nil
+            self.pip = nil
+        }
+    }
+
+    private func makePiP() {
+        guard pip == nil, let pipLayer,
+              let p = AVPictureInPictureController(playerLayer: pipLayer) else { return }
+        p.delegate = self
+        p.canStartPictureInPictureAutomaticallyFromInline = PlayerPiP.startsWithApp
+        pip = p
+    }
+
+    /// PiP demandé exprès. Un contrôleur créé à l'instant n'est pas prêt tout
+    /// de suite : le départ attend qu'AVKit le dise, 2 s au plus.
+    private func startPiP() {
+        guard !tornDown, pipReadyObs == nil else { return }
+        if let pip { pip.startPictureInPicture(); return }
+        makePiP()
+        guard let pip else { PlayerPiP.shared.failed(); return }
+        pipReadyObs = pip.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { [weak self] p, _ in
+            guard p.isPictureInPicturePossible else { return }
+            DispatchQueue.main.async {
+                guard let self, self.pipReadyObs != nil, self.pip === p else { return }
+                self.pipReadyObs = nil
+                p.startPictureInPicture()
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self, weak pip] in
+            guard let self, self.pipReadyObs != nil, self.pip === pip else { return }
+            self.pipReadyObs = nil
+            logger.warn("LECTEUR", "PiP impossible", "AVKit pas prêt après 2 s")
+            self.keepPiPForSetting()
+            PlayerPiP.shared.failed()
+        }
+    }
+
     func togglePiP() {
-        guard let pip else { return }
-        if pip.isPictureInPictureActive { pip.stopPictureInPicture() }
-        else { pip.startPictureInPicture() }
+        if let pip, pip.isPictureInPictureActive { pip.stopPictureInPicture() }
+        else { startPiP() }
     }
 
     /// Lecteur quitté avec « PiP en quittant le lecteur » (PlayerPiP) : PiP
     /// seulement pendant une lecture, et si AVKit le permet maintenant (couche
-    /// à l'écran). false sinon : le lecteur se réduit comme avant.
+    /// à l'écran). false sinon : le lecteur se réduit comme avant. Contrôleur
+    /// pas encore créé (keepPiPForSetting) : le départ suit, ou `failed`.
     func startPiPOnLeave() -> Bool {
-        guard let pip, !tornDown, !failed, isPlaying,
-              !pip.isPictureInPictureActive, pip.isPictureInPicturePossible else { return false }
+        guard pipLayer != nil, !tornDown, !failed, isPlaying else { return false }
+        if let pip, pip.isPictureInPictureActive || !pip.isPictureInPicturePossible { return false }
         logger.info("LECTEUR", "PiP demandé en quittant le lecteur", nil)
-        pip.startPictureInPicture()
+        startPiP()
         return true
     }
 
@@ -1522,6 +1568,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         player.pause()
         player.replaceCurrentItem(with: nil)
         adBreaks.detach()
+        pipReadyObs = nil
         pip = nil
         PlayerPiP.shared.unregister(self)
         holdSessionForPiP(false)
@@ -1695,9 +1742,7 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
     /// vignette « lu en PiP », jusqu'à l'arrivée de l'image, puis filait vers
     /// le bas (fb_mx81145u).
     func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) {
-        // Parti seul malgré le réglage (PlayerPiP.startedAgainstSetting) : le
-        // lecteur reste tel quel, la fenêtre va être refermée.
-        guard !tornDown, !PlayerPiP.startedAgainstSetting else { return }
+        guard !tornDown else { return }
         onPiPWillStart()
     }
 
@@ -1706,25 +1751,6 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
         // Lecteur fermé pendant que le PiP démarrait : il n'a plus rien à
         // montrer, et ne doit rien retenir.
         guard !tornDown else { c.stopPictureInPicture(); return }
-        // Parti seul en quittant l'app alors que « Lecture en arrière-plan »
-        // est sur « Pause » ou « Audio uniquement » (PlayerPiP.
-        // startedAgainstSetting) : la fenêtre se ferme, et la lecture s'arrête
-        // ou passe au son seul, comme sans PiP (enteredBackground).
-        // Rien n'est noté comme PiP en cours : ni lecteur réduit, ni session
-        // audio tenue.
-        if PlayerPiP.startedAgainstSetting {
-            autoPiPRefused = true
-            if PlayerPiP.pausesInBackground {
-                logger.info("LECTEUR", "PiP parti seul en quittant l'app : lecture mise en pause", "réglage")
-                setPlaying(false, fromApp: false)
-            } else {
-                logger.info("LECTEUR", "PiP parti seul en quittant l'app : fenêtre fermée", "réglage")
-                // Le passage en arrière-plan a pu être traité avant ce départ.
-                enteredBackground()
-            }
-            c.stopPictureInPicture()
-            return
-        }
         pipActive = true
         restoringUI = false
         PlayerFullscreen.isActive = true   // garde l'IRC et les points actifs
@@ -1740,6 +1766,7 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
                                     failedToStartPictureInPictureWithError error: Error) {
         logger.warn("LECTEUR", "PiP impossible", error.localizedDescription)
         PlayerPiP.shared.failed()
+        DispatchQueue.main.async { [weak self] in self?.keepPiPForSetting() }
     }
 
     /// Bouton « agrandir » de la fenêtre, ou PiP arrêté pour rouvrir le
@@ -1750,9 +1777,6 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
     func pictureInPictureController(_ c: AVPictureInPictureController,
                                     restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completionHandler: @escaping (Bool) -> Void) {
         guard !tornDown else { completionHandler(false); return }
-        // Fenêtre refermée par le lecteur (PiP parti seul malgré le réglage) :
-        // il n'a pas bougé, rien à faire revenir.
-        if autoPiPRefused { completionHandler(true); return }
         restoringUI = true
         logger.info("LECTEUR", "PiP : retour au lecteur", nil)
         onPiPRestore()
@@ -1763,8 +1787,9 @@ extension ImmersivePlayerModel: AVPictureInPictureControllerDelegate {
 
     func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
         logger.trace("LECTEUR", "PiP arrêté")
-        autoPiPRefused = false
         pipEnded()
+        // Au tour suivant : le contrôleur n'est pas libéré sous son délégué.
+        DispatchQueue.main.async { [weak self] in self?.keepPiPForSetting() }
     }
 }
 

@@ -70,9 +70,9 @@ final class PlayerPiP: ObservableObject {
     /// démarre le PiP d'une vidéo en plein écran quand on quitte l'app, quel
     /// que soit canStartPictureInPictureAutomaticallyFromInline (documentation
     /// d'Apple), et peut le faire pour une image qui prend toute la largeur
-    /// de l'écran. Les lecteurs ferment alors la fenêtre quand ils le peuvent
-    /// (le natif n'a rien pour ça), et sur « Pause » mettent la lecture en
-    /// pause (`pausesInBackground`).
+    /// de l'écran. Le lecteur immersif l'évite en ne créant son PiP qu'à la
+    /// demande (keepPiPForSetting) ; le natif coupe le PiP en quittant l'app,
+    /// et met la lecture en pause s'il part quand même, sur « Pause ».
     static var startedAgainstSetting: Bool {
         !startsWithApp && UIApplication.shared.applicationState != .active
     }

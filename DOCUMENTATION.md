@@ -131,7 +131,8 @@ iPhone apps.
   **Pause** or **Audio only**, leaving the app no longer starts
   Picture-in-Picture on its own (it used to win over the setting: the video
   went on in the PiP window, and the Dynamic Island didn't show the player);
-  the PiP button still works. The native player pauses too; it has no audio
+  the PiP button still works. In full screen, iOS opened it anyway: the app's
+  player now only sets Picture-in-Picture up when you ask for it. The native player pauses too; it has no audio
   only, so there the sound just goes on.
 * 🕰️ **Real time in VODs** — on a stream archive, the time of day each moment
   was streamed shows next to the timer and on the scrub bubble (“1:02:03 ·

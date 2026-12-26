@@ -465,6 +465,20 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
                 NotificationCenter.default.addObserver(
                     forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
                 ) { [weak self] _ in self?.enteredBackground() },
+                // Plein écran d'Apple : AVKit y démarre le PiP en quittant
+                // l'app malgré startsPiPWithApp. Coupé dès le départ de l'app,
+                // rendu au retour ; un PiP déjà ouvert n'est pas touché.
+                NotificationCenter.default.addObserver(
+                    forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+                ) { [weak self] _ in
+                    guard let self, !self.pipShown, !PlayerPiP.startsWithApp else { return }
+                    self.playerVC?.allowsPictureInPicturePlayback = false
+                },
+                NotificationCenter.default.addObserver(
+                    forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+                ) { [weak self] _ in
+                    self?.playerVC?.allowsPictureInPicturePlayback = !HostEnvironment.pipBlocked
+                },
                 NotificationCenter.default.addObserver(
                     forName: .tuBackgroundPlaybackChanged, object: nil, queue: .main
                 ) { [weak self] _ in

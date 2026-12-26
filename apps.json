@@ -239,6 +239,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.155",
+          "buildVersion": "527",
+          "date": "2026-12-26T16:07:27Z",
+          "localizedDescription": "- Background playback set to Audio only or Pause: a Picture in Picture window you opened in the app now closes when you leave the app, and the sound goes on or pauses\n- Background playback set to Audio only or Pause: leaving the app from a full-screen video no longer opens Picture in Picture",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-527/TwitchUnblock-Test-1.7.155.ipa",
+          "size": 5678699,
+          "commit": "aead44d314629309e78c7f2c1f48700f316e7e54"
+        },
+        {
           "version": "1.7.154",
           "buildVersion": "526",
           "date": "2026-12-26T15:32:17Z",
@@ -318,25 +327,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-510/TwitchUnblock-Test-1.7.141.ipa",
           "size": 5625458,
           "commit": "f952689e563241629472ee98429c5d322493732b"
-        },
-        {
-          "version": "1.7.140",
-          "buildVersion": "509",
-          "date": "2026-12-22T20:29:01Z",
-          "localizedDescription": "- Other improvements and fixes",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-509/TwitchUnblock-Test-1.7.140.ipa",
-          "size": 5625687,
-          "commit": "2fde7c616100437308b043ba743590bc664cbac3"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.154",
-      "versionDate": "2026-12-26T15:32:17Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-526/TwitchUnblock-Test-1.7.154.ipa",
-      "size": 5677688
+      "version": "1.7.155",
+      "versionDate": "2026-12-26T16:07:27Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-527/TwitchUnblock-Test-1.7.155.ipa",
+      "size": 5678699
     }
   ],
   "news": []

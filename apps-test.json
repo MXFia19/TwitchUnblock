@@ -21,6 +21,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.7.157",
+          "buildVersion": "529",
+          "date": "2026-12-26T18:58:50Z",
+          "localizedDescription": "- Chat: swiping down to close the keyboard no longer leaves it stuck on screen\n- iPhone Duo in portrait: the video goes edge to edge and the clock no longer pushes it down\n- Settings: a search field at the top finds any setting\n- Discover: option to show the channels Twitch recommends first (Settings → General, off by default)\n- iPad and Mac: move around a zoomed video with two fingers on the trackpad, no click needed\n- Channel pages: a Retry button when Twitch doesn't answer, instead of an empty list\n- VOD chat no longer stops near the edge of a stream still being recorded\n- A channel points chest already there when you open a stream is claimed automatically\n- Fixes for My proxy during ads, relays after a network drop, live notifications, downloads and chat moderation\n- Apple TV: Following asks you to sign in again when your Twitch sign-in is no longer valid, instead of an endless error\n- Apple TV: Retry on a channel page when Twitch doesn't answer, and VOD chat that keeps going near the edge of a live recording\n- Other improvements and fixes",
+          "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-529/TwitchUnblock-Test-1.7.157.ipa",
+          "size": 5718836,
+          "commit": "5d8071a69c80daac3b7bdf9a1d649ef438738503"
+        },
+        {
           "version": "1.7.155",
           "buildVersion": "527",
           "date": "2026-12-26T16:07:27Z",
@@ -280,25 +289,16 @@
           "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-486/TwitchUnblock.ipa",
           "size": 5427397,
           "commit": "584c7ab19d5f28baf987b95ed4e7872685cd83b5"
-        },
-        {
-          "version": "1.7.116",
-          "buildVersion": "485",
-          "date": "2026-12-16T12:59:10Z",
-          "localizedDescription": "- Unlisted and deleted VODs resume where you stopped, with a progress bar on their card",
-          "downloadURL": "https://github.com/MXFia19/TwitchUnblock/releases/download/test-485/TwitchUnblock.ipa",
-          "size": 5423931,
-          "commit": "76634b3013d10115dd2271d2ddf2942dd130fe67"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       },
-      "version": "1.7.155",
-      "versionDate": "2026-12-26T16:07:27Z",
-      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-527/TwitchUnblock-Test-1.7.155.ipa",
-      "size": 5678699
+      "version": "1.7.157",
+      "versionDate": "2026-12-26T18:58:50Z",
+      "downloadURL": "https://github.com/TwitchUnblock/TwitchUnblock/releases/download/test-529/TwitchUnblock-Test-1.7.157.ipa",
+      "size": 5718836
     }
   ],
   "news": []

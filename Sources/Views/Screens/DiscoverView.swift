@@ -104,7 +104,7 @@ final class DiscoverFeed: ObservableObject {
     /// Top dans la langue du top, sans les chaînes et catégories masquées.
     /// `recommended` : les chaînes que Twitch recommande (la liste « Chaînes
     /// live pour toi »), à mettre avant ; nil : réglage coupé.
-    func loadLives(lang: String?, recommended: (() async -> [TwitchStream])? = nil, keep: (TwitchStream) -> Bool) async {
+    func loadLives(lang: String?, recommended: (@MainActor () async -> [TwitchStream])? = nil, keep: (TwitchStream) -> Bool) async {
         livesFailed = false
         async let first = recommended?() ?? []
         let top = await getTopStreamsPageGQL(lang: lang, after: nil)
@@ -512,7 +512,9 @@ struct DiscoverView: View {
     /// Top relu depuis sa première page, puis les clips si c'est leur mode.
     private func loadTop() async {
         feed.stopFeed()
-        await feed.loadLives(lang: lang, recommended: recommended ? recommendedLives : nil, keep: store.showsStream)
+        var reco: (@MainActor () async -> [TwitchStream])?
+        if recommended { reco = { await recommendedLives() } }
+        await feed.loadLives(lang: lang, recommended: reco, keep: store.showsStream)
         feed.liveIndex = 0
         feed.clipIndex = 0
         if feed.mode == .clips { await feed.loadClips(force: true) }
@@ -521,7 +523,7 @@ struct DiscoverView: View {
 
     /// Directs recommandés par Twitch, sans les chaînes suivies : elles ont
     /// leur propre fil. Gardés 5 min (Recommendations).
-    private func recommendedLives() async -> [TwitchStream] {
+    @MainActor private func recommendedLives() async -> [TwitchStream] {
         let recs = Recommendations.shared
         await recs.refreshForYou(webToken: store.twitchWebToken, lang: store.lang)
         if store.twitchToken != nil, store.accountFollowLogins.isEmpty { await store.loadAccountFollowLogins() }

@@ -170,6 +170,10 @@ iPhone apps.
   Everything comes back when playback resumes (the Live Activity as soon as
   you're back in the app if it resumed from the lock screen). Calls and Siri
   don't count: the video picks up after them, Live Activity included.
+  🧪 On some sideloaded installs, tapping the Dynamic Island opened another app
+  (Spotify) while TwitchUnblock was playing: the app now tells iOS which app to
+  open. To be confirmed on an affected iPhone; the log says whether the request
+  could be made.
 * 🏷️ **Full title** — tap the title at the top of the player (often cut off)
   to read it in full, with the category, viewers, uptime and a shortcut to the
   channel. VODs, a live's recording and clips have it too: the channel's name
@@ -2230,6 +2234,11 @@ or to [`tools/testflight/`](tools/testflight) runs the same build unsigned
 - **Alternate icons from the asset catalog** (`AppIcon-Purple`…), which Xcode
   declares itself. The IPA adds them as loose files instead, because Feather
   refuses the catalog ones.
+- 🧪 **No private API.** The IPA names itself to iOS as the app the Dynamic
+  Island opens, through a private MediaRemote function
+  ([`NowPlayingApp.swift`](Sources/Services/NowPlayingApp.swift)). Only
+  `buildipa.sh` compiles it (`TU_SIDELOAD`); the TestFlight workflow checks
+  that it's absent.
 
 The privacy manifest ([`Sources/PrivacyInfo.xcprivacy`](Sources/PrivacyInfo.xcprivacy))
 and `ITSAppUsesNonExemptEncryption = NO` (HTTPS only, so no export compliance

@@ -317,6 +317,8 @@ jobs:
           need(alternates == wanted, f'icônes au choix : {alternates}')
           need(not {'feather', 'sidestore', 'altstore'} & set(p.get('LSApplicationQueriesSchemes', [])), 'schémas de sideload restés')
           need(os.path.exists(f'{app}/Assets.car'), 'catalogue (Assets.car) absent')
+          # Fonction privée d'Apple, réservée à l'IPA (NowPlayingApp.swift).
+          need(b'MRMediaRemote' not in open(f'{app}/TwitchUnblock', 'rb').read(), 'fonction privée MediaRemote restée')
           # Icônes posées par Xcode dans l'app (iOS 16 à 17) : signalées
           # seulement, App Store Connect contrôle celle du catalogue (1024).
           for icon in sorted(f for f in os.listdir(app) if f.startswith('AppIcon') and f.endswith('.png')):

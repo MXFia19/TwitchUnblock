@@ -1669,6 +1669,7 @@ final class ImmersivePlayerModel: NSObject, ObservableObject {
         }
         if let artwork { info[MPMediaItemPropertyArtwork] = artwork }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        NowPlayingApp.claim()
         MPRemoteCommandCenter.shared().changePlaybackPositionCommand.isEnabled = !isLive
     }
 

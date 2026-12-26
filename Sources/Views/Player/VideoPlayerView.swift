@@ -858,6 +858,8 @@ struct NativeVideoPlayer: UIViewControllerRepresentable {
                   let item = player.currentItem else { return }
             let length = isLive ? 0 : Coordinator.vodLength(item)
             activityDuration = length
+            // « À l'écoute » est publié par AVPlayerViewController.
+            if player.timeControlStatus != .paused { NowPlayingApp.claim() }
             let at = player.currentTime().seconds
             PlayerActivity.update(meta, isLive: isLive,
                                   isPlaying: player.timeControlStatus != .paused,

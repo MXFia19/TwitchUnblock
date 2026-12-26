@@ -31,6 +31,7 @@ xcodebuild -project "$WORKING_LOCATION/$APPLICATION_NAME.xcodeproj" \
   -destination 'generic/platform=iOS' \
   -skipPackagePluginValidation \
   clean build \
+  'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) TU_SIDELOAD' \
   CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS="" CODE_SIGNING_ALLOWED="NO"
 
 DD_APP_PATH="$WORKING_LOCATION/build/DerivedDataApp/Build/Products/Release-iphoneos/$APPLICATION_NAME.app"

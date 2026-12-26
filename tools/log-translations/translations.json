@@ -900,5 +900,10 @@
  "Abonnement lu": ["Subscription read", "Suscripción leída", "Подписка прочитана"],
  "Abonnement illisible": ["Subscription unreadable", "Suscripción ilegible", "Не удалось прочитать подписку"],
  "pas abonné": ["not subscribed", "no suscrito", "не подписан"],
- "automatiques": ["automatic", "automáticas", "автоматических"]
+ "automatiques": ["automatic", "automáticas", "автоматических"],
+  "App de la Dynamic Island :": ["Dynamic Island app:", "App de la Dynamic Island:", "Приложение Dynamic Island:"],
+  "demandée": ["requested", "solicitada", "запрошено"],
+  "signature illisible": ["signature unreadable", "firma ilegible", "подпись не читается"],
+  "signée avec un autre identifiant": ["signed with another identifier", "firmada con otro identificador", "подписано с другим идентификатором"],
+  "signée avec son identifiant": ["signed with its own identifier", "firmada con su identificador", "подписано со своим идентификатором"]
 }
